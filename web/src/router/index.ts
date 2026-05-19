@@ -1,0 +1,61 @@
+import { createRouter, createWebHistory } from 'vue-router'
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    {
+      path: '/',
+      name: 'Home',
+      component: () => import('@/views/Home.vue'),
+    },
+    {
+      path: '/login',
+      name: 'Login',
+      component: () => import('@/views/Login.vue'),
+    },
+    {
+      path: '/scenes',
+      name: 'Scenes',
+      component: () => import('@/views/Scenes.vue'),
+    },
+    {
+      path: '/chat/:id',
+      name: 'Chat',
+      component: () => import('@/views/Chat.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/vocabulary',
+      name: 'Vocabulary',
+      component: () => import('@/views/Vocabulary.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/stats',
+      name: 'Stats',
+      component: () => import('@/views/Stats.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/membership',
+      name: 'Membership',
+      component: () => import('@/views/Membership.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/profile',
+      name: 'Profile',
+      component: () => import('@/views/Profile.vue'),
+      meta: { requiresAuth: true },
+    },
+  ],
+})
+
+router.beforeEach((to) => {
+  const token = localStorage.getItem('token')
+  if (to.meta.requiresAuth && !token) {
+    return { name: 'Login', query: { redirect: to.fullPath } }
+  }
+})
+
+export default router

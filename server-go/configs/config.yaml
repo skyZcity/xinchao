@@ -1,0 +1,25 @@
+server:
+  port: 8080
+  mode: debug
+
+database:
+  host: localhost
+  port: 5432
+  user: xinchao
+  password: xinchao123
+  dbname: xinchao
+  sslmode: disable
+
+redis:
+  host: localhost
+  port: 6379
+  password: ""
+  db: 0
+
+jwt:
+  secret: "xinchao-jwt-secret-change-in-production"
+  expire_hours: 72
+
+google:
+  client_id: ""
+  client_secret: ""
