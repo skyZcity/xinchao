@@ -26,3 +26,8 @@ google:
 
 ai:
   base_url: "http://localhost:8000"
+
+stripe:
+  secret_key: ""
+  webhook_secret: ""
+  pro_price_id: ""

@@ -10,7 +10,9 @@ import (
 	"github.com/xinchao/server-go/internal/auth"
 	"github.com/xinchao/server-go/internal/chat"
 	"github.com/xinchao/server-go/internal/config"
+	"github.com/xinchao/server-go/internal/membership"
 	"github.com/xinchao/server-go/internal/middleware"
+	"github.com/xinchao/server-go/internal/stats"
 	"github.com/xinchao/server-go/internal/user"
 	gormpostgres "gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -44,16 +46,27 @@ func main() {
 	// Repositories
 	userRepo := user.NewRepository(db)
 	chatRepo := chat.NewRepository(db)
+	statsRepo := stats.NewRepository(db)
+	membershipRepo := membership.NewRepository(db)
 
 	// Services
 	authService := auth.NewService(userRepo, cfg.JWT.Secret, cfg.Google.ClientID)
 	aiClient := chat.NewAIClient(cfg.AI.BaseURL)
 	chatService := chat.NewService(chatRepo, aiClient)
+	statsService := stats.NewService(statsRepo)
+	membershipService := membership.NewService(
+		membershipRepo,
+		cfg.Stripe.SecretKey,
+		cfg.Stripe.ProPriceID,
+		cfg.Stripe.WebhookSecret,
+	)
 
 	// Handlers
 	authHandler := auth.NewHandler(authService, cfg.Google.ClientID)
 	userHandler := user.NewHandler(userRepo)
 	chatHandler := chat.NewHandler(chatService)
+	statsHandler := stats.NewHandler(statsService)
+	membershipHandler := membership.NewHandler(membershipService)
 
 	// Public routes
 	authGroup := r.Group("/api/auth")
@@ -61,6 +74,9 @@ func main() {
 		authGroup.POST("/login", authHandler.LoginByEmail)
 		authGroup.POST("/google", authHandler.LoginByGoogle)
 	}
+
+	// Stripe webhook (public, signature verified)
+	r.POST("/api/membership/webhook", membershipHandler.StripeWebhook)
 
 	// Protected routes
 	api := r.Group("/api")
@@ -78,6 +94,14 @@ func main() {
 		// Vocabulary routes
 		api.POST("/vocabulary", chatHandler.SaveVocabulary)
 		api.GET("/vocabulary", chatHandler.ListVocabulary)
+
+		// Stats routes
+		api.GET("/stats/summary", statsHandler.GetSummary)
+		api.GET("/stats/daily", statsHandler.GetDailyStats)
+
+		// Membership routes
+		api.GET("/membership", membershipHandler.GetMembership)
+		api.POST("/membership/checkout", membershipHandler.CreateCheckout)
 	}
 
 	// Rate limited auth routes

@@ -14,6 +14,7 @@ type Config struct {
 	JWT      JWTConfig      `yaml:"jwt"`
 	Google   GoogleConfig   `yaml:"google"`
 	AI       AIConfig       `yaml:"ai"`
+	Stripe   StripeConfig   `yaml:"stripe"`
 }
 
 type ServerConfig struct {
@@ -58,6 +59,12 @@ type GoogleConfig struct {
 
 type AIConfig struct {
 	BaseURL string `yaml:"base_url"`
+}
+
+type StripeConfig struct {
+	SecretKey     string `yaml:"secret_key"`
+	WebhookSecret string `yaml:"webhook_secret"`
+	ProPriceID    string `yaml:"pro_price_id"`
 }
 
 func Load(path string) (*Config, error) {
