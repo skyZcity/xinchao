@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: xinchao-postgres
+    environment:
+      POSTGRES_USER: xinchao
+      POSTGRES_PASSWORD: xinchao123
+      POSTGRES_DB: xinchao
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./server-go/migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql
+
+  redis:
+    image: redis:7-alpine
+    container_name: xinchao-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+
+volumes:
+  postgres-data:
+  redis-data:
