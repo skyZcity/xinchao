@@ -13,6 +13,7 @@ type Config struct {
 	Redis    RedisConfig    `yaml:"redis"`
 	JWT      JWTConfig      `yaml:"jwt"`
 	Google   GoogleConfig   `yaml:"google"`
+	AI       AIConfig       `yaml:"ai"`
 }
 
 type ServerConfig struct {
@@ -53,6 +54,10 @@ type JWTConfig struct {
 type GoogleConfig struct {
 	ClientID     string `yaml:"client_id"`
 	ClientSecret string `yaml:"client_secret"`
+}
+
+type AIConfig struct {
+	BaseURL string `yaml:"base_url"`
 }
 
 func Load(path string) (*Config, error) {

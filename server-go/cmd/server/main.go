@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/redis/go-redis/v9"
 	"github.com/xinchao/server-go/internal/auth"
+	"github.com/xinchao/server-go/internal/chat"
 	"github.com/xinchao/server-go/internal/config"
 	"github.com/xinchao/server-go/internal/middleware"
 	"github.com/xinchao/server-go/internal/user"
@@ -42,13 +43,17 @@ func main() {
 
 	// Repositories
 	userRepo := user.NewRepository(db)
+	chatRepo := chat.NewRepository(db)
 
 	// Services
 	authService := auth.NewService(userRepo, cfg.JWT.Secret, cfg.Google.ClientID)
+	aiClient := chat.NewAIClient(cfg.AI.BaseURL)
+	chatService := chat.NewService(chatRepo, aiClient)
 
 	// Handlers
 	authHandler := auth.NewHandler(authService, cfg.Google.ClientID)
 	userHandler := user.NewHandler(userRepo)
+	chatHandler := chat.NewHandler(chatService)
 
 	// Public routes
 	authGroup := r.Group("/api/auth")
@@ -63,6 +68,16 @@ func main() {
 	{
 		api.GET("/user/profile", userHandler.GetProfile)
 		api.PUT("/user/profile", userHandler.UpdateProfile)
+
+		// Chat routes
+		api.POST("/chat/session", chatHandler.CreateConversation)
+		api.POST("/chat/send", chatHandler.SendMessage)
+		api.GET("/chat/conversation/:id", chatHandler.GetConversation)
+		api.GET("/chat/conversations", chatHandler.ListConversations)
+
+		// Vocabulary routes
+		api.POST("/vocabulary", chatHandler.SaveVocabulary)
+		api.GET("/vocabulary", chatHandler.ListVocabulary)
 	}
 
 	// Rate limited auth routes
