@@ -31,3 +31,13 @@ stripe:
   secret_key: ""
   webhook_secret: ""
   pro_price_id: ""
+
+smtp:
+  host: ""
+  port: 587
+  username: ""
+  password: ""
+  from: ""
+
+socket:
+  path: "/ws/chat"
