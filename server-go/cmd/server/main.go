@@ -34,7 +34,6 @@ func main() {
 		Password: cfg.Redis.Password,
 		DB:       cfg.Redis.DB,
 	})
-	_ = rdb
 
 	if cfg.Server.Mode == "release" {
 		gin.SetMode(gin.ReleaseMode)
@@ -52,7 +51,6 @@ func main() {
 	// Services
 	authService := auth.NewService(userRepo, cfg.JWT.Secret, cfg.Google.ClientID)
 	aiClient := chat.NewAIClient(cfg.AI.BaseURL)
-	chatService := chat.NewService(chatRepo, aiClient)
 	statsService := stats.NewService(statsRepo)
 	membershipService := membership.NewService(
 		membershipRepo,
@@ -60,19 +58,31 @@ func main() {
 		cfg.Stripe.ProPriceID,
 		cfg.Stripe.WebhookSecret,
 	)
+	chatService := chat.NewService(chatRepo, aiClient, statsService, membershipService)
+
+	verifySvc := auth.NewVerifyService(rdb, auth.SMTPConfig{
+		Host:     cfg.SMTP.Host,
+		Port:     cfg.SMTP.Port,
+		Username: cfg.SMTP.Username,
+		Password: cfg.SMTP.Password,
+		From:     cfg.SMTP.From,
+	})
 
 	// Handlers
-	authHandler := auth.NewHandler(authService, cfg.Google.ClientID)
+	authHandler := auth.NewHandler(authService, verifySvc, cfg.Google.ClientID)
 	userHandler := user.NewHandler(userRepo)
 	chatHandler := chat.NewHandler(chatService)
 	statsHandler := stats.NewHandler(statsService)
 	membershipHandler := membership.NewHandler(membershipService)
 
-	// Public routes
+	// Rate limited auth routes
+	authLimiter := middleware.NewRateLimiter(10, time.Minute)
 	authGroup := r.Group("/api/auth")
+	authGroup.Use(authLimiter.Middleware())
 	{
 		authGroup.POST("/login", authHandler.LoginByEmail)
 		authGroup.POST("/google", authHandler.LoginByGoogle)
+		authGroup.POST("/verify", authHandler.SendVerifyCode)
 	}
 
 	// Stripe webhook (public, signature verified)
@@ -103,10 +113,6 @@ func main() {
 		api.GET("/membership", membershipHandler.GetMembership)
 		api.POST("/membership/checkout", membershipHandler.CreateCheckout)
 	}
-
-	// Rate limited auth routes
-	authLimiter := middleware.NewRateLimiter(10, time.Minute)
-	r.Use(authLimiter.Middleware())
 
 	addr := fmt.Sprintf(":%d", cfg.Server.Port)
 	log.Printf("Server starting on %s", addr)

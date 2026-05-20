@@ -12,18 +12,25 @@ import (
 
 type Handler struct {
 	service        *Service
+	verifySvc      *VerifyService
 	googleClientID string
 }
 
-func NewHandler(service *Service, googleClientID string) *Handler {
+func NewHandler(service *Service, verifySvc *VerifyService, googleClientID string) *Handler {
 	return &Handler{
 		service:        service,
+		verifySvc:      verifySvc,
 		googleClientID: googleClientID,
 	}
 }
 
+type SendVerifyCodeRequest struct {
+	Email string `json:"email" binding:"required,email"`
+}
+
 type EmailLoginRequest struct {
 	Email string `json:"email" binding:"required,email"`
+	Code  string `json:"code" binding:"required,len=6"`
 }
 
 type GoogleLoginRequest struct {
@@ -40,10 +47,35 @@ type LoginResponse struct {
 	} `json:"user"`
 }
 
+func (h *Handler) SendVerifyCode(c *gin.Context) {
+	var req SendVerifyCodeRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "invalid email format")
+		return
+	}
+
+	if err := h.verifySvc.SendCode(c.Request.Context(), req.Email); err != nil {
+		response.Error(c, http.StatusTooManyRequests, err.Error())
+		return
+	}
+
+	response.Success(c, gin.H{"message": "验证码已发送"})
+}
+
 func (h *Handler) LoginByEmail(c *gin.Context) {
 	var req EmailLoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, "invalid email format")
+		response.BadRequest(c, "invalid email or code format")
+		return
+	}
+
+	ok, err := h.verifySvc.VerifyCode(c.Request.Context(), req.Email, req.Code)
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "verify code failed")
+		return
+	}
+	if !ok {
+		response.Error(c, http.StatusUnauthorized, "invalid or expired verification code")
 		return
 	}
 
