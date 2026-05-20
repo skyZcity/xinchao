@@ -5,7 +5,7 @@
       <el-card class="login-card" shadow="never">
         <h2 class="login-title">欢迎回来</h2>
 
-        <el-form :model="form" @submit.prevent="handleEmailLogin" label-position="top">
+        <el-form :model="form" label-position="top">
           <el-form-item label="邮箱">
             <el-input
               v-model="form.email"
@@ -15,11 +15,31 @@
             />
           </el-form-item>
 
+          <el-form-item label="验证码">
+            <div class="verify-row">
+              <el-input
+                v-model="form.code"
+                placeholder="6 位验证码"
+                size="large"
+                maxlength="6"
+              />
+              <el-button
+                size="large"
+                :disabled="cooldown > 0 || sendingCode"
+                :loading="sendingCode"
+                @click="handleSendCode"
+              >
+                {{ cooldown > 0 ? `${cooldown}s` : '发送验证码' }}
+              </el-button>
+            </div>
+          </el-form-item>
+
           <el-form-item>
             <el-button
               type="primary"
               size="large"
               :loading="loading"
+              :disabled="form.code.length !== 6"
               @click="handleEmailLogin"
               style="width: 100%"
             >
@@ -46,24 +66,56 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import AppHeader from '@/components/AppHeader.vue'
 import { useAuth } from '@/hooks/useAuth'
+import { sendVerifyCode } from '@/api/auth'
 
 const { emailLogin, googleLogin } = useAuth()
 
-const form = ref({ email: '' })
+const form = ref({ email: '', code: '' })
 const loading = ref(false)
+const sendingCode = ref(false)
+const cooldown = ref(0)
+let timer: ReturnType<typeof setInterval> | null = null
 
-async function handleEmailLogin() {
+onUnmounted(() => {
+  if (timer) clearInterval(timer)
+})
+
+async function handleSendCode() {
   if (!form.value.email) {
     ElMessage.warning('请输入邮箱')
     return
   }
+  sendingCode.value = true
+  try {
+    await sendVerifyCode(form.value.email)
+    ElMessage.success('验证码已发送')
+    cooldown.value = 60
+    timer = setInterval(() => {
+      cooldown.value--
+      if (cooldown.value <= 0 && timer) {
+        clearInterval(timer)
+        timer = null
+      }
+    }, 1000)
+  } catch (e: any) {
+    ElMessage.error(e.response?.data?.message || '发送失败')
+  } finally {
+    sendingCode.value = false
+  }
+}
+
+async function handleEmailLogin() {
+  if (form.value.code.length !== 6) {
+    ElMessage.warning('请输入 6 位验证码')
+    return
+  }
   loading.value = true
   try {
-    await emailLogin(form.value.email)
+    await emailLogin(form.value.email, form.value.code)
     ElMessage.success('登录成功')
   } catch (e: any) {
     ElMessage.error(e.response?.data?.message || '登录失败')
@@ -97,6 +149,14 @@ function handleGoogleLogin() {
   text-align: center;
   margin-bottom: 32px;
   font-size: 24px;
+}
+.verify-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+.verify-row .el-input {
+  flex: 1;
 }
 .login-note {
   text-align: center;

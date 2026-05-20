@@ -7,8 +7,8 @@ export function useAuth() {
   const router = useRouter()
   const userStore = useUserStore()
 
-  async function emailLogin(email: string) {
-    const res = await loginByEmail(email)
+  async function emailLogin(email: string, code: string) {
+    const res = await loginByEmail(email, code)
     userStore.setToken(res.data.token)
     userStore.setUserInfo(res.data.user)
     const redirect = (router.currentRoute.value.query.redirect as string) || '/scenes'
