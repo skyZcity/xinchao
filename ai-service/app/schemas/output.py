@@ -1,25 +1,44 @@
 from pydantic import BaseModel
+from typing import Optional
+
+
+class Correction(BaseModel):
+    original: str
+    corrected: str
+    explanation: str
 
 
 class AIMessageOutput(BaseModel):
-    """Structured output from AI Vietnamese teacher."""
     vietnamese: str
     chinese: str
     pronunciation: str
     explanation: str
     grammar: str
     next_question: str
+    correction: Optional[Correction] = None
+
+
+class LearningProfile(BaseModel):
+    summary: str = ""
+    strengths: str = ""
+    weaknesses: str = ""
 
 
 class ChatRequest(BaseModel):
-    """Request from Go service."""
     user_id: int
     conversation_id: int
     scene: str
     message: str
     history: list[dict]
+    learning_profile: Optional[LearningProfile] = None
 
 
 class ChatResponse(BaseModel):
-    """Response to Go service."""
     output: AIMessageOutput
+
+
+class StreamToken(BaseModel):
+    type: str
+    content: Optional[str] = None
+    full_response: Optional[AIMessageOutput] = None
+    message: Optional[str] = None
