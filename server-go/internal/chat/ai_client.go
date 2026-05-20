@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -24,11 +25,18 @@ func NewAIClient(baseURL string) *AIClient {
 }
 
 type AIRequest struct {
-	UserID         int64   `json:"user_id"`
-	ConversationID int64   `json:"conversation_id"`
-	Scene          string  `json:"scene"`
-	Message        string  `json:"message"`
-	History        []AIMsg `json:"history"`
+	UserID         int64           `json:"user_id"`
+	ConversationID int64           `json:"conversation_id"`
+	Scene          string          `json:"scene"`
+	Message        string          `json:"message"`
+	History        []AIMsg         `json:"history"`
+	LearningProfile *LearningProfile `json:"learning_profile,omitempty"`
+}
+
+type LearningProfile struct {
+	Summary    string `json:"summary"`
+	Strengths  string `json:"strengths"`
+	Weaknesses string `json:"weaknesses"`
 }
 
 type AIMsg struct {
@@ -63,4 +71,74 @@ func (c *AIClient) Chat(req *AIRequest) (*AIMessageOutput, error) {
 	}
 
 	return &result.Output, nil
+}
+
+type StreamChunk struct {
+	Type         string           `json:"type"`
+	Content      string           `json:"content,omitempty"`
+	FullResponse *AIMessageOutput `json:"full_response,omitempty"`
+	Message      string           `json:"message,omitempty"`
+}
+
+func (c *AIClient) ChatStream(req *AIRequest) (<-chan StreamChunk, error) {
+	body, err := json.Marshal(req)
+	if err != nil {
+		return nil, fmt.Errorf("marshal request: %w", err)
+	}
+
+	resp, err := c.httpClient.Post(c.baseURL+"/api/chat/stream", "application/json", bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("call ai stream: %w", err)
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		respBody, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		return nil, fmt.Errorf("ai stream error: %s", string(respBody))
+	}
+
+	ch := make(chan StreamChunk, 64)
+
+	go func() {
+		defer close(ch)
+		defer resp.Body.Close()
+
+		buf := make([]byte, 4096)
+		var pending string
+
+		for {
+			n, err := resp.Body.Read(buf)
+			if n > 0 {
+				pending += string(buf[:n])
+			}
+			if err != nil {
+				break
+			}
+
+			for {
+				idx := strings.Index(pending, "\n")
+				if idx == -1 {
+					break
+				}
+				line := strings.TrimSpace(pending[:idx])
+				pending = pending[idx+1:]
+
+				if !strings.HasPrefix(line, "data: ") {
+					continue
+				}
+				line = strings.TrimPrefix(line, "data: ")
+
+				var chunk StreamChunk
+				if jsonErr := json.Unmarshal([]byte(line), &chunk); jsonErr != nil {
+					continue
+				}
+				ch <- chunk
+				if chunk.Type == "done" || chunk.Type == "error" {
+					return
+				}
+			}
+		}
+	}()
+
+	return ch, nil
 }

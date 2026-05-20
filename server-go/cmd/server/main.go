@@ -14,6 +14,7 @@ import (
 	"github.com/xinchao/server-go/internal/middleware"
 	"github.com/xinchao/server-go/internal/stats"
 	"github.com/xinchao/server-go/internal/user"
+	"github.com/xinchao/server-go/internal/ws"
 	gormpostgres "gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
@@ -113,6 +114,13 @@ func main() {
 		api.GET("/membership", membershipHandler.GetMembership)
 		api.POST("/membership/checkout", membershipHandler.CreateCheckout)
 	}
+
+	// Socket.IO
+	socketServer := ws.NewServer()
+	wsHandler := ws.NewHandler(chatService, cfg.JWT.Secret)
+	wsHandler.Register(socketServer)
+	r.GET(cfg.Socket.Path, ws.GinAdapter(socketServer))
+	r.POST(cfg.Socket.Path, ws.GinAdapter(socketServer))
 
 	addr := fmt.Sprintf(":%d", cfg.Server.Port)
 	log.Printf("Server starting on %s", addr)

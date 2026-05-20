@@ -2,20 +2,33 @@ package chat
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+
+	"github.com/xinchao/server-go/internal/membership"
+	"github.com/xinchao/server-go/internal/stats"
 )
 
+var ErrMessageLimitExceeded = errors.New("daily message limit exceeded")
+
 type Service struct {
-	repo     *Repository
-	aiClient *AIClient
+	repo       *Repository
+	aiClient   *AIClient
+	statsSvc   *stats.Service
+	membership *membership.Service
 }
 
-func NewService(repo *Repository, aiClient *AIClient) *Service {
-	return &Service{repo: repo, aiClient: aiClient}
+func NewService(repo *Repository, aiClient *AIClient, statsSvc *stats.Service, membershipSvc *membership.Service) *Service {
+	return &Service{repo: repo, aiClient: aiClient, statsSvc: statsSvc, membership: membershipSvc}
 }
 
 func (s *Service) CreateConversation(userID int64, scene string) (*Conversation, error) {
-	return s.repo.CreateConversation(userID, scene)
+	conv, err := s.repo.CreateConversation(userID, scene)
+	if err != nil {
+		return nil, err
+	}
+	_ = s.statsSvc.RecordConversation(userID)
+	return conv, nil
 }
 
 func (s *Service) GetConversation(id int64, userID int64) (*Conversation, error) {
@@ -37,6 +50,17 @@ func (s *Service) ListConversations(userID int64, limit int) ([]Conversation, er
 }
 
 func (s *Service) SendMessage(userID int64, convID int64, message string) (*AIMessageOutput, error) {
+	// Check message limit
+	if s.membership != nil {
+		canSend, err := s.membership.CheckMessageLimit(userID)
+		if err != nil {
+			return nil, fmt.Errorf("check message limit: %w", err)
+		}
+		if !canSend {
+			return nil, ErrMessageLimitExceeded
+		}
+	}
+
 	// Verify conversation belongs to user
 	conv, err := s.repo.GetConversationByID(convID)
 	if err != nil {
@@ -92,6 +116,91 @@ func (s *Service) SendMessage(userID int64, convID int64, message string) (*AIMe
 		_ = s.repo.UpdateConversationTitle(convID, title)
 	}
 
+	// Record stats and membership usage
+	_ = s.statsSvc.RecordMessage(userID)
+	if s.membership != nil {
+		_ = s.membership.RecordMessage(userID)
+	}
+
+	return output, nil
+}
+
+func (s *Service) SendMessageStream(userID int64, convID int64, message string, onChunk func(StreamChunk)) (*AIMessageOutput, error) {
+	if s.membership != nil {
+		canSend, err := s.membership.CheckMessageLimit(userID)
+		if err != nil {
+			return nil, fmt.Errorf("check message limit: %w", err)
+		}
+		if !canSend {
+			return nil, ErrMessageLimitExceeded
+		}
+	}
+
+	conv, err := s.repo.GetConversationByID(convID)
+	if err != nil {
+		return nil, fmt.Errorf("get conversation: %w", err)
+	}
+	if conv.UserID != userID {
+		return nil, fmt.Errorf("conversation not found")
+	}
+
+	if _, err := s.repo.CreateMessage(convID, "user", message); err != nil {
+		return nil, fmt.Errorf("save user message: %w", err)
+	}
+
+	history, err := s.repo.GetMessagesByConversation(convID, 10)
+	if err != nil {
+		return nil, fmt.Errorf("get history: %w", err)
+	}
+
+	aiHistory := make([]AIMsg, len(history))
+	for i, msg := range history {
+		aiHistory[i] = AIMsg{Role: msg.Role, Content: msg.Content}
+	}
+
+	aiReq := &AIRequest{
+		UserID:         userID,
+		ConversationID: convID,
+		Scene:          conv.Scene,
+		Message:        message,
+		History:        aiHistory,
+	}
+
+	ch, err := s.aiClient.ChatStream(aiReq)
+	if err != nil {
+		return nil, fmt.Errorf("ai stream: %w", err)
+	}
+
+	var output *AIMessageOutput
+	for chunk := range ch {
+		onChunk(chunk)
+		if chunk.Type == "done" && chunk.FullResponse != nil {
+			output = chunk.FullResponse
+		}
+	}
+
+	if output == nil {
+		return nil, fmt.Errorf("no response from AI")
+	}
+
+	contentBytes, _ := json.Marshal(output)
+	if _, err := s.repo.CreateMessage(convID, "assistant", string(contentBytes)); err != nil {
+		return nil, fmt.Errorf("save assistant message: %w", err)
+	}
+
+	if len(history) == 0 {
+		title := message
+		if len(title) > 50 {
+			title = title[:50]
+		}
+		_ = s.repo.UpdateConversationTitle(convID, title)
+	}
+
+	_ = s.statsSvc.RecordMessage(userID)
+	if s.membership != nil {
+		_ = s.membership.RecordMessage(userID)
+	}
+
 	return output, nil
 }
 
@@ -103,7 +212,12 @@ func (s *Service) GetMessages(convID int64, limit int) ([]Message, error) {
 }
 
 func (s *Service) SaveVocabulary(userID int64, vietnamese, chineseText, pronunciation string) (*Vocabulary, error) {
-	return s.repo.CreateVocabulary(userID, vietnamese, chineseText, pronunciation)
+	vocab, err := s.repo.CreateVocabulary(userID, vietnamese, chineseText, pronunciation)
+	if err != nil {
+		return nil, err
+	}
+	_ = s.statsSvc.RecordVocabulary(userID)
+	return vocab, nil
 }
 
 func (s *Service) ListVocabulary(userID int64, limit int) ([]Vocabulary, error) {

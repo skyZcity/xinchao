@@ -27,13 +27,20 @@ func (Message) TableName() string {
 	return "messages"
 }
 
+type Correction struct {
+	Original    string `json:"original"`
+	Corrected   string `json:"corrected"`
+	Explanation string `json:"explanation"`
+}
+
 type AIMessageOutput struct {
-	Vietnamese    string `json:"vietnamese"`
-	Chinese       string `json:"chinese"`
-	Pronunciation string `json:"pronunciation"`
-	Explanation   string `json:"explanation"`
-	Grammar       string `json:"grammar"`
-	NextQuestion   string `json:"next_question"`
+	Vietnamese    string      `json:"vietnamese"`
+	Chinese       string      `json:"chinese"`
+	Pronunciation string      `json:"pronunciation"`
+	Explanation   string      `json:"explanation"`
+	Grammar       string      `json:"grammar"`
+	NextQuestion   string      `json:"next_question"`
+	Correction    *Correction `json:"correction,omitempty"`
 }
 
 type Vocabulary struct {
