@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"log"
+	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -11,10 +12,12 @@ import (
 	"github.com/xinchao/server-go/internal/chat"
 	"github.com/xinchao/server-go/internal/config"
 	"github.com/xinchao/server-go/internal/membership"
+	"github.com/xinchao/server-go/internal/memory"
 	"github.com/xinchao/server-go/internal/middleware"
 	"github.com/xinchao/server-go/internal/stats"
 	"github.com/xinchao/server-go/internal/user"
 	"github.com/xinchao/server-go/internal/ws"
+	"github.com/xinchao/server-go/pkg/response"
 	gormpostgres "gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
@@ -48,6 +51,7 @@ func main() {
 	chatRepo := chat.NewRepository(db)
 	statsRepo := stats.NewRepository(db)
 	membershipRepo := membership.NewRepository(db)
+	memoryRepo := memory.NewRepository(db)
 
 	// Services
 	authService := auth.NewService(userRepo, cfg.JWT.Secret, cfg.Google.ClientID)
@@ -59,7 +63,8 @@ func main() {
 		cfg.Stripe.ProPriceID,
 		cfg.Stripe.WebhookSecret,
 	)
-	chatService := chat.NewService(chatRepo, aiClient, statsService, membershipService)
+	memoryService := memory.NewService(memoryRepo, cfg.AI.BaseURL)
+	chatService := chat.NewService(chatRepo, aiClient, statsService, membershipService, memoryService)
 
 	verifySvc := auth.NewVerifyService(rdb, auth.SMTPConfig{
 		Host:     cfg.SMTP.Host,
@@ -113,6 +118,17 @@ func main() {
 		// Membership routes
 		api.GET("/membership", membershipHandler.GetMembership)
 		api.POST("/membership/checkout", membershipHandler.CreateCheckout)
+
+		// Memory profile
+		api.GET("/memory/profile", func(c *gin.Context) {
+			userID := c.GetInt64("userID")
+			profile, err := memoryService.GetProfile(userID)
+			if err != nil {
+				response.Error(c, http.StatusInternalServerError, "get profile failed")
+				return
+			}
+			response.Success(c, profile)
+		})
 	}
 
 	// Socket.IO

@@ -64,3 +64,8 @@ func (s *Service) GetDailyStats(userID int64, days int) ([]LearningStats, error)
 	startDate := endDate.AddDate(0, 0, -days+1)
 	return s.repo.GetStatsByUser(userID, startDate, endDate)
 }
+
+func (s *Service) GetTotalMessageCount(userID int64) (int64, error) {
+	_, totalMsgs, _, err := s.repo.GetTotalStats(userID)
+	return totalMsgs, err
+}

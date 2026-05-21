@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/xinchao/server-go/internal/membership"
+	"github.com/xinchao/server-go/internal/memory"
 	"github.com/xinchao/server-go/internal/stats"
 )
 
@@ -16,10 +17,11 @@ type Service struct {
 	aiClient   *AIClient
 	statsSvc   *stats.Service
 	membership *membership.Service
+	memorySvc  *memory.Service
 }
 
-func NewService(repo *Repository, aiClient *AIClient, statsSvc *stats.Service, membershipSvc *membership.Service) *Service {
-	return &Service{repo: repo, aiClient: aiClient, statsSvc: statsSvc, membership: membershipSvc}
+func NewService(repo *Repository, aiClient *AIClient, statsSvc *stats.Service, membershipSvc *membership.Service, memorySvc *memory.Service) *Service {
+	return &Service{repo: repo, aiClient: aiClient, statsSvc: statsSvc, membership: membershipSvc, memorySvc: memorySvc}
 }
 
 func (s *Service) CreateConversation(userID int64, scene string) (*Conversation, error) {
@@ -95,6 +97,18 @@ func (s *Service) SendMessage(userID int64, convID int64, message string) (*AIMe
 		History:        aiHistory,
 	}
 
+	// Inject learning profile
+	if s.memorySvc != nil {
+		profile, _ := s.memorySvc.GetProfile(userID)
+		if profile != nil && (profile.Summary != "" || profile.Weaknesses != "") {
+			aiReq.LearningProfile = &LearningProfile{
+				Summary:    profile.Summary,
+				Strengths:  profile.Strengths,
+				Weaknesses: profile.Weaknesses,
+			}
+		}
+	}
+
 	// Call AI service
 	output, err := s.aiClient.Chat(aiReq)
 	if err != nil {
@@ -120,6 +134,20 @@ func (s *Service) SendMessage(userID int64, convID int64, message string) (*AIMe
 	_ = s.statsSvc.RecordMessage(userID)
 	if s.membership != nil {
 		_ = s.membership.RecordMessage(userID)
+	}
+
+	// Auto-save correction to vocabulary
+	if output.Correction != nil {
+		_, _ = s.repo.CreateVocabulary(userID, output.Correction.Corrected, output.Correction.Original, "")
+		_ = s.statsSvc.RecordVocabulary(userID)
+	}
+
+	// Periodic memory update
+	if s.memorySvc != nil {
+		totalMsgs, _ := s.statsSvc.GetTotalMessageCount(userID)
+		if totalMsgs > 0 && totalMsgs%20 == 0 {
+			go s.memorySvc.TriggerUpdate(userID, convID)
+		}
 	}
 
 	return output, nil
@@ -166,6 +194,18 @@ func (s *Service) SendMessageStream(userID int64, convID int64, message string, 
 		History:        aiHistory,
 	}
 
+	// Inject learning profile
+	if s.memorySvc != nil {
+		profile, _ := s.memorySvc.GetProfile(userID)
+		if profile != nil && (profile.Summary != "" || profile.Weaknesses != "") {
+			aiReq.LearningProfile = &LearningProfile{
+				Summary:    profile.Summary,
+				Strengths:  profile.Strengths,
+				Weaknesses: profile.Weaknesses,
+			}
+		}
+	}
+
 	ch, err := s.aiClient.ChatStream(aiReq)
 	if err != nil {
 		return nil, fmt.Errorf("ai stream: %w", err)
@@ -199,6 +239,20 @@ func (s *Service) SendMessageStream(userID int64, convID int64, message string, 
 	_ = s.statsSvc.RecordMessage(userID)
 	if s.membership != nil {
 		_ = s.membership.RecordMessage(userID)
+	}
+
+	// Auto-save correction to vocabulary
+	if output.Correction != nil {
+		_, _ = s.repo.CreateVocabulary(userID, output.Correction.Corrected, output.Correction.Original, "")
+		_ = s.statsSvc.RecordVocabulary(userID)
+	}
+
+	// Periodic memory update
+	if s.memorySvc != nil {
+		totalMsgs, _ := s.statsSvc.GetTotalMessageCount(userID)
+		if totalMsgs > 0 && totalMsgs%20 == 0 {
+			go s.memorySvc.TriggerUpdate(userID, convID)
+		}
 	}
 
 	return output, nil
