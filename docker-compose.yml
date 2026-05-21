@@ -1,29 +1,80 @@
 version: "3.8"
 
 services:
+  nginx:
+    image: nginx:alpine
+    container_name: xinchao-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - web
+      - server-go
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: xinchao-web
+    expose:
+      - "3000"
+    restart: unless-stopped
+
+  server-go:
+    build:
+      context: ./server-go
+      dockerfile: Dockerfile
+    container_name: xinchao-api
+    expose:
+      - "8080"
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    container_name: xinchao-ai
+    expose:
+      - "8000"
+    env_file:
+      - .env
+    restart: unless-stopped
+
   postgres:
     image: postgres:16-alpine
     container_name: xinchao-postgres
     environment:
-      POSTGRES_USER: xinchao
-      POSTGRES_PASSWORD: xinchao123
-      POSTGRES_DB: xinchao
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: ${DATABASE_USER:-xinchao}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-xinchao123}
+      POSTGRES_DB: ${DATABASE_DBNAME:-xinchao}
+    expose:
+      - "5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./server-go/migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql
+      - ./server-go/migrations/002_learning_stats.sql:/docker-entrypoint-initdb.d/002_learning_stats.sql
+      - ./server-go/migrations/003_learning_profiles.sql:/docker-entrypoint-initdb.d/003_learning_profiles.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U xinchao"]
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER:-xinchao}"]
       interval: 5s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
 
   redis:
     image: redis:7-alpine
     container_name: xinchao-redis
-    ports:
-      - "6379:6379"
+    expose:
+      - "6379"
     volumes:
       - redis-data:/data
     healthcheck:
@@ -31,6 +82,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
 
 volumes:
   postgres-data:
