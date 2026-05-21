@@ -25,16 +25,14 @@ xinchao/
 ## Development
 
 ```bash
-# Start infrastructure
+# Option 1: Full stack via Docker (recommended)
+cp .env.example .env  # Edit values
 docker compose up -d
 
-# Go server (requires Go installation)
+# Option 2: Local development
+docker compose up -d postgres redis
 cd server-go && go run ./cmd/server/
-
-# Vue frontend
 cd web && npm run dev
-
-# Python AI service
 cd ai-service && uvicorn main:app --port 8000
 ```
 
@@ -48,11 +46,33 @@ cd ai-service && uvicorn main:app --port 8000
 
 ## Current Status
 
-Phase 1 (Foundation & Auth) completed:
-- ✅ Project structure initialized
-- ✅ Docker Compose with PostgreSQL + Redis
-- ✅ Go backend with auth service (JWT, email login, Google login)
-- ✅ Vue 3 frontend with landing page, login, scenes selection
-- ✅ Python AI service placeholder
+Phase 1 (Foundation & Auth) — completed:
+- Project structure initialized
+- Docker Compose with PostgreSQL + Redis
+- Go backend with auth service (JWT, email verification code, Google login)
+- Vue 3 frontend with landing page, login, scenes selection
+- Python AI service with OpenAI integration
 
-Phase 2 (AI Chat & Conversation) - Pending
+Phase 2 (AI Chat & Conversation) — completed:
+- Chat with AI (6 scenes, short-term memory, structured JSON output)
+- WebSocket streaming via Socket.IO (token-by-token output)
+- Conversation list and history
+- Vocabulary save/list with auto-correction saving
+
+Phase 3 (Learning Stats & Membership) — completed:
+- Learning stats (daily conversations/messages/vocabulary, streak)
+- Membership with free/pro plans, Stripe checkout
+- Message limit enforcement (20/day for free users)
+- Stats and membership wired into chat flow
+
+Phase 4 (Full MVP Completion) — completed:
+- Email verification code login (SMTP + Redis, crypto-secure, brute-force protected)
+- WebSocket streaming (Socket.IO + SSE from AI service, HTTP fallback)
+- Long-term memory (learning profile, periodic AI summary every 20 messages)
+- Auto-correction saving (AI detects errors via `correction` field, auto-saves to vocabulary)
+- Docker deployment (Dockerfiles + nginx reverse proxy + full docker-compose with .env)
+- Environment variable config override
+
+Known limitations:
+- Browser SpeechSynthesis for TTS (quality varies by browser)
+- LangGraph in requirements but not used in AI service
