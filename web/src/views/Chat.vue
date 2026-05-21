@@ -49,6 +49,8 @@
             :key="idx"
             :role="msg.role"
             :content="msg.content"
+            :streaming="msg.streaming"
+            :streaming-text="msg.streaming ? streamingText : ''"
             @play="handlePlayAudio"
             @save="handleSaveVocabulary"
           />
@@ -87,6 +89,7 @@ const {
   error,
   currentConversationId,
   conversations,
+  streamingText,
   startConversation,
   sendMessage,
   handleSaveVocabulary,

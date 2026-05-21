@@ -5,7 +5,15 @@
       <div class="message-bubble">{{ content }}</div>
     </div>
 
-    <!-- AI message -->
+    <!-- AI message - streaming -->
+    <div v-else-if="streaming" class="message-card__ai">
+      <div class="message-card__streaming">
+        <span class="streaming-text">{{ streamingText }}</span>
+        <span class="streaming-cursor">|</span>
+      </div>
+    </div>
+
+    <!-- AI message - structured -->
     <div v-else class="message-card__ai">
       <div class="message-card__vietnamese">{{ aiContent.vietnamese }}</div>
       <div class="message-card__chinese">{{ aiContent.chinese }}</div>
@@ -19,12 +27,23 @@
       <div class="message-card__grammar" v-if="aiContent.grammar">
         <span class="grammar-label">语法：</span>{{ aiContent.grammar }}
       </div>
+
+      <!-- Correction card -->
+      <div class="message-card__correction" v-if="aiContent.correction">
+        <div class="correction-label">纠错</div>
+        <div class="correction-original">{{ aiContent.correction.original }}</div>
+        <div class="correction-arrow">→</div>
+        <div class="correction-corrected">{{ aiContent.correction.corrected }}</div>
+        <div class="correction-explanation">{{ aiContent.correction.explanation }}</div>
+        <div class="correction-saved">已自动收藏到生词本</div>
+      </div>
+
       <div class="message-card__actions">
         <el-button size="small" @click="handlePlay">
-          🔊 播放
+          播放
         </el-button>
         <el-button size="small" @click="handleSave">
-          ⭐ 收藏
+          收藏
         </el-button>
       </div>
       <div class="message-card__next" v-if="aiContent.next_question">
@@ -41,6 +60,8 @@ import type { AIMessage } from '@/api/chat'
 const props = defineProps<{
   role: 'user' | 'assistant'
   content: string | AIMessage
+  streaming?: boolean
+  streamingText?: string
 }>()
 
 const emit = defineEmits<{
@@ -60,6 +81,7 @@ const aiContent = computed(() => {
         explanation: '',
         grammar: '',
         next_question: '',
+        correction: undefined,
       }
     }
   }
@@ -101,6 +123,20 @@ function handleSave() {
   box-shadow: 0 1px 3px rgba(0,0,0,0.08);
   max-width: 85%;
 }
+.message-card__streaming {
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--color-text);
+  min-height: 24px;
+}
+.streaming-cursor {
+  animation: blink 1s infinite;
+  color: var(--color-primary);
+}
+@keyframes blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
 .message-card__vietnamese {
   font-size: 24px;
   font-weight: 600;
@@ -137,6 +173,46 @@ function handleSave() {
 .grammar-label {
   font-weight: 500;
   margin-right: 4px;
+}
+.message-card__correction {
+  background: #FFF7ED;
+  border: 1px solid #FDBA74;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.correction-label {
+  font-weight: 600;
+  color: #EA580C;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+.correction-original {
+  text-decoration: line-through;
+  color: #9CA3AF;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.correction-arrow {
+  color: #EA580C;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.correction-corrected {
+  color: #16A34A;
+  font-weight: 500;
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+.correction-explanation {
+  color: #78716C;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
+.correction-saved {
+  font-size: 12px;
+  color: #16A34A;
 }
 .message-card__actions {
   display: flex;

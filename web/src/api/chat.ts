@@ -1,5 +1,11 @@
 import api from './index'
 
+export interface Correction {
+  original: string
+  corrected: string
+  explanation: string
+}
+
 export interface AIMessage {
   vietnamese: string
   chinese: string
@@ -7,6 +13,7 @@ export interface AIMessage {
   explanation: string
   grammar: string
   next_question: string
+  correction?: Correction
 }
 
 export interface Message {
