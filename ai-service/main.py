@@ -2,8 +2,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.chat import router as chat_router
+from app.api.memory import router as memory_router
 
-app = FastAPI(title="XinChao AI Service", version="0.2.0")
+app = FastAPI(title="XinChao AI Service", version="0.3.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -12,8 +13,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Mount chat router
 app.include_router(chat_router)
+app.include_router(memory_router)
 
 
 @app.get("/health")
