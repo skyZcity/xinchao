@@ -40,5 +40,6 @@ declare module 'vue' {
     PronunciationCard: typeof import('./components/PronunciationCard.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    VoiceChat: typeof import('./components/VoiceChat.vue')['default']
   }
 }
