@@ -70,7 +70,7 @@ function startLearning() {
   }
 }
 
-function goScene(key: string) {
+function goScene(_key: string) {
   if (!userStore.isLoggedIn()) {
     router.push('/login')
     return

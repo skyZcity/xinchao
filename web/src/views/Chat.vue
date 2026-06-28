@@ -43,7 +43,7 @@
         </div>
 
         <!-- Message list -->
-        <div v-else class="chat-messages" ref="messagesRef">
+        <div v-else class="chat-messages">
           <MessageCard
             v-for="(msg, idx) in messages"
             :key="idx"
@@ -72,16 +72,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { watch } from 'vue'
 import AppHeader from '@/components/AppHeader.vue'
 import MessageCard from '@/components/MessageCard.vue'
 import ChatInput from '@/components/ChatInput.vue'
 import { useChat } from '@/hooks/useChat'
-
-const route = useRoute()
-const router = useRouter()
-const conversationId = route.params.id as string
 
 const {
   messages,
@@ -94,11 +89,8 @@ const {
   sendMessage,
   handleSaveVocabulary,
   handlePlayAudio,
-  loadConversations,
   selectConversation,
-} = useChat(conversationId)
-
-const messagesRef = ref<HTMLElement | null>(null)
+} = useChat()
 
 const scenes = [
   { key: 'travel', icon: '✈️', name: '旅游' },
@@ -122,22 +114,6 @@ watch(error, (msg) => {
   if (msg) {
     console.error(msg)
   }
-})
-
-watch(
-  () => route.params.id,
-  (newId) => {
-    if (newId && newId !== 'new') {
-      const id = parseInt(newId as string, 10)
-      if (!isNaN(id)) {
-        loadConversations()
-      }
-    }
-  }
-)
-
-onMounted(() => {
-  loadConversations()
 })
 </script>
 

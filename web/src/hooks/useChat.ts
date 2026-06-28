@@ -1,4 +1,4 @@
-import { ref, nextTick, onMounted, onUnmounted } from 'vue'
+import { ref, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { io, Socket } from 'socket.io-client'
@@ -13,7 +13,7 @@ import {
 import { saveVocabulary } from '@/api/vocabulary'
 import { useUserStore } from '@/stores/user'
 
-export function useChat(initialId: string) {
+export function useChat() {
   const route = useRoute()
   const router = useRouter()
   const userStore = useUserStore()
@@ -40,6 +40,7 @@ export function useChat(initialId: string) {
 
     socket.on('chat:token', (data: { content: string }) => {
       streamingText.value += data.content
+      nextTick(() => scrollToBottom())
     })
 
     socket.on('chat:done', (data: AIMessage) => {
@@ -72,21 +73,9 @@ export function useChat(initialId: string) {
     })
   }
 
-  async function init() {
-    if (initialId === 'new') {
-      return
-    }
-
-    const id = parseInt(initialId, 10)
-    if (!isNaN(id)) {
-      currentConversationId.value = id
-      await loadMessages(id)
-    }
-    await loadConversations()
-  }
-
   async function loadMessages(id: number) {
     loading.value = true
+    error.value = null
     try {
       const res = await getConversation(id)
       if (res.code === 0) {
@@ -101,6 +90,7 @@ export function useChat(initialId: string) {
           }
           return { role: m.role as 'user', content: m.content, streaming: false }
         })
+        nextTick(() => scrollToBottom())
       }
     } catch (e: any) {
       error.value = e.response?.data?.message || '加载消息失败'
@@ -201,12 +191,30 @@ export function useChat(initialId: string) {
   }
 
   function selectConversation(id: number) {
+    if (id === currentConversationId.value) return
     router.push({ name: 'Chat', params: { id } })
   }
 
+  // React to route param changes (sidebar click, browser back/forward)
+  watch(
+    () => route.params.id,
+    (newId) => {
+      if (!newId || newId === 'new') {
+        currentConversationId.value = null
+        messages.value = []
+        return
+      }
+      const id = parseInt(newId as string, 10)
+      if (!isNaN(id) && id !== currentConversationId.value) {
+        loadMessages(id)
+      }
+    },
+    { immediate: true }
+  )
+
   onMounted(() => {
     connectSocket()
-    init()
+    loadConversations()
   })
 
   onUnmounted(() => {

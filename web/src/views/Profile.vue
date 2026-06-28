@@ -62,6 +62,9 @@
         <section class="profile-section">
           <h2>快捷链接</h2>
           <div class="quick-links">
+            <el-button @click="$router.push('/settings')">
+              🤖 模型设置
+            </el-button>
             <el-button @click="$router.push('/stats')">
               📊 学习记录
             </el-button>

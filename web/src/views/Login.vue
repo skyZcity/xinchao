@@ -72,7 +72,7 @@ import AppHeader from '@/components/AppHeader.vue'
 import { useAuth } from '@/hooks/useAuth'
 import { sendVerifyCode } from '@/api/auth'
 
-const { emailLogin, googleLogin } = useAuth()
+const { emailLogin } = useAuth()
 
 const form = ref({ email: '', code: '' })
 const loading = ref(false)
