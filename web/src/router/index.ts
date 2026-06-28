@@ -54,6 +54,12 @@ const router = createRouter({
       component: () => import('@/views/Settings.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: '/knowledge',
+      name: 'Knowledge',
+      component: () => import('@/views/Knowledge.vue'),
+      meta: { requiresAuth: true },
+    },
   ],
 })
 

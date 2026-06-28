@@ -50,7 +50,7 @@ services:
     restart: unless-stopped
 
   postgres:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     container_name: xinchao-postgres
     environment:
       POSTGRES_USER: ${DATABASE_USER:-xinchao}
@@ -64,6 +64,7 @@ services:
       - ./server-go/migrations/002_learning_stats.sql:/docker-entrypoint-initdb.d/002_learning_stats.sql
       - ./server-go/migrations/003_learning_profiles.sql:/docker-entrypoint-initdb.d/003_learning_profiles.sql
       - ./server-go/migrations/004_user_llm_settings.sql:/docker-entrypoint-initdb.d/004_user_llm_settings.sql
+      - ./server-go/migrations/005_knowledge_base.sql:/docker-entrypoint-initdb.d/005_knowledge_base.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER:-xinchao}"]
       interval: 5s

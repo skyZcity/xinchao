@@ -11,6 +11,7 @@ import (
 	"github.com/xinchao/server-go/internal/auth"
 	"github.com/xinchao/server-go/internal/chat"
 	"github.com/xinchao/server-go/internal/config"
+	"github.com/xinchao/server-go/internal/knowledge"
 	"github.com/xinchao/server-go/internal/membership"
 	"github.com/xinchao/server-go/internal/memory"
 	"github.com/xinchao/server-go/internal/middleware"
@@ -66,6 +67,7 @@ func main() {
 		cfg.Stripe.WebhookSecret,
 	)
 	memoryService := memory.NewService(memoryRepo, cfg.AI.BaseURL)
+	knowledgeService := knowledge.NewService(knowledge.NewRepository(db), cfg.AI.BaseURL)
 	chatService := chat.NewService(chatRepo, aiClient, statsService, membershipService, memoryService, settingsRepo)
 
 	verifySvc := auth.NewVerifyService(rdb, auth.SMTPConfig{
@@ -83,6 +85,7 @@ func main() {
 	statsHandler := stats.NewHandler(statsService)
 	membershipHandler := membership.NewHandler(membershipService)
 	settingsHandler := settings.NewHandler(settingsRepo)
+	knowledgeHandler := knowledge.NewHandler(knowledgeService)
 
 	// Rate limited auth routes
 	authLimiter := middleware.NewRateLimiter(10, time.Minute)
@@ -136,6 +139,14 @@ func main() {
 			}
 			response.Success(c, profile)
 		})
+
+		// Knowledge base routes
+		api.POST("/knowledge/sources", knowledgeHandler.CreateSource)
+		api.GET("/knowledge/sources", knowledgeHandler.ListSources)
+		api.GET("/knowledge/sources/:id", knowledgeHandler.GetSource)
+		api.DELETE("/knowledge/sources/:id", knowledgeHandler.DeleteSource)
+		api.POST("/knowledge/import", knowledgeHandler.ImportContent)
+		api.POST("/knowledge/search", knowledgeHandler.Search)
 	}
 
 	// Socket.IO
