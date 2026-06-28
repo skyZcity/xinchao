@@ -2,26 +2,33 @@
   <div class="daily-tasks-page">
     <AppHeader />
     <div class="tasks-content">
-      <h1>每日任务</h1>
+      <div class="page-header">
+        <h1>🎯 每日任务</h1>
+        <p class="page-desc">完成任务获得积分，解锁成就徽章</p>
+      </div>
 
+      <!-- Points Card -->
       <div class="points-card">
-        <div class="points-info">
+        <div class="points-card__left">
           <div class="points-level">Lv.{{ userPoints.level }}</div>
           <div class="points-total">{{ userPoints.total_points }} 积分</div>
         </div>
-        <div class="points-progress">
-          <el-progress
-            :percentage="levelProgress"
-            :stroke-width="8"
-            :show-text="false"
-            color="#10B981"
-          />
-          <div class="progress-text">距下一级还需 {{ pointsToNext }} 积分</div>
+        <div class="points-card__right">
+          <div class="points-progress">
+            <el-progress
+              :percentage="levelProgress"
+              :stroke-width="10"
+              :show-text="false"
+              color="rgba(255,255,255,0.9)"
+            />
+            <div class="progress-text">距下一级还需 {{ pointsToNext }} 积分</div>
+          </div>
         </div>
       </div>
 
-      <div class="tasks-section">
-        <h2>今日任务</h2>
+      <!-- Tasks -->
+      <section class="tasks-section">
+        <h2>📋 今日任务</h2>
         <div v-if="loading" v-loading="true" element-loading-text="加载中..." class="loading-container"></div>
         <div v-else class="task-list">
           <div
@@ -30,32 +37,30 @@
             class="task-item"
             :class="{ 'task-completed': task.completed }"
           >
-            <div class="task-icon">
-              {{ task.completed ? '✅' : taskIcons[task.task_type] || '📋' }}
-            </div>
+            <div class="task-icon">{{ task.completed ? '✅' : taskIcons[task.task_type] || '📋' }}</div>
             <div class="task-info">
               <div class="task-name">{{ taskNames[task.task_type] || task.task_type }}</div>
               <div class="task-progress">
                 <el-progress
                   :percentage="Math.min(100, (task.progress / task.target) * 100)"
-                  :stroke-width="6"
+                  :stroke-width="8"
                   :show-text="false"
                   :color="task.completed ? '#10B981' : '#3B82F6'"
                 />
                 <span class="progress-label">{{ task.progress }}/{{ task.target }}</span>
               </div>
             </div>
-            <div class="task-reward">
-              +{{ task.reward }}
-            </div>
+            <div class="task-reward">+{{ task.reward }}</div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="achievements-section">
-        <h2>成就</h2>
+      <!-- Achievements -->
+      <section class="achievements-section">
+        <h2>🏆 成就</h2>
         <div v-if="achievements.length === 0" class="empty-achievements">
-          继续学习解锁成就徽章
+          <span class="empty-icon">🏅</span>
+          <p>继续学习解锁成就徽章</p>
         </div>
         <div v-else class="achievement-list">
           <div
@@ -70,7 +75,7 @@
             </div>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   </div>
 </template>
@@ -160,56 +165,81 @@ onMounted(() => {
 <style scoped>
 .daily-tasks-page {
   min-height: 100vh;
-  background: var(--color-bg);
+  background: linear-gradient(180deg, #FEF3C7 0%, #F9FAFB 100%);
 }
 .tasks-content {
   max-width: 600px;
   margin: 0 auto;
   padding: 40px 24px;
 }
-.tasks-content h1 {
-  font-size: 28px;
-  margin-bottom: 24px;
+.page-header {
+  margin-bottom: 28px;
+  animation: fadeInUp 0.5s ease;
 }
+.page-header h1 {
+  font-size: 32px;
+  font-weight: 800;
+  color: #1F2937;
+  margin-bottom: 4px;
+}
+.page-desc {
+  color: #9CA3AF;
+  font-size: 14px;
+}
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+/* Points Card */
 .points-card {
-  background: linear-gradient(135deg, #10B981, #059669);
-  border-radius: 16px;
-  padding: 24px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  background: linear-gradient(135deg, #F59E0B, #D97706);
+  border-radius: 20px;
+  padding: 28px 24px;
   color: white;
   margin-bottom: 32px;
+  box-shadow: 0 4px 14px rgba(245,158,11,0.3);
+  animation: fadeInUp 0.5s ease 0.1s both;
 }
-.points-info {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  margin-bottom: 16px;
+.points-card__left {
+  text-align: center;
+  min-width: 80px;
 }
 .points-level {
-  font-size: 32px;
-  font-weight: 700;
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  margin-bottom: 4px;
 }
 .points-total {
-  font-size: 16px;
+  font-size: 13px;
   opacity: 0.9;
 }
-.points-progress {
-  position: relative;
+.points-card__right {
+  flex: 1;
 }
 .progress-text {
   font-size: 12px;
   opacity: 0.8;
   margin-top: 8px;
 }
-.tasks-section h2,
-.achievements-section h2 {
-  font-size: 20px;
+/* Sections */
+.tasks-section, .achievements-section {
+  margin-bottom: 32px;
+  animation: fadeInUp 0.5s ease 0.2s both;
+}
+.tasks-section h2, .achievements-section h2 {
+  font-size: 18px;
+  font-weight: 600;
   margin-bottom: 16px;
+  color: #374151;
 }
 .task-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-bottom: 32px;
+  gap: 10px;
 }
 .task-item {
   display: flex;
@@ -217,11 +247,17 @@ onMounted(() => {
   gap: 12px;
   background: white;
   padding: 16px;
-  border-radius: 12px;
-  transition: all 0.2s;
+  border-radius: 14px;
+  border: 1px solid #F3F4F6;
+  transition: all 0.3s;
+}
+.task-item:hover {
+  box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+  border-color: #E5E7EB;
 }
 .task-completed {
-  opacity: 0.7;
+  opacity: 0.6;
+  background: #F9FAFB;
 }
 .task-icon {
   font-size: 24px;
@@ -233,7 +269,8 @@ onMounted(() => {
 }
 .task-name {
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
+  color: #374151;
   margin-bottom: 8px;
 }
 .task-progress {
@@ -246,66 +283,80 @@ onMounted(() => {
 }
 .progress-label {
   font-size: 12px;
-  color: var(--color-text-secondary);
+  color: #9CA3AF;
   white-space: nowrap;
 }
 .task-reward {
   font-size: 14px;
-  font-weight: 600;
-  color: #10B981;
+  font-weight: 700;
+  color: #F59E0B;
+  background: #FEF3C7;
+  padding: 4px 10px;
+  border-radius: 8px;
 }
 .loading-container {
   min-height: 200px;
-  text-align: center;
-  padding: 40px 0;
-  color: var(--color-text-secondary);
 }
 .empty-achievements {
   text-align: center;
   padding: 40px 0;
-  color: var(--color-text-secondary);
+  color: #9CA3AF;
+}
+.empty-icon {
+  font-size: 48px;
+  display: block;
+  margin-bottom: 12px;
 }
 .achievement-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
 }
 .achievement-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   background: white;
-  padding: 12px 16px;
-  border-radius: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid #F3F4F6;
   min-width: 200px;
+  transition: all 0.3s;
+}
+.achievement-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.06);
 }
 .achievement-icon {
   font-size: 28px;
 }
 .achievement-name {
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
+  color: #374151;
 }
 .achievement-desc {
   font-size: 12px;
-  color: var(--color-text-secondary);
+  color: #9CA3AF;
 }
 
 @media (max-width: 768px) {
   .tasks-content {
     padding: 24px 16px;
   }
-  .tasks-content h1 {
-    font-size: 22px;
+  .page-header h1 {
+    font-size: 24px;
+  }
+  .points-card {
+    flex-direction: column;
+    text-align: center;
+    gap: 16px;
   }
   .points-level {
-    font-size: 24px;
+    font-size: 28px;
   }
   .achievement-item {
     min-width: 150px;
-  }
-  .achievement-list {
-    gap: 8px;
   }
 }
 </style>

@@ -2,19 +2,24 @@
   <div class="knowledge-page">
     <AppHeader />
     <div class="knowledge-content">
-      <div class="knowledge-header">
-        <h1>知识库</h1>
-        <el-button type="primary" @click="showCreateDialog = true">
-          添加知识源
+      <div class="page-header">
+        <div class="page-header__left">
+          <h1>📚 知识库</h1>
+          <p>导入教材，让 AI 基于你的资料回答</p>
+        </div>
+        <el-button type="primary" class="add-btn" @click="showCreateDialog = true">
+          + 添加知识源
         </el-button>
       </div>
 
       <div class="stats-panel" v-if="stats">
-        <div class="stat-card">
+        <div class="stat-card stat-card--blue">
+          <div class="stat-card__icon">📖</div>
           <div class="stat-value">{{ stats.total_sources }}</div>
           <div class="stat-label">知识源</div>
         </div>
-        <div class="stat-card">
+        <div class="stat-card stat-card--purple">
+          <div class="stat-card__icon">🧩</div>
           <div class="stat-value">{{ stats.total_chunks }}</div>
           <div class="stat-label">知识分片</div>
         </div>
@@ -352,59 +357,92 @@ onMounted(() => {
 <style scoped>
 .knowledge-page {
   min-height: 100vh;
-  background: var(--color-bg);
+  background: linear-gradient(180deg, #F5F3FF 0%, #F9FAFB 100%);
 }
 .knowledge-content {
   max-width: 800px;
   margin: 0 auto;
   padding: 40px 24px;
 }
-.knowledge-header {
+.page-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 32px;
+  margin-bottom: 28px;
+  animation: fadeInUp 0.5s ease;
 }
-.knowledge-header h1 {
-  font-size: 28px;
-  margin: 0;
+.page-header__left h1 {
+  font-size: 32px;
+  font-weight: 800;
+  color: #1F2937;
+  margin-bottom: 4px;
+}
+.page-header__left p {
+  color: #9CA3AF;
+  font-size: 14px;
+}
+.add-btn {
+  border-radius: 12px !important;
+  background: linear-gradient(135deg, #8B5CF6, #7C3AED) !important;
+  border: none !important;
+  box-shadow: 0 4px 14px rgba(139,92,246,0.3) !important;
+}
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .stats-panel {
   display: flex;
   gap: 16px;
-  margin-bottom: 24px;
+  margin-bottom: 28px;
+  animation: fadeInUp 0.5s ease 0.1s both;
 }
 .stat-card {
   flex: 1;
   background: white;
-  border-radius: 12px;
+  border-radius: 16px;
   padding: 20px;
   text-align: center;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  border: 1px solid #F3F4F6;
+  transition: all 0.3s;
+}
+.stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+}
+.stat-card--blue { border-bottom: 3px solid #3B82F6; }
+.stat-card--purple { border-bottom: 3px solid #8B5CF6; }
+.stat-card__icon {
+  font-size: 24px;
+  margin-bottom: 8px;
 }
 .stat-value {
   font-size: 32px;
-  font-weight: 700;
-  color: var(--color-primary);
+  font-weight: 800;
+  color: #1F2937;
   margin-bottom: 4px;
 }
+.stat-card--blue .stat-value { color: #3B82F6; }
+.stat-card--purple .stat-value { color: #8B5CF6; }
 .stat-label {
   font-size: 13px;
-  color: var(--color-text-secondary);
+  color: #9CA3AF;
 }
 .loading-container {
   min-height: 200px;
-  text-align: center;
-  padding: 60px 0;
-  color: var(--color-text-secondary);
 }
 .source-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
+  animation: fadeInUp 0.5s ease 0.2s both;
 }
 .source-card {
-  border-radius: 12px;
+  border-radius: 16px !important;
+  transition: all 0.3s !important;
+}
+.source-card:hover {
+  box-shadow: 0 8px 24px rgba(0,0,0,0.08) !important;
 }
 .source-card :deep(.el-card__body) {
   display: flex;
@@ -417,7 +455,8 @@ onMounted(() => {
 }
 .source-title {
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
+  color: #1F2937;
   margin-bottom: 8px;
 }
 .source-meta {
@@ -428,11 +467,11 @@ onMounted(() => {
 }
 .chunk-count {
   font-size: 12px;
-  color: var(--color-text-secondary);
+  color: #9CA3AF;
 }
 .source-desc {
   font-size: 13px;
-  color: var(--color-text-secondary);
+  color: #6B7280;
   line-height: 1.5;
 }
 .source-actions {
@@ -450,7 +489,7 @@ onMounted(() => {
 }
 .url-tip {
   font-size: 12px;
-  color: var(--color-text-secondary);
+  color: #9CA3AF;
   margin-top: 8px;
 }
 
@@ -458,17 +497,13 @@ onMounted(() => {
   .knowledge-content {
     padding: 24px 16px;
   }
-  .knowledge-header {
+  .page-header {
     flex-direction: column;
     align-items: flex-start;
     gap: 12px;
   }
-  .knowledge-header h1 {
-    font-size: 22px;
-  }
-  .stats-panel {
-    flex-direction: row;
-    gap: 8px;
+  .page-header__left h1 {
+    font-size: 24px;
   }
   .stat-value {
     font-size: 24px;
