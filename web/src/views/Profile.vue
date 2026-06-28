@@ -2,22 +2,29 @@
   <div class="profile-page">
     <AppHeader />
     <div class="profile-content">
-      <h1>个人中心</h1>
+      <div class="page-header">
+        <h1>👤 个人中心</h1>
+      </div>
 
       <div v-if="loading" v-loading="true" element-loading-text="加载中..." class="loading-container"></div>
 
       <template v-else>
+        <!-- User Info Card -->
+        <section class="profile-section user-banner">
+          <div class="user-banner__avatar">
+            {{ (profile?.nickname || profile?.email || '?')[0].toUpperCase() }}
+          </div>
+          <div class="user-banner__info">
+            <h2>{{ profile?.nickname || '未设置昵称' }}</h2>
+            <p>{{ profile?.email }}</p>
+          </div>
+        </section>
+
+        <!-- Edit Form -->
         <section class="profile-section">
-          <el-card shadow="never" class="profile-card">
-            <template #header>
-              <span>基本信息</span>
-            </template>
-
-            <el-form :model="form" label-width="80px">
-              <el-form-item label="邮箱">
-                <el-input :value="profile?.email" disabled />
-              </el-form-item>
-
+          <div class="section-card">
+            <h3>✏️ 编辑资料</h3>
+            <el-form :model="form" label-width="70px" class="edit-form">
               <el-form-item label="昵称">
                 <el-input
                   v-model="form.nickname"
@@ -25,70 +32,39 @@
                   maxlength="50"
                 />
               </el-form-item>
-
               <el-form-item label="头像">
                 <el-input
                   v-model="form.avatar"
-                  placeholder="头像URL (可选)"
+                  placeholder="头像 URL（可选）"
                 />
               </el-form-item>
-
               <el-form-item>
                 <el-button
                   type="primary"
                   :loading="saving"
                   @click="handleSave"
+                  class="save-btn"
                 >
-                  保存修改
+                  💾 保存修改
                 </el-button>
               </el-form-item>
             </el-form>
-          </el-card>
+          </div>
         </section>
 
+        <!-- Quick Links -->
         <section class="profile-section">
-          <h2>账号安全</h2>
-          <el-card shadow="never" class="profile-card">
-            <div class="security-item">
-              <div class="security-info">
-                <div class="security-title">登录方式</div>
-                <div class="security-desc">邮箱登录</div>
-              </div>
-              <div class="security-value">{{ profile?.email }}</div>
-            </div>
-          </el-card>
-        </section>
-
-        <section class="profile-section">
-          <h2>快捷链接</h2>
+          <h3 class="section-title">🚀 快捷入口</h3>
           <div class="quick-links">
-            <div class="quick-link-card" @click="$router.push('/settings')">
-              <span class="link-icon">🤖</span>
-              <span class="link-text">模型设置</span>
-            </div>
-            <div class="quick-link-card" @click="$router.push('/knowledge')">
-              <span class="link-icon">📖</span>
-              <span class="link-text">知识库</span>
-            </div>
-            <div class="quick-link-card" @click="$router.push('/course')">
-              <span class="link-icon">🎓</span>
-              <span class="link-text">AI 课程</span>
-            </div>
-            <div class="quick-link-card" @click="$router.push('/daily-tasks')">
-              <span class="link-icon">🎯</span>
-              <span class="link-text">每日任务</span>
-            </div>
-            <div class="quick-link-card" @click="$router.push('/stats')">
-              <span class="link-icon">📊</span>
-              <span class="link-text">学习记录</span>
-            </div>
-            <div class="quick-link-card" @click="$router.push('/vocabulary')">
-              <span class="link-icon">📚</span>
-              <span class="link-text">生词本</span>
-            </div>
-            <div class="quick-link-card" @click="$router.push('/membership')">
-              <span class="link-icon">👑</span>
-              <span class="link-text">会员中心</span>
+            <div
+              v-for="link in quickLinks"
+              :key="link.path"
+              class="quick-link-card"
+              :style="{ '--link-color': link.color }"
+              @click="$router.push(link.path)"
+            >
+              <span class="link-icon">{{ link.icon }}</span>
+              <span class="link-text">{{ link.name }}</span>
             </div>
           </div>
         </section>
@@ -110,6 +86,16 @@ const form = ref({
 })
 const loading = ref(true)
 const saving = ref(false)
+
+const quickLinks = [
+  { icon: '🤖', name: '模型设置', path: '/settings', color: '#3B82F6' },
+  { icon: '📖', name: '知识库', path: '/knowledge', color: '#8B5CF6' },
+  { icon: '🎓', name: 'AI 课程', path: '/course', color: '#F97316' },
+  { icon: '🎯', name: '每日任务', path: '/daily-tasks', color: '#10B981' },
+  { icon: '📊', name: '学习记录', path: '/stats', color: '#EC4899' },
+  { icon: '📚', name: '生词本', path: '/vocabulary', color: '#6366F1' },
+  { icon: '👑', name: '会员中心', path: '/membership', color: '#F59E0B' },
+]
 
 async function loadProfile() {
   loading.value = true
@@ -153,55 +139,93 @@ onMounted(() => {
 <style scoped>
 .profile-page {
   min-height: 100vh;
-  background: var(--color-bg);
+  background: linear-gradient(180deg, #ECFDF5 0%, #F9FAFB 100%);
 }
 .profile-content {
   max-width: 600px;
   margin: 0 auto;
   padding: 40px 24px;
 }
-.profile-content h1 {
-  font-size: 28px;
-  margin-bottom: 32px;
+.page-header {
+  margin-bottom: 28px;
+  animation: fadeInUp 0.5s ease;
+}
+.page-header h1 {
+  font-size: 32px;
+  font-weight: 800;
+  color: #1F2937;
+}
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .loading-container {
   min-height: 200px;
-  text-align: center;
-  padding: 60px 0;
-  color: var(--color-text-secondary);
 }
 .profile-section {
-  margin-bottom: 32px;
+  margin-bottom: 24px;
+  animation: fadeInUp 0.5s ease both;
 }
-.profile-section h2 {
+.section-title {
   font-size: 18px;
+  font-weight: 600;
   margin-bottom: 16px;
+  color: #374151;
 }
-.profile-card {
-  border-radius: 12px;
-}
-.security-item {
+/* User Banner */
+.user-banner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 8px 0;
+  gap: 20px;
+  background: linear-gradient(135deg, #10B981, #059669);
+  border-radius: 20px;
+  padding: 28px 24px;
+  color: white;
 }
-.security-info {
-  flex: 1;
+.user-banner__avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 800;
+  flex-shrink: 0;
 }
-.security-title {
+.user-banner__info h2 {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.user-banner__info p {
   font-size: 14px;
-  color: var(--color-text);
+  opacity: 0.85;
 }
-.security-desc {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  margin-top: 4px;
+/* Section Card */
+.section-card {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  border: 1px solid #F3F4F6;
 }
-.security-value {
-  font-size: 14px;
-  color: var(--color-text-secondary);
+.section-card h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  color: #374151;
 }
+.edit-form :deep(.el-input__wrapper) {
+  border-radius: 10px !important;
+}
+.save-btn {
+  border-radius: 10px !important;
+  background: linear-gradient(135deg, #10B981, #059669) !important;
+  border: none !important;
+}
+/* Quick Links */
 .quick-links {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
@@ -213,40 +237,70 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   background: white;
-  padding: 16px 12px;
-  border-radius: 12px;
+  padding: 20px 12px;
+  border-radius: 16px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   border: 1px solid #F3F4F6;
+  position: relative;
+  overflow: hidden;
+}
+.quick-link-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--link-color, #10B981);
+  transform: scaleX(0);
+  transition: transform 0.3s;
+}
+.quick-link-card:hover::before {
+  transform: scaleX(1);
 }
 .quick-link-card:hover {
-  border-color: var(--color-primary);
-  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.15);
-  transform: translateY(-2px);
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+  border-color: transparent;
 }
 .link-icon {
-  font-size: 28px;
+  font-size: 32px;
+  transition: transform 0.3s;
+}
+.quick-link-card:hover .link-icon {
+  transform: scale(1.15);
 }
 .link-text {
   font-size: 13px;
-  font-weight: 500;
-  color: var(--color-text);
+  font-weight: 600;
+  color: #374151;
 }
 
 @media (max-width: 768px) {
   .profile-content {
     padding: 24px 16px;
   }
-  .profile-content h1 {
+  .page-header h1 {
+    font-size: 24px;
+  }
+  .user-banner {
+    padding: 20px 16px;
+  }
+  .user-banner__avatar {
+    width: 48px;
+    height: 48px;
     font-size: 22px;
-    margin-bottom: 24px;
+  }
+  .user-banner__info h2 {
+    font-size: 18px;
   }
   .quick-links {
     grid-template-columns: repeat(3, 1fr);
     gap: 8px;
   }
   .quick-link-card {
-    padding: 12px 8px;
+    padding: 14px 8px;
   }
   .link-icon {
     font-size: 24px;
