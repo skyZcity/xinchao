@@ -110,12 +110,14 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import AppHeader from '@/components/AppHeader.vue'
 import { getMembership, createCheckout, type MembershipStatus } from '@/api/membership'
 
 const membership = ref<MembershipStatus | null>(null)
 const loading = ref(true)
+const router = useRouter()
 
 const usagePercent = computed(() => {
   if (!membership.value) return 0
@@ -154,12 +156,14 @@ async function handleUpgrade() {
 
 onMounted(() => {
   loadMembership()
-  // Check for Stripe success/cancel params
+  // Check for Stripe success/cancel params and clean up URL
   if (window.location.search.includes('success=true')) {
     ElMessage.success('支付成功！正在更新会员状态...')
     loadMembership()
+    router.replace('/membership')
   } else if (window.location.search.includes('cancel=true')) {
     ElMessage.info('支付已取消')
+    router.replace('/membership')
   }
 })
 </script>

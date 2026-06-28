@@ -27,6 +27,7 @@ TONE_MARKS = {
 
 def normalize_vietnamese(text: str) -> str:
     """Normalize Vietnamese text for comparison."""
+    text = unicodedata.normalize("NFC", text)
     text = text.strip().lower()
     text = re.sub(r"[^\w\s\u0300\u0301\u0303\u0309\u0323]", "", text)
     text = re.sub(r"\s+", " ", text)
