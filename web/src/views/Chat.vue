@@ -2,8 +2,13 @@
   <div class="chat-page">
     <AppHeader />
     <div class="chat-layout">
+      <!-- Mobile sidebar toggle -->
+      <button class="sidebar-toggle" @click="showSidebar = !showSidebar" v-if="currentConversationId">
+        <span>☰</span>
+      </button>
+
       <!-- Sidebar -->
-      <aside class="chat-sidebar">
+      <aside class="chat-sidebar" :class="{ 'sidebar-open': showSidebar }">
         <div class="chat-sidebar__header">
           <h3>历史会话</h3>
           <el-button text @click="$router.push('/scenes')">
@@ -16,19 +21,33 @@
             :key="conv.id"
             class="conversation-item"
             :class="{ active: conv.id === currentConversationId }"
-            @click="selectConversation(conv.id)"
+            @click="selectConversation(conv.id); showSidebar = false"
           >
             <span class="conv-scene">{{ sceneIcon(conv.scene) }}</span>
             <span class="conv-title">{{ conv.title || '新对话' }}</span>
           </div>
+          <div v-if="conversations.length === 0" class="conv-empty">
+            暂无历史会话
+          </div>
         </div>
       </aside>
+
+      <!-- Sidebar overlay for mobile -->
+      <div
+        v-if="showSidebar"
+        class="sidebar-overlay"
+        @click="showSidebar = false"
+      ></div>
 
       <!-- Main chat area -->
       <main class="chat-main">
         <!-- New conversation prompt -->
         <div v-if="!currentConversationId" class="chat-empty">
-          <h2>选择一个场景开始学习</h2>
+          <div class="empty-hero">
+            <div class="empty-icon">💬</div>
+            <h2>选择一个场景开始学习</h2>
+            <p>AI 老师会根据场景扮演角色，陪你练习越南语</p>
+          </div>
           <div class="scene-grid">
             <div
               v-for="scene in scenes"
@@ -43,7 +62,7 @@
         </div>
 
         <!-- Message list -->
-        <div v-else class="chat-messages">
+        <div v-else class="chat-messages" ref="messagesContainer">
           <MessageCard
             v-for="(msg, idx) in messages"
             :key="idx"
@@ -55,27 +74,61 @@
             @save="handleSaveVocabulary"
           />
           <div v-if="loading" class="loading-indicator">
-            <el-icon class="is-loading"><Loading /></el-icon>
+            <div class="loading-dots">
+              <span></span><span></span><span></span>
+            </div>
             <span>AI 正在思考...</span>
           </div>
         </div>
 
         <!-- Input area -->
-        <ChatInput
-          v-if="currentConversationId"
-          :loading="loading"
-          @send="sendMessage"
-        />
+        <div v-if="currentConversationId" class="chat-input-area">
+          <ChatInput
+            :loading="loading"
+            @send="sendMessage"
+          />
+          <div class="input-hints">
+            <el-button
+              size="small"
+              text
+              @click="showVoiceMode = !showVoiceMode"
+              :type="showVoiceMode ? 'primary' : 'default'"
+            >
+              {{ showVoiceMode ? '关闭语音' : '语音模式' }}
+            </el-button>
+          </div>
+        </div>
       </main>
     </div>
+
+    <!-- Voice mode dialog -->
+    <el-dialog
+      v-model="showVoiceMode"
+      title="语音对话"
+      width="400px"
+      :close-on-click-modal="false"
+    >
+      <VoiceChat
+        ref="voiceChatRef"
+        @transcript="handleVoiceTranscript"
+        @speak-end="handleSpeakEnd"
+      />
+      <div class="voice-history">
+        <div v-for="(item, idx) in voiceHistory" :key="idx" :class="['voice-msg', item.role]">
+          <span class="voice-role">{{ item.role === 'user' ? '你' : 'AI' }}：</span>
+          <span class="voice-text">{{ item.text }}</span>
+        </div>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { watch } from 'vue'
+import { ref, watch, nextTick } from 'vue'
 import AppHeader from '@/components/AppHeader.vue'
 import MessageCard from '@/components/MessageCard.vue'
 import ChatInput from '@/components/ChatInput.vue'
+import VoiceChat from '@/components/VoiceChat.vue'
 import { useChat } from '@/hooks/useChat'
 
 const {
@@ -91,6 +144,12 @@ const {
   handlePlayAudio,
   selectConversation,
 } = useChat()
+
+const showSidebar = ref(false)
+const showVoiceMode = ref(false)
+const voiceChatRef = ref<InstanceType<typeof VoiceChat> | null>(null)
+const messagesContainer = ref<HTMLElement | null>(null)
+const voiceHistory = ref<Array<{ role: string; text: string }>>([])
 
 const scenes = [
   { key: 'travel', icon: '✈️', name: '旅游' },
@@ -110,6 +169,34 @@ async function startNewConversation(scene: string) {
   await startConversation(scene)
 }
 
+function handleVoiceTranscript(text: string) {
+  voiceHistory.value.push({ role: 'user', text })
+  sendMessage(text)
+}
+
+function handleSpeakEnd() {
+  if (messages.value.length > 0) {
+    const lastMsg = messages.value[messages.value.length - 1]
+    if (lastMsg.role === 'assistant') {
+      const content = typeof lastMsg.content === 'string'
+        ? lastMsg.content
+        : (lastMsg.content as any).vietnamese || ''
+      if (content && voiceChatRef.value) {
+        voiceHistory.value.push({ role: 'assistant', text: content })
+        voiceChatRef.value.speak(content)
+      }
+    }
+  }
+}
+
+watch(messages, () => {
+  nextTick(() => {
+    if (messagesContainer.value) {
+      messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
+    }
+  })
+}, { deep: true })
+
 watch(error, (msg) => {
   if (msg) {
     console.error(msg)
@@ -128,6 +215,20 @@ watch(error, (msg) => {
   flex: 1;
   display: flex;
   overflow: hidden;
+  position: relative;
+}
+.sidebar-toggle {
+  display: none;
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 20;
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 18px;
 }
 .chat-sidebar {
   width: 280px;
@@ -135,6 +236,7 @@ watch(error, (msg) => {
   border-right: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
 }
 .chat-sidebar__header {
   padding: 16px;
@@ -164,6 +266,9 @@ watch(error, (msg) => {
 .conversation-item.active {
   background: #F3F4F6;
 }
+.conversation-item.active {
+  border-left: 3px solid var(--color-primary);
+}
 .conv-scene {
   font-size: 20px;
 }
@@ -173,6 +278,15 @@ watch(error, (msg) => {
   text-overflow: ellipsis;
   white-space: nowrap;
   flex: 1;
+}
+.conv-empty {
+  padding: 24px;
+  text-align: center;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+.sidebar-overlay {
+  display: none;
 }
 .chat-main {
   flex: 1;
@@ -188,62 +302,148 @@ watch(error, (msg) => {
   justify-content: center;
   padding: 24px;
 }
-.chat-empty h2 {
-  margin-bottom: 32px;
-  font-size: 20px;
+.empty-hero {
+  text-align: center;
+  margin-bottom: 40px;
+}
+.empty-icon {
+  font-size: 64px;
+  margin-bottom: 16px;
+}
+.empty-hero h2 {
+  margin-bottom: 8px;
+  font-size: 24px;
+}
+.empty-hero p {
   color: var(--color-text-secondary);
+  font-size: 14px;
 }
 .scene-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
-  max-width: 400px;
+  max-width: 480px;
+  width: 100%;
 }
 .scene-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 20px;
+  padding: 24px 16px;
   background: white;
-  border-radius: 12px;
+  border-radius: 16px;
   cursor: pointer;
   transition: transform 0.2s, box-shadow 0.2s;
   box-shadow: 0 1px 3px rgba(0,0,0,0.08);
 }
 .scene-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
 }
 .scene-icon {
-  font-size: 32px;
-  margin-bottom: 8px;
+  font-size: 36px;
+  margin-bottom: 10px;
 }
 .scene-name {
   font-size: 14px;
+  font-weight: 500;
 }
 .chat-messages {
   flex: 1;
   overflow-y: auto;
   padding: 24px;
+  scroll-behavior: smooth;
 }
 .loading-indicator {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   color: var(--color-text-secondary);
   padding: 16px;
+}
+.loading-dots {
+  display: flex;
+  gap: 4px;
+}
+.loading-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-text-secondary);
+  animation: dot-bounce 1.4s infinite ease-in-out both;
+}
+.loading-dots span:nth-child(1) { animation-delay: -0.32s; }
+.loading-dots span:nth-child(2) { animation-delay: -0.16s; }
+@keyframes dot-bounce {
+  0%, 80%, 100% { transform: scale(0); }
+  40% { transform: scale(1); }
+}
+.chat-input-area {
+  border-top: 1px solid var(--color-border);
+  background: white;
+}
+.input-hints {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0 8px;
+}
+.voice-history {
+  max-height: 200px;
+  overflow-y: auto;
+  margin-top: 16px;
+  padding: 12px;
+  background: #F9FAFB;
+  border-radius: 8px;
+}
+.voice-msg {
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.voice-msg.user {
+  color: var(--color-primary);
+}
+.voice-msg.assistant {
+  color: #3B82F6;
+}
+.voice-role {
+  font-weight: 600;
 }
 
 /* Mobile responsive */
 @media (max-width: 768px) {
+  .sidebar-toggle {
+    display: block;
+  }
   .chat-sidebar {
-    display: none;
+    position: absolute;
+    left: -280px;
+    top: 0;
+    bottom: 0;
+    z-index: 30;
+    transition: left 0.3s;
+  }
+  .chat-sidebar.sidebar-open {
+    left: 0;
+  }
+  .sidebar-overlay {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.3);
+    z-index: 25;
   }
   .chat-messages {
     padding: 16px;
+    padding-top: 48px;
   }
   .scene-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+  .empty-icon {
+    font-size: 48px;
+  }
+  .empty-hero h2 {
+    font-size: 20px;
   }
 }
 </style>
