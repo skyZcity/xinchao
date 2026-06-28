@@ -157,4 +157,44 @@ function goScene(_key: string) {
   color: var(--color-text-secondary);
   font-size: 14px;
 }
+
+@media (max-width: 768px) {
+  .hero {
+    padding: 60px 20px 40px;
+  }
+  .hero__title {
+    font-size: 28px;
+  }
+  .hero__subtitle {
+    font-size: 16px;
+    margin-bottom: 24px;
+  }
+  .section-title {
+    font-size: 22px;
+    margin-bottom: 32px;
+  }
+  .features {
+    padding: 40px 20px;
+  }
+  .features__grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .feature-card {
+    padding: 20px 16px;
+  }
+  .scenes {
+    padding: 0 20px 40px;
+  }
+  .scenes__grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .scene-card {
+    padding: 20px 12px;
+  }
+  .scene-card__icon {
+    font-size: 28px;
+  }
+}
 </style>

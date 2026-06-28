@@ -73,6 +73,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
 import AppHeader from '@/components/AppHeader.vue'
 import { getStatsSummary, getDailyStats, type StatsSummary, type DailyStats } from '@/api/stats'
 
@@ -94,7 +95,7 @@ async function loadData() {
       dailyStats.value = dailyRes.data.reverse()
     }
   } catch (e) {
-    console.error(e)
+    ElMessage.error('加载学习记录失败')
   } finally {
     loading.value = false
   }

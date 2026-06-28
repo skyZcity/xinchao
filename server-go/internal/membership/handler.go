@@ -1,7 +1,7 @@
 package membership
 
 import (
-	"fmt"
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -66,7 +66,7 @@ func (h *Handler) StripeWebhook(c *gin.Context) {
 
 	sig := c.GetHeader("Stripe-Signature")
 	if err := h.service.HandleWebhook(payload, sig); err != nil {
-		fmt.Printf("webhook error: %v\n", err)
+		log.Printf("webhook error: %v", err)
 		c.Status(http.StatusBadRequest)
 		return
 	}

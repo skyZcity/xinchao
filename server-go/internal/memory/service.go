@@ -11,10 +11,24 @@ import (
 type Service struct {
 	repo      *Repository
 	aiBaseURL string
+	chatRepo  ChatMessageProvider
+}
+
+type ChatMessageProvider interface {
+	GetMessagesByConversation(convID int64, limit int) ([]ChatMessage, error)
+}
+
+type ChatMessage struct {
+	Role    string
+	Content string
 }
 
 func NewService(repo *Repository, aiBaseURL string) *Service {
 	return &Service{repo: repo, aiBaseURL: aiBaseURL}
+}
+
+func (s *Service) SetChatProvider(provider ChatMessageProvider) {
+	s.chatRepo = provider
 }
 
 func (s *Service) GetProfile(userID int64) (*LearningProfile, error) {
@@ -26,8 +40,14 @@ func (s *Service) GetProfile(userID int64) (*LearningProfile, error) {
 }
 
 type memoryUpdateRequest struct {
-	UserID         int64 `json:"user_id"`
-	ConversationID int64 `json:"conversation_id"`
+	UserID         int64              `json:"user_id"`
+	ConversationID int64              `json:"conversation_id"`
+	History        []historyMessage   `json:"history"`
+}
+
+type historyMessage struct {
+	Role    string `json:"role"`
+	Content string `json:"content"`
 }
 
 type memoryUpdateResponse struct {
@@ -37,9 +57,24 @@ type memoryUpdateResponse struct {
 }
 
 func (s *Service) TriggerUpdate(userID, conversationID int64) error {
+	var history []historyMessage
+
+	if s.chatRepo != nil {
+		msgs, err := s.chatRepo.GetMessagesByConversation(conversationID, 50)
+		if err == nil {
+			for _, m := range msgs {
+				history = append(history, historyMessage{
+					Role:    m.Role,
+					Content: m.Content,
+				})
+			}
+		}
+	}
+
 	reqBody := memoryUpdateRequest{
 		UserID:         userID,
 		ConversationID: conversationID,
+		History:        history,
 	}
 	body, _ := json.Marshal(reqBody)
 

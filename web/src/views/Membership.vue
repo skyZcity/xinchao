@@ -132,7 +132,7 @@ async function loadMembership() {
       membership.value = res.data
     }
   } catch (e) {
-    console.error(e)
+    ElMessage.error('加载会员信息失败')
   } finally {
     loading.value = false
   }

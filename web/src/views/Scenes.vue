@@ -80,4 +80,21 @@ function selectScene(key: string) {
   color: var(--color-text-secondary);
   font-size: 14px;
 }
+
+@media (max-width: 768px) {
+  .scenes-content {
+    padding: 32px 16px;
+  }
+  .scenes-content h1 {
+    font-size: 22px;
+    margin-bottom: 32px;
+  }
+  .scenes-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .scene-icon {
+    font-size: 36px;
+  }
+}
 </style>

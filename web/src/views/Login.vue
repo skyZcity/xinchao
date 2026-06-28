@@ -164,4 +164,23 @@ function handleGoogleLogin() {
   font-size: 12px;
   color: var(--color-text-secondary);
 }
+
+@media (max-width: 480px) {
+  .login-container {
+    padding: 40px 16px;
+  }
+  .login-card {
+    border-radius: 12px;
+  }
+  .login-title {
+    font-size: 20px;
+    margin-bottom: 24px;
+  }
+  .verify-row {
+    flex-direction: column;
+  }
+  .verify-row .el-button {
+    width: 100%;
+  }
+}
 </style>

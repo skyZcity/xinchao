@@ -121,7 +121,7 @@ async function loadProfile() {
       form.value.avatar = res.data.avatar
     }
   } catch (e) {
-    console.error(e)
+    ElMessage.error('加载个人信息失败')
   } finally {
     loading.value = false
   }
@@ -230,5 +230,34 @@ onMounted(() => {
   font-size: 13px;
   font-weight: 500;
   color: var(--color-text);
+}
+
+@media (max-width: 768px) {
+  .profile-content {
+    padding: 24px 16px;
+  }
+  .profile-content h1 {
+    font-size: 22px;
+    margin-bottom: 24px;
+  }
+  .quick-links {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .quick-link-card {
+    padding: 12px 8px;
+  }
+  .link-icon {
+    font-size: 24px;
+  }
+  .link-text {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 360px) {
+  .quick-links {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 </style>

@@ -70,6 +70,7 @@ func main() {
 		cfg.Stripe.WebhookSecret,
 	)
 	memoryService := memory.NewService(memoryRepo, cfg.AI.BaseURL)
+	memoryService.SetChatProvider(&chatMessageAdapter{repo: chatRepo})
 	knowledgeService := knowledge.NewService(knowledge.NewRepository(db), cfg.AI.BaseURL)
 	gamificationRepo := gamification.NewRepository(db)
 	gamificationService := gamification.NewService(gamificationRepo)
@@ -203,6 +204,22 @@ func (a *knowledgeAdapter) Search(query string, userID int64, limit int) ([]chat
 			Score:    r.Score,
 			SourceID: r.SourceID,
 		}
+	}
+	return out, nil
+}
+
+type chatMessageAdapter struct {
+	repo *chat.Repository
+}
+
+func (a *chatMessageAdapter) GetMessagesByConversation(convID int64, limit int) ([]memory.ChatMessage, error) {
+	msgs, err := a.repo.GetMessagesByConversation(convID, limit)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]memory.ChatMessage, len(msgs))
+	for i, m := range msgs {
+		out[i] = memory.ChatMessage{Role: m.Role, Content: m.Content}
 	}
 	return out, nil
 }

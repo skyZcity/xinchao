@@ -26,8 +26,10 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
 import AppHeader from '@/components/AppHeader.vue'
 import { listVocabulary, type VocabularyItem } from '@/api/vocabulary'
+import { playVietnamese } from '@/utils/audio'
 
 const items = ref<VocabularyItem[]>([])
 const loading = ref(false)
@@ -40,17 +42,14 @@ async function loadVocabulary() {
       items.value = res.data
     }
   } catch {
-    // ignore
+    ElMessage.error('加载生词本失败')
   } finally {
     loading.value = false
   }
 }
 
 function playAudio(text: string) {
-  const utterance = new SpeechSynthesisUtterance(text)
-  utterance.lang = 'vi-VN'
-  utterance.rate = 0.8
-  speechSynthesis.speak(utterance)
+  playVietnamese(text)
 }
 
 onMounted(() => {

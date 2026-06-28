@@ -114,6 +114,7 @@ import { Loading } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import AppHeader from '@/components/AppHeader.vue'
 import { generateCourse, type Course } from '@/api/course'
+import { playVietnamese } from '@/utils/audio'
 
 const form = ref({
   topic: '',
@@ -152,10 +153,7 @@ async function handleGenerate() {
 }
 
 function playAudio(text: string) {
-  const utterance = new SpeechSynthesisUtterance(text)
-  utterance.lang = 'vi-VN'
-  utterance.rate = 0.8
-  speechSynthesis.speak(utterance)
+  playVietnamese(text)
 }
 </script>
 

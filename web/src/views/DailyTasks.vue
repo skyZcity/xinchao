@@ -77,6 +77,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
 import AppHeader from '@/components/AppHeader.vue'
 import {
   getDailyTasks,
@@ -145,7 +146,7 @@ async function loadData() {
     if (achievementsRes.code === 0) achievements.value = achievementsRes.data
     if (pointsRes.code === 0) userPoints.value = pointsRes.data
   } catch {
-    // ignore
+    ElMessage.error('加载任务数据失败')
   } finally {
     loading.value = false
   }

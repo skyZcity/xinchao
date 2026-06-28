@@ -167,7 +167,7 @@ async function loadSettings() {
       }
     }
   } catch (e) {
-    console.error(e)
+    ElMessage.error('加载设置失败')
   } finally {
     loading.value = false
   }
