@@ -8,14 +8,20 @@ from app.services.workflow import run_chat_workflow
 
 router = APIRouter(prefix="/api", tags=["chat"])
 
+SSE_HEADERS = {
+    "Cache-Control": "no-cache",
+    "X-Accel-Buffering": "no",
+    "Connection": "keep-alive",
+}
+
 
 @router.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest):
     try:
         output = run_chat_workflow(request.model_dump())
         return ChatResponse(output=output)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception:
+        raise HTTPException(status_code=500, detail="AI service error")
 
 
 @router.post("/chat/stream")
@@ -33,8 +39,12 @@ async def chat_stream(request: ChatRequest):
                     data = json.dumps({"type": "error", "message": "failed to parse AI response"}, ensure_ascii=False)
                     yield f"data: {data}\n\n"
                     return
-        except Exception as e:
-            data = json.dumps({"type": "error", "message": str(e)}, ensure_ascii=False)
+        except Exception:
+            data = json.dumps({"type": "error", "message": "AI service error"}, ensure_ascii=False)
             yield f"data: {data}\n\n"
 
-    return StreamingResponse(generate(), media_type="text/event-stream")
+    return StreamingResponse(
+        generate(),
+        media_type="text/event-stream",
+        headers=SSE_HEADERS,
+    )

@@ -96,4 +96,20 @@ def chat_stream_with_ai(request: dict) -> Generator:
         data = json.loads(full_text)
         yield AIMessageOutput(**data)
     except json.JSONDecodeError:
-        yield None
+        import re
+        json_match = re.search(r'\{[^{}]*\}', full_text, re.DOTALL)
+        if json_match:
+            try:
+                data = json.loads(json_match.group())
+                yield AIMessageOutput(**data)
+                return
+            except (json.JSONDecodeError, Exception):
+                pass
+        yield AIMessageOutput(
+            vietnamese=full_text[:200] if full_text else "(no response)",
+            chinese="",
+            pronunciation="",
+            explanation="AI response could not be parsed as structured JSON",
+            grammar="",
+            next_question="请继续练习",
+        )

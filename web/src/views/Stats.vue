@@ -4,7 +4,7 @@
     <div class="stats-content">
       <h1>学习记录</h1>
 
-      <div v-if="loading" class="loading">加载中...</div>
+      <div v-if="loading" v-loading="true" element-loading-text="加载中..." class="loading-container"></div>
 
       <template v-else>
         <!-- Today's Stats -->
@@ -135,7 +135,8 @@ onMounted(() => {
   font-size: 28px;
   margin-bottom: 32px;
 }
-.loading {
+.loading-container {
+  min-height: 200px;
   text-align: center;
   padding: 60px 0;
   color: var(--color-text-secondary);
@@ -216,5 +217,20 @@ onMounted(() => {
   margin-top: 12px;
   font-size: 14px;
   color: var(--color-text-secondary);
+}
+
+@media (max-width: 768px) {
+  .stats-content {
+    padding: 24px 16px;
+  }
+  .stats-content h1 {
+    font-size: 22px;
+  }
+  .stat-value {
+    font-size: 28px;
+  }
+  .chart-container {
+    height: 150px;
+  }
 }
 </style>

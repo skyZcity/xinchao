@@ -22,7 +22,7 @@
 
       <div class="tasks-section">
         <h2>今日任务</h2>
-        <div v-if="loading" class="loading">加载中...</div>
+        <div v-if="loading" v-loading="true" element-loading-text="加载中..." class="loading-container"></div>
         <div v-else class="task-list">
           <div
             v-for="task in tasks"
@@ -254,7 +254,8 @@ onMounted(() => {
   font-weight: 600;
   color: #10B981;
 }
-.loading {
+.loading-container {
+  min-height: 200px;
   text-align: center;
   padding: 40px 0;
   color: var(--color-text-secondary);
@@ -288,5 +289,23 @@ onMounted(() => {
 .achievement-desc {
   font-size: 12px;
   color: var(--color-text-secondary);
+}
+
+@media (max-width: 768px) {
+  .tasks-content {
+    padding: 24px 16px;
+  }
+  .tasks-content h1 {
+    font-size: 22px;
+  }
+  .points-level {
+    font-size: 24px;
+  }
+  .achievement-item {
+    min-width: 150px;
+  }
+  .achievement-list {
+    gap: 8px;
+  }
 }
 </style>

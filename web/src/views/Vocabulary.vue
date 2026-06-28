@@ -3,7 +3,7 @@
     <AppHeader />
     <div class="vocabulary-content">
       <h1>生词本</h1>
-      <div v-if="loading" class="loading">加载中...</div>
+      <div v-if="loading" v-loading="true" element-loading-text="加载中..." class="loading-container"></div>
       <div v-else-if="items.length === 0" class="empty">
         <p>还没有收藏的生词</p>
         <p class="empty-hint">在对话中点击 ⭐ 收藏按钮添加生词</p>
@@ -105,5 +105,17 @@ onMounted(() => {
   color: var(--color-text-secondary);
   font-size: 14px;
   margin-bottom: 12px;
+}
+
+@media (max-width: 768px) {
+  .vocabulary-content {
+    padding: 24px 16px;
+  }
+  .vocabulary-content h1 {
+    font-size: 22px;
+  }
+  .vocabulary-list {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

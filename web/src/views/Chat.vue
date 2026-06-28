@@ -125,6 +125,7 @@
 
 <script setup lang="ts">
 import { ref, watch, nextTick } from 'vue'
+import { ElMessage } from 'element-plus'
 import AppHeader from '@/components/AppHeader.vue'
 import MessageCard from '@/components/MessageCard.vue'
 import ChatInput from '@/components/ChatInput.vue'
@@ -199,7 +200,7 @@ watch(messages, () => {
 
 watch(error, (msg) => {
   if (msg) {
-    console.error(msg)
+    ElMessage.error(msg)
   }
 })
 </script>

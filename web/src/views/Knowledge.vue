@@ -20,7 +20,7 @@
         </div>
       </div>
 
-      <div v-if="loading" class="loading">加载中...</div>
+      <div v-if="loading" v-loading="true" element-loading-text="加载中..." class="loading-container"></div>
 
       <template v-else>
         <div v-if="sources.length === 0" class="empty">
@@ -392,7 +392,8 @@ onMounted(() => {
   font-size: 13px;
   color: var(--color-text-secondary);
 }
-.loading {
+.loading-container {
+  min-height: 200px;
   text-align: center;
   padding: 60px 0;
   color: var(--color-text-secondary);
@@ -451,5 +452,33 @@ onMounted(() => {
   font-size: 12px;
   color: var(--color-text-secondary);
   margin-top: 8px;
+}
+
+@media (max-width: 768px) {
+  .knowledge-content {
+    padding: 24px 16px;
+  }
+  .knowledge-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .knowledge-header h1 {
+    font-size: 22px;
+  }
+  .stats-panel {
+    flex-direction: row;
+    gap: 8px;
+  }
+  .stat-value {
+    font-size: 24px;
+  }
+  .source-card :deep(.el-card__body) {
+    flex-direction: column;
+  }
+  .source-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
 }
 </style>

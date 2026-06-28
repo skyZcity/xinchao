@@ -42,4 +42,7 @@ declare module 'vue' {
     RouterView: typeof import('vue-router')['RouterView']
     VoiceChat: typeof import('./components/VoiceChat.vue')['default']
   }
+  export interface GlobalDirectives {
+    vLoading: typeof import('element-plus/es')['ElLoadingDirective']
+  }
 }

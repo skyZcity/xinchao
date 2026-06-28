@@ -296,4 +296,16 @@ function playAudio(text: string) {
 .lesson-practice {
   margin-top: 12px;
 }
+
+@media (max-width: 768px) {
+  .course-content {
+    padding: 24px 16px;
+  }
+  .course-content h1 {
+    font-size: 22px;
+  }
+  .lesson-vietnamese {
+    font-size: 20px;
+  }
+}
 </style>

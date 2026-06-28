@@ -69,7 +69,7 @@ export function useChat() {
     })
 
     socket.on('connect_error', () => {
-      // Will fall back to HTTP
+      console.warn('Socket.IO connection failed, falling back to HTTP')
     })
   }
 
@@ -184,10 +184,7 @@ export function useChat() {
   }
 
   function scrollToBottom() {
-    const container = document.querySelector('.chat-messages')
-    if (container) {
-      container.scrollTop = container.scrollHeight
-    }
+    // Handled by Chat.vue template ref watcher
   }
 
   function selectConversation(id: number) {

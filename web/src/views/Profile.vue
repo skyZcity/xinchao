@@ -4,7 +4,7 @@
     <div class="profile-content">
       <h1>个人中心</h1>
 
-      <div v-if="loading" class="loading">加载中...</div>
+      <div v-if="loading" v-loading="true" element-loading-text="加载中..." class="loading-container"></div>
 
       <template v-else>
         <section class="profile-section">
@@ -164,7 +164,8 @@ onMounted(() => {
   font-size: 28px;
   margin-bottom: 32px;
 }
-.loading {
+.loading-container {
+  min-height: 200px;
   text-align: center;
   padding: 60px 0;
   color: var(--color-text-secondary);
