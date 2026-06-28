@@ -31,5 +31,11 @@ Thumbs.db
 postgres-data/
 redis-data/
 
+# Backups
+backups/
+
+# Tools
+.mimocode/
+
 # Temp
 *.tmp
