@@ -20,10 +20,25 @@ type Service struct {
 	membership   *membership.Service
 	memorySvc    *memory.Service
 	settingsRepo *settings.Repository
+	knowledgeSvc KnowledgeSearcher
+}
+
+type KnowledgeSearcher interface {
+	Search(query string, userID int64, limit int) ([]KnowledgeSearchResult, error)
+}
+
+type KnowledgeSearchResult struct {
+	Content  string
+	Score    float64
+	SourceID int64
 }
 
 func NewService(repo *Repository, aiClient *AIClient, statsSvc *stats.Service, membershipSvc *membership.Service, memorySvc *memory.Service, settingsRepo *settings.Repository) *Service {
 	return &Service{repo: repo, aiClient: aiClient, statsSvc: statsSvc, membership: membershipSvc, memorySvc: memorySvc, settingsRepo: settingsRepo}
+}
+
+func (s *Service) SetKnowledgeSearcher(ks KnowledgeSearcher) {
+	s.knowledgeSvc = ks
 }
 
 // buildLLMConfig loads user LLM settings and returns a config if any field is set.
@@ -135,6 +150,18 @@ func (s *Service) SendMessage(userID int64, convID int64, message string) (*AIMe
 		aiReq.LLMConfig = llmCfg
 	}
 
+	// Inject RAG context from knowledge base
+	if s.knowledgeSvc != nil {
+		results, err := s.knowledgeSvc.Search(message, userID, 3)
+		if err == nil && len(results) > 0 {
+			ragChunks := make([]RAGChunk, len(results))
+			for i, r := range results {
+				ragChunks[i] = RAGChunk{Content: r.Content, Score: r.Score, SourceID: r.SourceID}
+			}
+			aiReq.RAGContext = ragChunks
+		}
+	}
+
 	// Call AI service
 	output, err := s.aiClient.Chat(aiReq)
 	if err != nil {
@@ -235,6 +262,18 @@ func (s *Service) SendMessageStream(userID int64, convID int64, message string, 
 	// Inject user LLM settings
 	if llmCfg := s.buildLLMConfig(userID); llmCfg != nil {
 		aiReq.LLMConfig = llmCfg
+	}
+
+	// Inject RAG context from knowledge base
+	if s.knowledgeSvc != nil {
+		results, err := s.knowledgeSvc.Search(message, userID, 3)
+		if err == nil && len(results) > 0 {
+			ragChunks := make([]RAGChunk, len(results))
+			for i, r := range results {
+				ragChunks[i] = RAGChunk{Content: r.Content, Score: r.Score, SourceID: r.SourceID}
+			}
+			aiReq.RAGContext = ragChunks
+		}
 	}
 
 	ch, err := s.aiClient.ChatStream(aiReq)

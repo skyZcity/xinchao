@@ -11,6 +11,7 @@ SYSTEM_PROMPT = """你是一位专业的越南语老师，正在通过对话教�
 
 {scene_prompt}
 {profile_section}
+{rag_section}
 
 规则：
 1. 必须输出严格的JSON格式，不要输出任何其他内容

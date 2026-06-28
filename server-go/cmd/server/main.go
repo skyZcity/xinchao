@@ -73,6 +73,7 @@ func main() {
 	gamificationRepo := gamification.NewRepository(db)
 	gamificationService := gamification.NewService(gamificationRepo)
 	chatService := chat.NewService(chatRepo, aiClient, statsService, membershipService, memoryService, settingsRepo)
+	chatService.SetKnowledgeSearcher(&knowledgeAdapter{svc: knowledgeService})
 
 	verifySvc := auth.NewVerifyService(rdb, auth.SMTPConfig{
 		Host:     cfg.SMTP.Host,
@@ -176,4 +177,24 @@ func main() {
 	if err := r.Run(addr); err != nil {
 		log.Fatalf("start server: %v", err)
 	}
+}
+
+type knowledgeAdapter struct {
+	svc *knowledge.Service
+}
+
+func (a *knowledgeAdapter) Search(query string, userID int64, limit int) ([]chat.KnowledgeSearchResult, error) {
+	results, err := a.svc.Search(query, userID, limit)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]chat.KnowledgeSearchResult, len(results))
+	for i, r := range results {
+		out[i] = chat.KnowledgeSearchResult{
+			Content:  r.Content,
+			Score:    r.Score,
+			SourceID: r.SourceID,
+		}
+	}
+	return out, nil
 }

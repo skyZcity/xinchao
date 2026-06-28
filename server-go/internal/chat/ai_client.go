@@ -25,13 +25,20 @@ func NewAIClient(baseURL string) *AIClient {
 }
 
 type AIRequest struct {
-	UserID         int64           `json:"user_id"`
-	ConversationID int64           `json:"conversation_id"`
-	Scene          string          `json:"scene"`
-	Message        string          `json:"message"`
-	History        []AIMsg         `json:"history"`
+	UserID          int64           `json:"user_id"`
+	ConversationID  int64           `json:"conversation_id"`
+	Scene           string          `json:"scene"`
+	Message         string          `json:"message"`
+	History         []AIMsg         `json:"history"`
 	LearningProfile *LearningProfile `json:"learning_profile,omitempty"`
-	LLMConfig      *LLMConfig      `json:"llm_config,omitempty"`
+	LLMConfig       *LLMConfig      `json:"llm_config,omitempty"`
+	RAGContext      []RAGChunk      `json:"rag_context,omitempty"`
+}
+
+type RAGChunk struct {
+	Content  string  `json:"content"`
+	Score    float64 `json:"score"`
+	SourceID int64   `json:"source_id"`
 }
 
 type LLMConfig struct {

@@ -30,6 +30,12 @@ class LLMConfig(BaseModel):
     model: str = ""
 
 
+class RAGChunk(BaseModel):
+    content: str
+    score: float = 0.0
+    source_id: int = 0
+
+
 class ChatRequest(BaseModel):
     user_id: int
     conversation_id: int
@@ -38,6 +44,7 @@ class ChatRequest(BaseModel):
     history: list[dict]
     learning_profile: Optional[LearningProfile] = None
     llm_config: Optional[LLMConfig] = None
+    rag_context: Optional[list[RAGChunk]] = None
 
 
 class ChatResponse(BaseModel):

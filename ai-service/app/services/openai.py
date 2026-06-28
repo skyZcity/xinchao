@@ -11,7 +11,7 @@ from app.schemas.output import AIMessageOutput
 
 
 def _build_system_prompt(request: dict) -> str:
-    """Build the system prompt with scene and learning profile injected."""
+    """Build the system prompt with scene, learning profile, and RAG context injected."""
     scene = request.get("scene", "daily")
     scene_prompt = SCENE_PROMPTS.get(scene, SCENE_PROMPTS["daily"])
 
@@ -26,7 +26,14 @@ def _build_system_prompt(request: dict) -> str:
             "请根据用户的学习特征进行针对性教学。"
         )
 
-    return SYSTEM_PROMPT.format(scene_prompt=scene_prompt, profile_section=profile_section)
+    rag_section = ""
+    rag_chunks = request.get("rag_context")
+    if rag_chunks and len(rag_chunks) > 0:
+        rag_section = "\n\n参考知识库内容（请在回答时参考以下内容，但不要直接提及知识库）：\n"
+        for i, chunk in enumerate(rag_chunks, 1):
+            rag_section += f"\n[参考{i}] {chunk.get('content', '')}\n"
+
+    return SYSTEM_PROMPT.format(scene_prompt=scene_prompt, profile_section=profile_section, rag_section=rag_section)
 
 
 def _build_prompt_template() -> ChatPromptTemplate:
