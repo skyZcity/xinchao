@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.chat import router as chat_router
 from app.api.knowledge import router as knowledge_router
 from app.api.memory import router as memory_router
+from app.api.pronunciation import router as pronunciation_router
 
 app = FastAPI(title="XinChao AI Service", version="0.4.0")
 
@@ -17,6 +18,7 @@ app.add_middleware(
 app.include_router(chat_router)
 app.include_router(knowledge_router)
 app.include_router(memory_router)
+app.include_router(pronunciation_router)
 
 
 @app.get("/health")

@@ -15,6 +15,7 @@ import (
 	"github.com/xinchao/server-go/internal/membership"
 	"github.com/xinchao/server-go/internal/memory"
 	"github.com/xinchao/server-go/internal/middleware"
+	"github.com/xinchao/server-go/internal/pronunciation"
 	"github.com/xinchao/server-go/internal/settings"
 	"github.com/xinchao/server-go/internal/stats"
 	"github.com/xinchao/server-go/internal/user"
@@ -86,6 +87,7 @@ func main() {
 	membershipHandler := membership.NewHandler(membershipService)
 	settingsHandler := settings.NewHandler(settingsRepo)
 	knowledgeHandler := knowledge.NewHandler(knowledgeService)
+	pronunciationHandler := pronunciation.NewHandler(cfg.AI.BaseURL)
 
 	// Rate limited auth routes
 	authLimiter := middleware.NewRateLimiter(10, time.Minute)
@@ -147,6 +149,10 @@ func main() {
 		api.DELETE("/knowledge/sources/:id", knowledgeHandler.DeleteSource)
 		api.POST("/knowledge/import", knowledgeHandler.ImportContent)
 		api.POST("/knowledge/search", knowledgeHandler.Search)
+
+		// Pronunciation routes
+		api.POST("/pronunciation/score", pronunciationHandler.Score)
+		api.POST("/pronunciation/evaluate", pronunciationHandler.Evaluate)
 	}
 
 	// Socket.IO
