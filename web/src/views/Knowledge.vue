@@ -9,6 +9,17 @@
         </el-button>
       </div>
 
+      <div class="stats-panel" v-if="stats">
+        <div class="stat-card">
+          <div class="stat-value">{{ stats.total_sources }}</div>
+          <div class="stat-label">知识源</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">{{ stats.total_chunks }}</div>
+          <div class="stat-label">知识分片</div>
+        </div>
+      </div>
+
       <div v-if="loading" class="loading">加载中...</div>
 
       <template v-else>
@@ -167,10 +178,13 @@ import {
   importKnowledgeContent,
   importKnowledgeFromPDF,
   importKnowledgeFromURL,
+  getKnowledgeStats,
   type KnowledgeSource,
+  type KnowledgeStats,
 } from '@/api/knowledge'
 
 const sources = ref<KnowledgeSource[]>([])
+const stats = ref<KnowledgeStats | null>(null)
 const loading = ref(true)
 const creating = ref(false)
 const importing = ref(false)
@@ -216,9 +230,15 @@ const importDialogTitle = computed(() => {
 async function loadSources() {
   loading.value = true
   try {
-    const res = await listKnowledgeSources()
-    if (res.code === 0) {
-      sources.value = res.data
+    const [sourcesRes, statsRes] = await Promise.all([
+      listKnowledgeSources(),
+      getKnowledgeStats(),
+    ])
+    if (sourcesRes.code === 0) {
+      sources.value = sourcesRes.data
+    }
+    if (statsRes.code === 0) {
+      stats.value = statsRes.data
     }
   } catch {
     ElMessage.error('加载知识源失败')
@@ -348,6 +368,29 @@ onMounted(() => {
 .knowledge-header h1 {
   font-size: 28px;
   margin: 0;
+}
+.stats-panel {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  flex: 1;
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.stat-value {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--color-primary);
+  margin-bottom: 4px;
+}
+.stat-label {
+  font-size: 13px;
+  color: var(--color-text-secondary);
 }
 .loading {
   text-align: center;

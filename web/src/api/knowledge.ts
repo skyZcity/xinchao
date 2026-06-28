@@ -59,3 +59,13 @@ export async function importKnowledgeFromURL(sourceId: number, url: string): Pro
   formData.append('url', url)
   return api.post('/knowledge/import-url', formData)
 }
+
+export interface KnowledgeStats {
+  total_sources: number
+  total_chunks: number
+  sources: KnowledgeSource[]
+}
+
+export async function getKnowledgeStats(): Promise<{ code: number; data: KnowledgeStats }> {
+  return api.get('/knowledge/stats')
+}

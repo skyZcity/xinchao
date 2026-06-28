@@ -158,6 +158,7 @@ func main() {
 		api.POST("/knowledge/import-pdf", knowledgeHandler.ImportFromPDF)
 		api.POST("/knowledge/import-url", knowledgeHandler.ImportFromURL)
 		api.POST("/knowledge/search", knowledgeHandler.Search)
+		api.GET("/knowledge/stats", knowledgeHandler.GetStats)
 
 		// Pronunciation routes
 		api.POST("/pronunciation/score", pronunciationHandler.Score)

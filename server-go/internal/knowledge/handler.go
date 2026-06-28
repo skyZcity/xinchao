@@ -268,3 +268,25 @@ func (h *Handler) ImportFromURL(c *gin.Context) {
 		"text_length": result.Length,
 	})
 }
+
+func (h *Handler) GetStats(c *gin.Context) {
+	userID := c.GetInt64("userID")
+
+	sources, err := h.service.ListSources(userID)
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "get stats failed")
+		return
+	}
+
+	totalSources := len(sources)
+	totalChunks := 0
+	for _, s := range sources {
+		totalChunks += s.ChunkCount
+	}
+
+	response.Success(c, gin.H{
+		"total_sources": totalSources,
+		"total_chunks":  totalChunks,
+		"sources":       sources,
+	})
+}
