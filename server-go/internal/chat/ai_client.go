@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -125,9 +126,6 @@ func (c *AIClient) ChatStream(req *AIRequest) (<-chan StreamChunk, error) {
 			if n > 0 {
 				pending += string(buf[:n])
 			}
-			if err != nil {
-				break
-			}
 
 			for {
 				idx := strings.Index(pending, "\n")
@@ -144,6 +142,7 @@ func (c *AIClient) ChatStream(req *AIRequest) (<-chan StreamChunk, error) {
 
 				var chunk StreamChunk
 				if jsonErr := json.Unmarshal([]byte(line), &chunk); jsonErr != nil {
+					log.Printf("stream chunk parse error: %v, line: %s", jsonErr, line[:min(len(line), 100)])
 					continue
 				}
 				ch <- chunk
@@ -151,7 +150,26 @@ func (c *AIClient) ChatStream(req *AIRequest) (<-chan StreamChunk, error) {
 					return
 				}
 			}
+
+			if err != nil {
+				break
+			}
 		}
+
+		// Flush remaining pending buffer
+		if pending = strings.TrimSpace(pending); pending != "" && strings.HasPrefix(pending, "data: ") {
+			line := strings.TrimPrefix(pending, "data: ")
+			var chunk StreamChunk
+			if jsonErr := json.Unmarshal([]byte(line), &chunk); jsonErr == nil {
+				ch <- chunk
+				if chunk.Type == "done" || chunk.Type == "error" {
+					return
+				}
+			}
+		}
+
+		// Stream ended without done/error - send error
+		ch <- StreamChunk{Type: "error", Message: "stream ended unexpectedly"}
 	}()
 
 	return ch, nil
