@@ -3,78 +3,110 @@ package ws
 import (
 	"encoding/json"
 	"log"
+	"sync"
 
-	socketio "github.com/zishang520/socket.io"
 	"github.com/xinchao/server-go/internal/chat"
 	"github.com/xinchao/server-go/pkg/jwt"
+	socketio "github.com/zishang520/socket.io/servers/socket/v3"
 )
 
 type Handler struct {
 	chatService *chat.Service
 	jwtSecret   string
+	mu          sync.RWMutex
+	userIDs     map[socketio.SocketId]int64
 }
 
 func NewHandler(chatService *chat.Service, jwtSecret string) *Handler {
-	return &Handler{chatService: chatService, jwtSecret: jwtSecret}
+	return &Handler{
+		chatService: chatService,
+		jwtSecret:   jwtSecret,
+		userIDs:     make(map[socketio.SocketId]int64),
+	}
 }
 
 func (h *Handler) Register(server *socketio.Server) {
-	server.OnConnect("/", func(conn socketio.Conn) error {
-		token := conn.URL().Query().Get("token")
+	server.On("connection", func(args ...any) {
+		socket := args[0].(*socketio.Socket)
+
+		token := socket.Request().Request().URL.Query().Get("token")
 		if token == "" {
-			return ErrAuthRequired
+			socket.Emit("chat:error", map[string]string{"message": "authentication required"})
+			socket.Disconnect(true)
+			return
 		}
 
-		userID, err := jwt.ParseToken(h.jwtSecret, token)
+		claims, err := jwt.ParseToken(h.jwtSecret, token)
 		if err != nil {
-			return ErrAuthRequired
+			socket.Emit("chat:error", map[string]string{"message": "authentication required"})
+			socket.Disconnect(true)
+			return
 		}
 
-		conn.SetContext(userID)
-		log.Printf("socket connected: user %d", userID)
-		return nil
-	})
+		h.mu.Lock()
+		h.userIDs[socket.Id()] = claims.UserID
+		h.mu.Unlock()
+		log.Printf("socket connected: user %d", claims.UserID)
 
-	server.OnEvent("/", "chat:message", func(conn socketio.Conn, msg string) string {
-		userID, ok := conn.Context().(int64)
-		if !ok {
-			conn.Emit("chat:error", map[string]string{"message": "unauthorized"})
-			return ""
-		}
+		socket.On("chat:message", func(args ...any) {
+			userID := h.getUserID(socket.Id())
+			if userID == 0 {
+				socket.Emit("chat:error", map[string]string{"message": "unauthorized"})
+				return
+			}
 
-		var req struct {
-			ConversationID int64  `json:"conversation_id"`
-			Message        string `json:"message"`
-		}
-		if err := json.Unmarshal([]byte(msg), &req); err != nil {
-			conn.Emit("chat:error", map[string]string{"message": "invalid request"})
-			return ""
-		}
+			msg, ok := args[0].(string)
+			if !ok {
+				socket.Emit("chat:error", map[string]string{"message": "invalid message format"})
+				return
+			}
 
-		go h.handleStream(conn, userID, req.ConversationID, req.Message)
-		return ""
-	})
+			var req struct {
+				ConversationID int64  `json:"conversation_id"`
+				Message        string `json:"message"`
+			}
+			if err := json.Unmarshal([]byte(msg), &req); err != nil {
+				socket.Emit("chat:error", map[string]string{"message": "invalid request"})
+				return
+			}
 
-	server.OnDisconnect("/", func(conn socketio.Conn, reason string) {
-		log.Printf("socket disconnected: %s", reason)
+			go h.handleStream(socket, userID, req.ConversationID, req.Message)
+		})
+
+		socket.On("disconnect", func(args ...any) {
+			reason := ""
+			if len(args) > 0 {
+				reason, _ = args[0].(string)
+			}
+			h.mu.Lock()
+			delete(h.userIDs, socket.Id())
+			h.mu.Unlock()
+			log.Printf("socket disconnected: %s", reason)
+		})
 	})
 }
 
-func (h *Handler) handleStream(conn socketio.Conn, userID, convID int64, message string) {
+func (h *Handler) getUserID(id socketio.SocketId) int64 {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	return h.userIDs[id]
+}
+
+func (h *Handler) handleStream(socket *socketio.Socket, userID, convID int64, message string) {
 	_, err := h.chatService.SendMessageStream(userID, convID, message, func(chunk chat.StreamChunk) {
 		switch chunk.Type {
 		case "token":
-			conn.Emit("chat:token", map[string]string{"content": chunk.Content})
+			socket.Emit("chat:token", map[string]string{"content": chunk.Content})
 		case "done":
 			if chunk.FullResponse != nil {
-				conn.Emit("chat:done", chunk.FullResponse)
+				socket.Emit("chat:done", chunk.FullResponse)
 			}
 		case "error":
-			conn.Emit("chat:error", map[string]string{"message": chunk.Message})
+			socket.Emit("chat:error", map[string]string{"message": chunk.Message})
 		}
 	})
 
 	if err != nil {
-		conn.Emit("chat:error", map[string]string{"message": err.Error()})
+		socket.Emit("chat:error", map[string]string{"message": err.Error()})
 	}
 }
