@@ -31,6 +31,7 @@ declare module 'vue' {
     ElProgress: typeof import('element-plus/es')['ElProgress']
     ElSelect: typeof import('element-plus/es')['ElSelect']
     ElTag: typeof import('element-plus/es')['ElTag']
+    FollowAlongCard: typeof import('./components/FollowAlongCard.vue')['default']
     MessageCard: typeof import('./components/MessageCard.vue')['default']
     PronunciationCard: typeof import('./components/PronunciationCard.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
