@@ -62,18 +62,34 @@
         <section class="profile-section">
           <h2>快捷链接</h2>
           <div class="quick-links">
-            <el-button @click="$router.push('/settings')">
-              🤖 模型设置
-            </el-button>
-            <el-button @click="$router.push('/stats')">
-              📊 学习记录
-            </el-button>
-            <el-button @click="$router.push('/vocabulary')">
-              📚 生词本
-            </el-button>
-            <el-button @click="$router.push('/membership')">
-              👑 会员中心
-            </el-button>
+            <div class="quick-link-card" @click="$router.push('/settings')">
+              <span class="link-icon">🤖</span>
+              <span class="link-text">模型设置</span>
+            </div>
+            <div class="quick-link-card" @click="$router.push('/knowledge')">
+              <span class="link-icon">📖</span>
+              <span class="link-text">知识库</span>
+            </div>
+            <div class="quick-link-card" @click="$router.push('/course')">
+              <span class="link-icon">🎓</span>
+              <span class="link-text">AI 课程</span>
+            </div>
+            <div class="quick-link-card" @click="$router.push('/daily-tasks')">
+              <span class="link-icon">🎯</span>
+              <span class="link-text">每日任务</span>
+            </div>
+            <div class="quick-link-card" @click="$router.push('/stats')">
+              <span class="link-icon">📊</span>
+              <span class="link-text">学习记录</span>
+            </div>
+            <div class="quick-link-card" @click="$router.push('/vocabulary')">
+              <span class="link-icon">📚</span>
+              <span class="link-text">生词本</span>
+            </div>
+            <div class="quick-link-card" @click="$router.push('/membership')">
+              <span class="link-icon">👑</span>
+              <span class="link-text">会员中心</span>
+            </div>
           </div>
         </section>
       </template>
@@ -186,8 +202,33 @@ onMounted(() => {
   color: var(--color-text-secondary);
 }
 .quick-links {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   gap: 12px;
-  flex-wrap: wrap;
+}
+.quick-link-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: white;
+  padding: 16px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 1px solid #F3F4F6;
+}
+.quick-link-card:hover {
+  border-color: var(--color-primary);
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.15);
+  transform: translateY(-2px);
+}
+.link-icon {
+  font-size: 28px;
+}
+.link-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text);
 }
 </style>

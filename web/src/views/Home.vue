@@ -47,10 +47,12 @@ const router = useRouter()
 const userStore = useUserStore()
 
 const features = [
-  { icon: '🤖', title: 'AI 实时陪练', desc: '24小时随时对话练习' },
-  { icon: '📖', title: '中文讲解', desc: '用中文理解越南语语法' },
-  { icon: '🔊', title: '发音纠错', desc: 'AI 纠正你的发音错误' },
-  { icon: '🎯', title: '场景学习', desc: '旅游、商务、日常全覆盖' },
+  { icon: '🤖', title: 'AI 实时陪练', desc: '24小时随时对话练习，流式输出' },
+  { icon: '📖', title: '知识库增强', desc: '导入教材，AI 基于知识库回答' },
+  { icon: '🎤', title: '发音评分', desc: 'Whisper 转录 + 智能发音评分' },
+  { icon: '🎓', title: 'AI 课程生成', desc: '输入主题，自动生成学习课程' },
+  { icon: '🎯', title: '每日任务', desc: '每日任务、成就徽章、积分等级' },
+  { icon: '🔊', title: '语音跟读', desc: '听示范、录音对比、实时评分' },
 ]
 
 const scenes = [
