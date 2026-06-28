@@ -60,6 +60,12 @@ const router = createRouter({
       component: () => import('@/views/Knowledge.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: '/daily-tasks',
+      name: 'DailyTasks',
+      component: () => import('@/views/DailyTasks.vue'),
+      meta: { requiresAuth: true },
+    },
   ],
 })
 

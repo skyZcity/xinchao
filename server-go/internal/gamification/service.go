@@ -1,0 +1,119 @@
+package gamification
+
+import "time"
+
+type Service struct {
+	repo *Repository
+}
+
+func NewService(repo *Repository) *Service {
+	return &Service{repo: repo}
+}
+
+func (s *Service) GetDailyTasks(userID int64) ([]DailyTask, error) {
+	return s.repo.GetOrCreateDailyTasks(userID, time.Now())
+}
+
+func (s *Service) RecordAction(userID int64, action string) (int, int, []DailyTask, error) {
+	taskType := actionToTaskType(action)
+	if taskType == "" {
+		return 0, 0, nil, nil
+	}
+
+	if err := s.repo.UpdateTaskProgress(userID, taskType, 1); err != nil {
+		return 0, 0, nil, err
+	}
+
+	completed, err := s.repo.CheckAndCompleteTasks(userID)
+	if err != nil {
+		return 0, 0, nil, err
+	}
+
+	totalPoints := 0
+	for _, task := range completed {
+		totalPoints += task.Reward
+	}
+
+	points, level := 0, 0
+	if totalPoints > 0 {
+		points, level, err = s.repo.AddPoints(userID, totalPoints)
+		if err != nil {
+			return 0, 0, nil, err
+		}
+	}
+
+	return points, level, completed, nil
+}
+
+func (s *Service) GetAchievements(userID int64) ([]Achievement, error) {
+	return s.repo.GetAchievements(userID)
+}
+
+func (s *Service) CheckAchievements(userID int64, stats AchievementStats) ([]Achievement, error) {
+	var newBadges []Achievement
+
+	checks := []struct {
+		badgeType string
+		name      string
+		desc      string
+		condition bool
+	}{
+		{"first_conversation", "初次对话", "完成第一次 AI 对话", stats.TotalConversations >= 1},
+		{"vocabulary_collector", "词汇收集者", "收藏 10 个生词", stats.TotalVocabulary >= 10},
+		{"streak_3", "三天打鱼", "连续学习 3 天", stats.Streak >= 3},
+		{"streak_7", "一周坚持", "连续学习 7 天", stats.Streak >= 7},
+		{"streak_30", "月度达人", "连续学习 30 天", stats.Streak >= 30},
+		{"message_100", "百句突破", "累计发送 100 条消息", stats.TotalMessages >= 100},
+		{"message_500", "五百句", "累计发送 500 条消息", stats.TotalMessages >= 500},
+		{"level_5", "进阶学习者", "达到 5 级", stats.Level >= 5},
+		{"level_10", "高级学习者", "达到 10 级", stats.Level >= 10},
+	}
+
+	for _, check := range checks {
+		if !check.condition {
+			continue
+		}
+		has, _ := s.repo.HasAchievement(userID, check.badgeType)
+		if has {
+			continue
+		}
+		if err := s.repo.AwardAchievement(userID, check.badgeType, check.name, check.desc); err != nil {
+			continue
+		}
+		newBadges = append(newBadges, Achievement{
+			UserID:      userID,
+			BadgeType:   check.badgeType,
+			BadgeName:   check.name,
+			Description: check.desc,
+		})
+	}
+
+	return newBadges, nil
+}
+
+func (s *Service) GetUserPoints(userID int64) (*UserPoints, error) {
+	return s.repo.GetUserPoints(userID)
+}
+
+type AchievementStats struct {
+	TotalConversations int
+	TotalMessages      int
+	TotalVocabulary    int
+	Streak             int
+	Level              int
+}
+
+func actionToTaskType(action string) string {
+	switch action {
+	case "send_message":
+		return "send_messages"
+	case "save_vocabulary":
+		return "learn_vocabulary"
+	case "create_conversation":
+		return "start_conversation"
+	case "play_audio":
+		return "play_audio"
+	default:
+		return ""
+	}
+}

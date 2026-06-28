@@ -11,6 +11,7 @@ import (
 	"github.com/xinchao/server-go/internal/auth"
 	"github.com/xinchao/server-go/internal/chat"
 	"github.com/xinchao/server-go/internal/config"
+	"github.com/xinchao/server-go/internal/gamification"
 	"github.com/xinchao/server-go/internal/knowledge"
 	"github.com/xinchao/server-go/internal/membership"
 	"github.com/xinchao/server-go/internal/memory"
@@ -69,6 +70,8 @@ func main() {
 	)
 	memoryService := memory.NewService(memoryRepo, cfg.AI.BaseURL)
 	knowledgeService := knowledge.NewService(knowledge.NewRepository(db), cfg.AI.BaseURL)
+	gamificationRepo := gamification.NewRepository(db)
+	gamificationService := gamification.NewService(gamificationRepo)
 	chatService := chat.NewService(chatRepo, aiClient, statsService, membershipService, memoryService, settingsRepo)
 
 	verifySvc := auth.NewVerifyService(rdb, auth.SMTPConfig{
@@ -88,6 +91,7 @@ func main() {
 	settingsHandler := settings.NewHandler(settingsRepo)
 	knowledgeHandler := knowledge.NewHandler(knowledgeService)
 	pronunciationHandler := pronunciation.NewHandler(cfg.AI.BaseURL)
+	gamificationHandler := gamification.NewHandler(gamificationService)
 
 	// Rate limited auth routes
 	authLimiter := middleware.NewRateLimiter(10, time.Minute)
@@ -153,6 +157,11 @@ func main() {
 		// Pronunciation routes
 		api.POST("/pronunciation/score", pronunciationHandler.Score)
 		api.POST("/pronunciation/evaluate", pronunciationHandler.Evaluate)
+
+		// Gamification routes
+		api.GET("/gamification/tasks", gamificationHandler.GetDailyTasks)
+		api.GET("/gamification/achievements", gamificationHandler.GetAchievements)
+		api.GET("/gamification/points", gamificationHandler.GetPoints)
 	}
 
 	// Socket.IO
