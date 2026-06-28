@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.chat import router as chat_router
+from app.api.course import router as course_router
 from app.api.knowledge import router as knowledge_router
 from app.api.memory import router as memory_router
 from app.api.pronunciation import router as pronunciation_router
@@ -16,6 +17,7 @@ app.add_middleware(
 )
 
 app.include_router(chat_router)
+app.include_router(course_router)
 app.include_router(knowledge_router)
 app.include_router(memory_router)
 app.include_router(pronunciation_router)

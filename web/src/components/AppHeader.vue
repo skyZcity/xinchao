@@ -19,6 +19,7 @@
                 <el-dropdown-item @click="$router.push('/settings')">模型设置</el-dropdown-item>
                 <el-dropdown-item @click="$router.push('/knowledge')">知识库</el-dropdown-item>
                 <el-dropdown-item @click="$router.push('/daily-tasks')">每日任务</el-dropdown-item>
+                <el-dropdown-item @click="$router.push('/course')">AI 课程</el-dropdown-item>
                 <el-dropdown-item @click="$router.push('/vocabulary')">生词本</el-dropdown-item>
                 <el-dropdown-item @click="$router.push('/stats')">学习记录</el-dropdown-item>
                 <el-dropdown-item divided @click="handleLogout">退出登录</el-dropdown-item>

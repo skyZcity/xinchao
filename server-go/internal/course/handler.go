@@ -1,0 +1,62 @@
+package course
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+	"github.com/xinchao/server-go/pkg/response"
+)
+
+type Handler struct {
+	aiBaseURL string
+}
+
+func NewHandler(aiBaseURL string) *Handler {
+	return &Handler{aiBaseURL: aiBaseURL}
+}
+
+type GenerateRequest struct {
+	Topic       string `json:"topic" binding:"required"`
+	Level       string `json:"level"`
+	LessonCount int    `json:"lesson_count"`
+}
+
+func (h *Handler) Generate(c *gin.Context) {
+	var req GenerateRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "invalid request")
+		return
+	}
+
+	if req.Level == "" {
+		req.Level = "beginner"
+	}
+	if req.LessonCount <= 0 {
+		req.LessonCount = 5
+	}
+
+	body, _ := json.Marshal(req)
+	resp, err := http.Post(h.aiBaseURL+"/api/course/generate", "application/json", bytes.NewReader(body))
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "ai service error")
+		return
+	}
+	defer resp.Body.Close()
+
+	respBody, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		response.Error(c, http.StatusInternalServerError, "course generation failed")
+		return
+	}
+
+	var result map[string]interface{}
+	if err := json.Unmarshal(respBody, &result); err != nil {
+		response.Error(c, http.StatusInternalServerError, "parse response failed")
+		return
+	}
+
+	response.Success(c, result)
+}
