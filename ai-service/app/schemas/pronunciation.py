@@ -1,10 +1,10 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 
 
 class PronunciationScoreRequest(BaseModel):
-    expected_text: str
-    user_text: str
+    expected_text: str = Field(min_length=1, max_length=500)
+    user_text: str = Field(min_length=1, max_length=500)
 
 
 class ToneError(BaseModel):

@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 
 
@@ -39,9 +39,9 @@ class RAGChunk(BaseModel):
 class ChatRequest(BaseModel):
     user_id: int
     conversation_id: int
-    scene: str
-    message: str
-    history: list[dict]
+    scene: str = Field(max_length=50)
+    message: str = Field(min_length=1, max_length=2000)
+    history: list[dict] = Field(default_factory=list, max_length=20)
     learning_profile: Optional[LearningProfile] = None
     llm_config: Optional[LLMConfig] = None
     rag_context: Optional[list[RAGChunk]] = None

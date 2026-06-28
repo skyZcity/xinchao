@@ -1,11 +1,11 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 
 
 class CourseGenerateRequest(BaseModel):
-    topic: str
-    level: str = "beginner"
-    lesson_count: int = 5
+    topic: str = Field(min_length=1, max_length=200)
+    level: str = Field(default="beginner", max_length=20)
+    lesson_count: int = Field(default=5, ge=1, le=10)
 
 
 class Lesson(BaseModel):

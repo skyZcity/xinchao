@@ -19,7 +19,7 @@ func NewHandler(aiBaseURL string) *Handler {
 }
 
 type GenerateRequest struct {
-	Topic       string `json:"topic" binding:"required"`
+	Topic       string `json:"topic" binding:"required,max=200"`
 	Level       string `json:"level"`
 	LessonCount int    `json:"lesson_count"`
 }
@@ -36,6 +36,9 @@ func (h *Handler) Generate(c *gin.Context) {
 	}
 	if req.LessonCount <= 0 {
 		req.LessonCount = 5
+	}
+	if req.LessonCount > 10 {
+		req.LessonCount = 10
 	}
 
 	body, _ := json.Marshal(req)

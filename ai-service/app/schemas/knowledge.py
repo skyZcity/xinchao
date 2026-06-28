@@ -1,27 +1,9 @@
-from typing import Optional
-
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class EmbeddingRequest(BaseModel):
-    texts: list[str]
+    texts: list[str] = Field(min_length=1, max_length=50)
 
 
 class EmbeddingResponse(BaseModel):
     embeddings: list[list[float]]
-
-
-class RAGQueryRequest(BaseModel):
-    query: str
-    user_id: int
-    limit: int = 5
-
-
-class RAGChunk(BaseModel):
-    content: str
-    score: float
-    source_id: int
-
-
-class RAGQueryResponse(BaseModel):
-    chunks: list[RAGChunk]

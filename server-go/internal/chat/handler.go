@@ -107,6 +107,12 @@ func (h *Handler) GetConversation(c *gin.Context) {
 func (h *Handler) ListConversations(c *gin.Context) {
 	userID := c.GetInt64("userID")
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
+	if limit > 100 {
+		limit = 100
+	}
+	if limit <= 0 {
+		limit = 20
+	}
 
 	convs, err := h.service.ListConversations(userID, limit)
 	if err != nil {
@@ -143,6 +149,12 @@ func (h *Handler) SaveVocabulary(c *gin.Context) {
 func (h *Handler) ListVocabulary(c *gin.Context) {
 	userID := c.GetInt64("userID")
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "100"))
+	if limit > 200 {
+		limit = 200
+	}
+	if limit <= 0 {
+		limit = 100
+	}
 
 	vocabs, err := h.service.ListVocabulary(userID, limit)
 	if err != nil {

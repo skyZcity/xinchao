@@ -132,6 +132,9 @@ func (h *Handler) Search(c *gin.Context) {
 	if req.Limit <= 0 {
 		req.Limit = 5
 	}
+	if req.Limit > 20 {
+		req.Limit = 20
+	}
 
 	chunks, err := h.service.Search(req.Query, userID, req.Limit)
 	if err != nil {

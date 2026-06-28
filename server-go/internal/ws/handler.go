@@ -70,6 +70,15 @@ func (h *Handler) Register(server *socketio.Server) {
 				return
 			}
 
+			if req.ConversationID <= 0 {
+				socket.Emit("chat:error", map[string]string{"message": "invalid conversation_id"})
+				return
+			}
+			if len(req.Message) == 0 || len(req.Message) > 2000 {
+				socket.Emit("chat:error", map[string]string{"message": "message must be 1-2000 characters"})
+				return
+			}
+
 			go h.handleStream(socket, userID, req.ConversationID, req.Message)
 		})
 
