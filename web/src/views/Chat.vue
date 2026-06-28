@@ -53,6 +53,7 @@
               v-for="scene in scenes"
               :key="scene.key"
               class="scene-card"
+              :style="{ '--scene-color': scene.color }"
               @click="startNewConversation(scene.key)"
             >
               <span class="scene-icon">{{ scene.icon }}</span>
@@ -153,10 +154,10 @@ const messagesContainer = ref<HTMLElement | null>(null)
 const voiceHistory = ref<Array<{ role: string; text: string }>>([])
 
 const scenes = [
-  { key: 'travel', icon: '✈️', name: '旅游' },
-  { key: 'dining', icon: '🍜', name: '点餐' },
-  { key: 'business', icon: '💼', name: '商务' },
-  { key: 'daily', icon: '🏠', name: '日常' },
+  { key: 'travel', icon: '✈️', name: '旅游', color: '#3B82F6' },
+  { key: 'dining', icon: '🍜', name: '点餐', color: '#F97316' },
+  { key: 'business', icon: '💼', name: '商务', color: '#6B7280' },
+  { key: 'daily', icon: '🏠', name: '日常', color: '#10B981' },
   { key: 'dating', icon: '❤️', name: '恋爱聊天' },
   { key: 'study', icon: '🎓', name: '留学' },
 ]
@@ -334,20 +335,30 @@ watch(error, (msg) => {
   background: white;
   border-radius: 16px;
   cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  border: 2px solid transparent;
 }
 .scene-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  transform: translateY(-6px) scale(1.03);
+  box-shadow: 0 12px 32px rgba(0,0,0,0.12);
+  border-color: var(--scene-color, #10B981);
+}
+.scene-card:active {
+  transform: translateY(-2px) scale(0.98);
 }
 .scene-icon {
   font-size: 36px;
   margin-bottom: 10px;
+  transition: transform 0.3s;
+}
+.scene-card:hover .scene-icon {
+  transform: scale(1.2) rotate(5deg);
 }
 .scene-name {
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
+  color: #374151;
 }
 .chat-messages {
   flex: 1;
