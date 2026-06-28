@@ -1,6 +1,11 @@
 package knowledge
 
 import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"mime/multipart"
 	"net/http"
 	"strconv"
 
@@ -9,11 +14,12 @@ import (
 )
 
 type Handler struct {
-	service *Service
+	service   *Service
+	aiBaseURL string
 }
 
-func NewHandler(service *Service) *Handler {
-	return &Handler{service: service}
+func NewHandler(service *Service, aiBaseURL string) *Handler {
+	return &Handler{service: service, aiBaseURL: aiBaseURL}
 }
 
 type CreateSourceRequest struct {
@@ -130,4 +136,135 @@ func (h *Handler) Search(c *gin.Context) {
 		return
 	}
 	response.Success(c, chunks)
+}
+
+func (h *Handler) ImportFromPDF(c *gin.Context) {
+	sourceIDStr := c.PostForm("source_id")
+	sourceID, err := strconv.ParseInt(sourceIDStr, 10, 64)
+	if err != nil {
+		response.BadRequest(c, "invalid source_id")
+		return
+	}
+
+	file, _, err := c.Request.FormFile("file")
+	if err != nil {
+		response.BadRequest(c, "PDF file required")
+		return
+	}
+	defer file.Close()
+
+	var buf bytes.Buffer
+	writer := multipart.NewWriter(&buf)
+	part, err := writer.CreateFormFile("file", "document.pdf")
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "create form failed")
+		return
+	}
+	if _, err := io.Copy(part, file); err != nil {
+		response.Error(c, http.StatusInternalServerError, "copy file failed")
+		return
+	}
+	writer.Close()
+
+	resp, err := http.Post(
+		h.aiBaseURL+"/api/knowledge/parse-pdf",
+		writer.FormDataContentType(),
+		&buf,
+	)
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, fmt.Sprintf("ai service error: %v", err))
+		return
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		respBody, _ := io.ReadAll(resp.Body)
+		response.Error(c, http.StatusInternalServerError, fmt.Sprintf("parse PDF failed: %s", string(respBody)))
+		return
+	}
+
+	var result struct {
+		Text   string `json:"text"`
+		Length int    `json:"length"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		response.Error(c, http.StatusInternalServerError, "parse response failed")
+		return
+	}
+
+	if result.Text == "" {
+		response.BadRequest(c, "PDF contains no text")
+		return
+	}
+
+	if err := h.service.ImportContent(sourceID, result.Text); err != nil {
+		response.Error(c, http.StatusInternalServerError, "import failed")
+		return
+	}
+
+	response.Success(c, gin.H{
+		"message":     "PDF imported successfully",
+		"text_length": result.Length,
+	})
+}
+
+func (h *Handler) ImportFromURL(c *gin.Context) {
+	sourceIDStr := c.PostForm("source_id")
+	sourceID, err := strconv.ParseInt(sourceIDStr, 10, 64)
+	if err != nil {
+		response.BadRequest(c, "invalid source_id")
+		return
+	}
+
+	url := c.PostForm("url")
+	if url == "" {
+		response.BadRequest(c, "url required")
+		return
+	}
+
+	var buf bytes.Buffer
+	writer := multipart.NewWriter(&buf)
+	writer.WriteField("url", url)
+	writer.Close()
+
+	resp, err := http.Post(
+		h.aiBaseURL+"/api/knowledge/parse-url",
+		writer.FormDataContentType(),
+		&buf,
+	)
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, fmt.Sprintf("ai service error: %v", err))
+		return
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		respBody, _ := io.ReadAll(resp.Body)
+		response.Error(c, http.StatusInternalServerError, fmt.Sprintf("parse URL failed: %s", string(respBody)))
+		return
+	}
+
+	var result struct {
+		Text   string `json:"text"`
+		Length int    `json:"length"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		response.Error(c, http.StatusInternalServerError, "parse response failed")
+		return
+	}
+
+	if result.Text == "" {
+		response.BadRequest(c, "URL contains no text")
+		return
+	}
+
+	if err := h.service.ImportContent(sourceID, result.Text); err != nil {
+		response.Error(c, http.StatusInternalServerError, "import failed")
+		return
+	}
+
+	response.Success(c, gin.H{
+		"message":     "URL imported successfully",
+		"text_length": result.Length,
+	})
 }

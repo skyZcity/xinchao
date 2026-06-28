@@ -26,8 +26,8 @@
             <div class="source-info">
               <div class="source-title">{{ source.title }}</div>
               <div class="source-meta">
-                <el-tag size="small" type="info">{{ source.source_type }}</el-tag>
-                <el-tag size="small">{{ source.language }}</el-tag>
+                <el-tag size="small" type="info">{{ sourceTypeNames[source.source_type] || source.source_type }}</el-tag>
+                <el-tag size="small">{{ languageNames[source.language] || source.language }}</el-tag>
                 <span class="chunk-count">{{ source.chunk_count }} 个分片</span>
               </div>
               <div v-if="source.description" class="source-desc">
@@ -35,8 +35,14 @@
               </div>
             </div>
             <div class="source-actions">
-              <el-button size="small" @click="openImportDialog(source)">
-                导入内容
+              <el-button size="small" @click="openImportDialog(source, 'text')">
+                导入文本
+              </el-button>
+              <el-button size="small" @click="openImportDialog(source, 'pdf')">
+                导入 PDF
+              </el-button>
+              <el-button size="small" @click="openImportDialog(source, 'url')">
+                导入网页
               </el-button>
               <el-button size="small" type="danger" @click="handleDelete(source)">
                 删除
@@ -90,22 +96,59 @@
 
     <el-dialog
       v-model="showImportDialog"
-      title="导入内容"
+      :title="importDialogTitle"
       width="600px"
     >
       <div v-if="importSource" class="import-info">
         正在向 <strong>{{ importSource.title }}</strong> 导入内容
       </div>
-      <el-input
-        v-model="importContent"
-        type="textarea"
-        :rows="10"
-        placeholder="粘贴越南语学习内容，系统会自动分片并生成向量嵌入..."
-      />
+
+      <el-tabs v-model="importMode" v-if="!importSource || importMode === 'text'">
+        <el-tab-pane label="文本导入" name="text">
+          <el-input
+            v-model="importContent"
+            type="textarea"
+            :rows="10"
+            placeholder="粘贴越南语学习内容，系统会自动分片并生成向量嵌入..."
+          />
+        </el-tab-pane>
+      </el-tabs>
+
+      <div v-if="importMode === 'pdf'" class="import-section">
+        <el-upload
+          ref="pdfUploadRef"
+          :auto-upload="false"
+          :limit="1"
+          accept=".pdf"
+          :on-change="handlePDFChange"
+          :on-exceed="() => ElMessage.warning('只能上传一个文件')"
+          drag
+        >
+          <el-icon class="el-icon--upload"><UploadFilled /></el-icon>
+          <div class="el-upload__text">
+            将 PDF 文件拖到此处，或<em>点击上传</em>
+          </div>
+          <template #tip>
+            <div class="el-upload__tip">支持 PDF 格式，自动提取文字内容</div>
+          </template>
+        </el-upload>
+      </div>
+
+      <div v-if="importMode === 'url'" class="import-section">
+        <el-input
+          v-model="importURL"
+          placeholder="https://example.com/vietnamese-lesson"
+          size="large"
+        >
+          <template #prepend>网址</template>
+        </el-input>
+        <div class="url-tip">输入越南语学习相关网页地址，系统将自动抓取正文内容</div>
+      </div>
+
       <template #footer>
         <el-button @click="showImportDialog = false">取消</el-button>
         <el-button type="primary" :loading="importing" @click="handleImport">
-          导入
+          {{ importMode === 'pdf' ? '上传并导入' : importMode === 'url' ? '抓取并导入' : '导入' }}
         </el-button>
       </template>
     </el-dialog>
@@ -113,14 +156,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { UploadFilled } from '@element-plus/icons-vue'
 import AppHeader from '@/components/AppHeader.vue'
 import {
   createKnowledgeSource,
   listKnowledgeSources,
   deleteKnowledgeSource,
   importKnowledgeContent,
+  importKnowledgeFromPDF,
+  importKnowledgeFromURL,
   type KnowledgeSource,
 } from '@/api/knowledge'
 
@@ -139,7 +185,33 @@ const createForm = ref({
 
 const showImportDialog = ref(false)
 const importSource = ref<KnowledgeSource | null>(null)
+const importMode = ref<'text' | 'pdf' | 'url'>('text')
 const importContent = ref('')
+const importURL = ref('')
+const pdfFile = ref<File | null>(null)
+
+const sourceTypeNames: Record<string, string> = {
+  text: '文本',
+  vocabulary: '词汇表',
+  dialogue: '对话模板',
+  grammar: '语法',
+  pdf: 'PDF',
+  url: '网页',
+}
+
+const languageNames: Record<string, string> = {
+  vi: '越南语',
+  zh: '中文',
+  'vi-zh': '双语',
+}
+
+const importDialogTitle = computed(() => {
+  switch (importMode.value) {
+    case 'pdf': return '导入 PDF'
+    case 'url': return '导入网页'
+    default: return '导入文本'
+  }
+})
 
 async function loadSources() {
   loading.value = true
@@ -193,24 +265,55 @@ async function handleDelete(source: KnowledgeSource) {
   }
 }
 
-function openImportDialog(source: KnowledgeSource) {
+function openImportDialog(source: KnowledgeSource, mode: 'text' | 'pdf' | 'url') {
   importSource.value = source
+  importMode.value = mode
   importContent.value = ''
+  importURL.value = ''
+  pdfFile.value = null
   showImportDialog.value = true
 }
 
+function handlePDFChange(file: any) {
+  pdfFile.value = file.raw
+}
+
 async function handleImport() {
-  if (!importContent.value.trim()) {
-    ElMessage.warning('请输入内容')
-    return
-  }
   if (!importSource.value) return
 
   importing.value = true
   try {
-    const res = await importKnowledgeContent(importSource.value.id, importContent.value)
-    if (res.code === 0) {
-      ElMessage.success('导入成功')
+    let res: any
+
+    switch (importMode.value) {
+      case 'text':
+        if (!importContent.value.trim()) {
+          ElMessage.warning('请输入内容')
+          return
+        }
+        res = await importKnowledgeContent(importSource.value.id, importContent.value)
+        break
+      case 'pdf':
+        if (!pdfFile.value) {
+          ElMessage.warning('请选择 PDF 文件')
+          return
+        }
+        res = await importKnowledgeFromPDF(importSource.value.id, pdfFile.value)
+        break
+      case 'url':
+        if (!importURL.value.trim()) {
+          ElMessage.warning('请输入网址')
+          return
+        }
+        res = await importKnowledgeFromURL(importSource.value.id, importURL.value)
+        break
+    }
+
+    if (res && res.code === 0) {
+      const msg = res.data.text_length
+        ? `导入成功（${res.data.text_length} 字符）`
+        : '导入成功'
+      ElMessage.success(msg)
       showImportDialog.value = false
       await loadSources()
     }
@@ -292,9 +395,18 @@ onMounted(() => {
   display: flex;
   gap: 8px;
   flex-shrink: 0;
+  flex-wrap: wrap;
 }
 .import-info {
   margin-bottom: 16px;
   font-size: 14px;
+}
+.import-section {
+  margin: 16px 0;
+}
+.url-tip {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  margin-top: 8px;
 }
 </style>

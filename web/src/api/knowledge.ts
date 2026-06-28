@@ -45,3 +45,17 @@ export async function importKnowledgeContent(sourceId: number, content: string):
 export async function searchKnowledge(query: string, limit?: number): Promise<{ code: number; data: KnowledgeChunk[] }> {
   return api.post('/knowledge/search', { query, limit: limit || 5 })
 }
+
+export async function importKnowledgeFromPDF(sourceId: number, file: File): Promise<{ code: number; data: { message: string; text_length: number } }> {
+  const formData = new FormData()
+  formData.append('source_id', String(sourceId))
+  formData.append('file', file)
+  return api.post('/knowledge/import-pdf', formData)
+}
+
+export async function importKnowledgeFromURL(sourceId: number, url: string): Promise<{ code: number; data: { message: string; text_length: number } }> {
+  const formData = new FormData()
+  formData.append('source_id', String(sourceId))
+  formData.append('url', url)
+  return api.post('/knowledge/import-url', formData)
+}

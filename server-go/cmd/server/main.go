@@ -91,7 +91,7 @@ func main() {
 	statsHandler := stats.NewHandler(statsService)
 	membershipHandler := membership.NewHandler(membershipService)
 	settingsHandler := settings.NewHandler(settingsRepo)
-	knowledgeHandler := knowledge.NewHandler(knowledgeService)
+	knowledgeHandler := knowledge.NewHandler(knowledgeService, cfg.AI.BaseURL)
 	pronunciationHandler := pronunciation.NewHandler(cfg.AI.BaseURL)
 	gamificationHandler := gamification.NewHandler(gamificationService)
 	courseHandler := course.NewHandler(cfg.AI.BaseURL)
@@ -155,6 +155,8 @@ func main() {
 		api.GET("/knowledge/sources/:id", knowledgeHandler.GetSource)
 		api.DELETE("/knowledge/sources/:id", knowledgeHandler.DeleteSource)
 		api.POST("/knowledge/import", knowledgeHandler.ImportContent)
+		api.POST("/knowledge/import-pdf", knowledgeHandler.ImportFromPDF)
+		api.POST("/knowledge/import-url", knowledgeHandler.ImportFromURL)
 		api.POST("/knowledge/search", knowledgeHandler.Search)
 
 		// Pronunciation routes
