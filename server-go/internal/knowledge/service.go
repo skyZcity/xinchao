@@ -56,19 +56,24 @@ func (s *Service) CreateSource(userID int64, title, description, sourceType, lan
 	return source, nil
 }
 
-func (s *Service) GetSource(id int64) (*KnowledgeSource, error) {
-	return s.repo.GetSourceByID(id)
+func (s *Service) GetSource(id, userID int64) (*KnowledgeSource, error) {
+	return s.repo.GetSourceByIDAndUser(id, userID)
 }
 
 func (s *Service) ListSources(userID int64) ([]KnowledgeSource, error) {
 	return s.repo.ListSourcesByUser(userID)
 }
 
-func (s *Service) DeleteSource(id int64) error {
-	return s.repo.DeleteSource(id)
+func (s *Service) DeleteSource(id, userID int64) error {
+	return s.repo.DeleteSource(id, userID)
 }
 
-func (s *Service) ImportContent(sourceID int64, content string) error {
+func (s *Service) ImportContent(sourceID, userID int64, content string) error {
+	_, err := s.repo.GetSourceByIDAndUser(sourceID, userID)
+	if err != nil {
+		return fmt.Errorf("source not found or access denied: %w", err)
+	}
+
 	chunks := splitIntoChunks(content, 500)
 
 	embeddings, err := s.generateEmbeddings(chunks)

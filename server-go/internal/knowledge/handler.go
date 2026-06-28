@@ -54,13 +54,14 @@ func (h *Handler) CreateSource(c *gin.Context) {
 }
 
 func (h *Handler) GetSource(c *gin.Context) {
+	userID := c.GetInt64("userID")
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
 		response.BadRequest(c, "invalid id")
 		return
 	}
 
-	source, err := h.service.GetSource(id)
+	source, err := h.service.GetSource(id, userID)
 	if err != nil {
 		response.Error(c, http.StatusNotFound, "source not found")
 		return
@@ -80,13 +81,14 @@ func (h *Handler) ListSources(c *gin.Context) {
 }
 
 func (h *Handler) DeleteSource(c *gin.Context) {
+	userID := c.GetInt64("userID")
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
 		response.BadRequest(c, "invalid id")
 		return
 	}
 
-	if err := h.service.DeleteSource(id); err != nil {
+	if err := h.service.DeleteSource(id, userID); err != nil {
 		response.Error(c, http.StatusInternalServerError, "delete source failed")
 		return
 	}
@@ -99,13 +101,14 @@ type ImportContentRequest struct {
 }
 
 func (h *Handler) ImportContent(c *gin.Context) {
+	userID := c.GetInt64("userID")
 	var req ImportContentRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.BadRequest(c, "invalid request")
 		return
 	}
 
-	if err := h.service.ImportContent(req.SourceID, req.Content); err != nil {
+	if err := h.service.ImportContent(req.SourceID, userID, req.Content); err != nil {
 		response.Error(c, http.StatusInternalServerError, "import failed")
 		return
 	}
@@ -139,6 +142,7 @@ func (h *Handler) Search(c *gin.Context) {
 }
 
 func (h *Handler) ImportFromPDF(c *gin.Context) {
+	userID := c.GetInt64("userID")
 	sourceIDStr := c.PostForm("source_id")
 	sourceID, err := strconv.ParseInt(sourceIDStr, 10, 64)
 	if err != nil {
@@ -197,7 +201,7 @@ func (h *Handler) ImportFromPDF(c *gin.Context) {
 		return
 	}
 
-	if err := h.service.ImportContent(sourceID, result.Text); err != nil {
+	if err := h.service.ImportContent(sourceID, userID, result.Text); err != nil {
 		response.Error(c, http.StatusInternalServerError, "import failed")
 		return
 	}
@@ -209,6 +213,7 @@ func (h *Handler) ImportFromPDF(c *gin.Context) {
 }
 
 func (h *Handler) ImportFromURL(c *gin.Context) {
+	userID := c.GetInt64("userID")
 	sourceIDStr := c.PostForm("source_id")
 	sourceID, err := strconv.ParseInt(sourceIDStr, 10, 64)
 	if err != nil {
@@ -258,7 +263,7 @@ func (h *Handler) ImportFromURL(c *gin.Context) {
 		return
 	}
 
-	if err := h.service.ImportContent(sourceID, result.Text); err != nil {
+	if err := h.service.ImportContent(sourceID, userID, result.Text); err != nil {
 		response.Error(c, http.StatusInternalServerError, "import failed")
 		return
 	}

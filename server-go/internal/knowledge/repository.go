@@ -26,6 +26,14 @@ func (r *Repository) GetSourceByID(id int64) (*KnowledgeSource, error) {
 	return &source, nil
 }
 
+func (r *Repository) GetSourceByIDAndUser(id, userID int64) (*KnowledgeSource, error) {
+	var source KnowledgeSource
+	if err := r.db.Where("id = ? AND user_id = ?", id, userID).First(&source).Error; err != nil {
+		return nil, fmt.Errorf("get source: %w", err)
+	}
+	return &source, nil
+}
+
 func (r *Repository) ListSourcesByUser(userID int64) ([]KnowledgeSource, error) {
 	var sources []KnowledgeSource
 	if err := r.db.Where("user_id = ?", userID).Order("created_at DESC").Find(&sources).Error; err != nil {
@@ -34,12 +42,12 @@ func (r *Repository) ListSourcesByUser(userID int64) ([]KnowledgeSource, error) 
 	return sources, nil
 }
 
-func (r *Repository) DeleteSource(id int64) error {
+func (r *Repository) DeleteSource(id, userID int64) error {
 	return r.db.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Where("source_id = ?", id).Delete(&KnowledgeChunk{}).Error; err != nil {
 			return fmt.Errorf("delete chunks: %w", err)
 		}
-		if err := tx.Delete(&KnowledgeSource{}, id).Error; err != nil {
+		if err := tx.Where("id = ? AND user_id = ?", id, userID).Delete(&KnowledgeSource{}).Error; err != nil {
 			return fmt.Errorf("delete source: %w", err)
 		}
 		return nil

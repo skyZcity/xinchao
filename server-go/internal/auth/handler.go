@@ -146,7 +146,7 @@ func (h *Handler) verifyGoogleToken(idToken string) (googleID, email string, err
 		return "", "", fmt.Errorf("parse google response: %w", err)
 	}
 
-	if data.Aud != h.googleClientID && h.googleClientID != "" {
+	if data.Aud != h.googleClientID {
 		return "", "", fmt.Errorf("token audience mismatch")
 	}
 

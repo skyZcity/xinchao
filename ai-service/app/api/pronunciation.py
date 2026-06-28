@@ -8,6 +8,19 @@ from app.services.pronunciation import transcribe_audio, score_pronunciation
 
 router = APIRouter(prefix="/api", tags=["pronunciation"])
 
+MAX_AUDIO_SIZE = 25 * 1024 * 1024  # 25MB (Whisper API limit)
+
+
+async def _read_audio_limited(audio: UploadFile) -> bytes:
+    """Read audio file with size limit."""
+    audio_bytes = await audio.read()
+    if len(audio_bytes) > MAX_AUDIO_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Audio file too large (max {MAX_AUDIO_SIZE // 1024 // 1024}MB)"
+        )
+    return audio_bytes
+
 
 @router.post("/pronunciation/score", response_model=PronunciationScoreResponse)
 async def score_pronunciation_endpoint(request: PronunciationScoreRequest):
@@ -30,9 +43,11 @@ async def transcribe_endpoint(
     language: str = Form(default="vi"),
 ):
     try:
-        audio_bytes = await audio.read()
+        audio_bytes = await _read_audio_limited(audio)
         text = transcribe_audio(audio_bytes, language)
         return {"text": text}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -44,7 +59,7 @@ async def evaluate_endpoint(
     language: str = Form(default="vi"),
 ):
     try:
-        audio_bytes = await audio.read()
+        audio_bytes = await _read_audio_limited(audio)
         recognized = transcribe_audio(audio_bytes, language)
         result = score_pronunciation(expected_text, recognized)
         return {
@@ -54,5 +69,7 @@ async def evaluate_endpoint(
             "feedback": result["feedback"],
             "details": result["details"],
         }
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

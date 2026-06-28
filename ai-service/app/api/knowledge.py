@@ -29,8 +29,10 @@ async def parse_pdf(file: UploadFile = File(...)):
         pdf_bytes = await file.read()
         text = extract_text_from_pdf(pdf_bytes)
         return {"text": text, "length": len(text)}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"PDF parsing failed: {e}")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception:
+        raise HTTPException(status_code=500, detail="PDF parsing failed")
 
 
 @router.post("/knowledge/parse-url")
@@ -39,5 +41,7 @@ async def parse_url(url: str = Form(...)):
     try:
         text = extract_text_from_url(url)
         return {"text": text, "length": len(text)}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"URL parsing failed: {e}")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception:
+        raise HTTPException(status_code=500, detail="URL parsing failed")
