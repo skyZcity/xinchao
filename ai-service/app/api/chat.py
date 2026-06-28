@@ -3,7 +3,8 @@ from fastapi.responses import StreamingResponse
 import json
 
 from app.schemas.output import ChatRequest, ChatResponse
-from app.services.openai import chat_with_ai, chat_stream_with_ai
+from app.services.openai import chat_stream_with_ai
+from app.services.workflow import run_chat_workflow
 
 router = APIRouter(prefix="/api", tags=["chat"])
 
@@ -11,7 +12,7 @@ router = APIRouter(prefix="/api", tags=["chat"])
 @router.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest):
     try:
-        output = chat_with_ai(request.model_dump())
+        output = run_chat_workflow(request.model_dump())
         return ChatResponse(output=output)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

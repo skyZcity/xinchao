@@ -1,18 +1,17 @@
 import json
-import os
-from openai import OpenAI
+from typing import Generator
 
-from app.schemas.output import AIMessageOutput
+from langchain_core.messages import HumanMessage, AIMessage
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+
+from app.core.llm import create_llm
 from app.prompts.system import SYSTEM_PROMPT, SCENE_PROMPTS
+from app.schemas.output import AIMessageOutput
 
 
-def get_openai_client() -> OpenAI:
-    api_key = os.getenv("OPENAI_API_KEY")
-    base_url = os.getenv("OPENAI_BASE_URL")
-    return OpenAI(api_key=api_key, base_url=base_url)
-
-
-def _build_messages(request: dict) -> list[dict]:
+def _build_system_prompt(request: dict) -> str:
+    """Build the system prompt with scene and learning profile injected."""
     scene = request.get("scene", "daily")
     scene_prompt = SCENE_PROMPTS.get(scene, SCENE_PROMPTS["daily"])
 
@@ -27,57 +26,63 @@ def _build_messages(request: dict) -> list[dict]:
             "请根据用户的学习特征进行针对性教学。"
         )
 
-    system_prompt = SYSTEM_PROMPT.format(scene_prompt=scene_prompt, profile_section=profile_section)
+    return SYSTEM_PROMPT.format(scene_prompt=scene_prompt, profile_section=profile_section)
 
-    messages = [{"role": "system", "content": system_prompt}]
 
-    history = request.get("history", [])[-10:]
-    for msg in history:
+def _build_prompt_template() -> ChatPromptTemplate:
+    """Build the LCEL prompt template for the chat chain."""
+    return ChatPromptTemplate.from_messages([
+        ("system", "{system_prompt}"),
+        MessagesPlaceholder(variable_name="history"),
+        ("human", "{message}"),
+    ])
+
+
+def _prepare_chain_input(request: dict) -> dict:
+    """Prepare the input dict for the LCEL chain."""
+    system_prompt = _build_system_prompt(request)
+
+    history_messages = []
+    for msg in request.get("history", [])[-10:]:
         role = msg.get("role", "user")
         content = msg.get("content", "")
-        if role in ["user", "assistant"] and content:
-            messages.append({"role": role, "content": content})
+        if role == "user" and content:
+            history_messages.append(HumanMessage(content=content))
+        elif role == "assistant" and content:
+            history_messages.append(AIMessage(content=content))
 
-    messages.append({"role": "user", "content": request["message"]})
-    return messages
+    return {
+        "system_prompt": system_prompt,
+        "history": history_messages,
+        "message": request["message"],
+    }
 
 
 def chat_with_ai(request: dict) -> AIMessageOutput:
-    client = get_openai_client()
-    messages = _build_messages(request)
+    """Non-streaming chat using LCEL chain with structured output."""
+    llm = create_llm(config=request.get("llm_config"))
+    structured_llm = llm.with_structured_output(AIMessageOutput)
+    prompt = _build_prompt_template()
 
-    completion = client.chat.completions.create(
-        model="gpt-4o-mini",
-        messages=messages,
-        response_format={"type": "json_object"},
-        temperature=0.7,
-        max_tokens=500,
-    )
+    chain = prompt | structured_llm
+    chain_input = _prepare_chain_input(request)
 
-    content = completion.choices[0].message.content
-    data = json.loads(content)
-    return AIMessageOutput(**data)
+    result = chain.invoke(chain_input)
+    return result
 
 
-def chat_stream_with_ai(request: dict):
-    client = get_openai_client()
-    messages = _build_messages(request)
+def chat_stream_with_ai(request: dict) -> Generator:
+    """Streaming chat using LCEL chain. Yields token strings, then final AIMessageOutput."""
+    llm = create_llm(config=request.get("llm_config"))
+    prompt = _build_prompt_template()
 
-    stream = client.chat.completions.create(
-        model="gpt-4o-mini",
-        messages=messages,
-        response_format={"type": "json_object"},
-        temperature=0.7,
-        max_tokens=500,
-        stream=True,
-    )
+    chain = prompt | llm | StrOutputParser()
+    chain_input = _prepare_chain_input(request)
 
     collected = []
-    for chunk in stream:
-        delta = chunk.choices[0].delta
-        if delta.content:
-            collected.append(delta.content)
-            yield delta.content
+    for chunk in chain.stream(chain_input):
+        collected.append(chunk)
+        yield chunk
 
     full_text = "".join(collected)
     try:

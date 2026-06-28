@@ -24,6 +24,12 @@ class LearningProfile(BaseModel):
     weaknesses: str = ""
 
 
+class LLMConfig(BaseModel):
+    api_key: str = ""
+    base_url: str = ""
+    model: str = ""
+
+
 class ChatRequest(BaseModel):
     user_id: int
     conversation_id: int
@@ -31,6 +37,7 @@ class ChatRequest(BaseModel):
     message: str
     history: list[dict]
     learning_profile: Optional[LearningProfile] = None
+    llm_config: Optional[LLMConfig] = None
 
 
 class ChatResponse(BaseModel):
