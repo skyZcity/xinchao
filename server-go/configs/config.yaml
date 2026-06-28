@@ -3,7 +3,7 @@ server:
   mode: debug
 
 database:
-  host: localhost
+  host: 192.168.31.171
   port: 5432
   user: xinchao
   password: xinchao123
@@ -11,7 +11,7 @@ database:
   sslmode: disable
 
 redis:
-  host: localhost
+  host: 192.168.31.171
   port: 6379
   password: ""
   db: 0
@@ -25,7 +25,9 @@ google:
   client_secret: ""
 
 ai:
-  base_url: "http://localhost:8000"
+  base_url: "http://192.168.31.171:8000"
+  api_key: ""
+  model: "gpt-4o-mini"
 
 stripe:
   secret_key: ""

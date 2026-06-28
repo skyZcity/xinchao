@@ -66,6 +66,7 @@ func (s *VerifyService) SendCode(ctx context.Context, email string) error {
 	}
 
 	code := generateCode(verifyCodeLen)
+	fmt.Printf("Generated code for %s: %s\n", sanitizedEmail, code) // Log for debugging
 
 	// Send email first (if SMTP configured)
 	if s.smtpCfg.Host != "" {

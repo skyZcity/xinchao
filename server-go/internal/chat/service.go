@@ -7,21 +7,42 @@ import (
 
 	"github.com/xinchao/server-go/internal/membership"
 	"github.com/xinchao/server-go/internal/memory"
+	"github.com/xinchao/server-go/internal/settings"
 	"github.com/xinchao/server-go/internal/stats"
 )
 
 var ErrMessageLimitExceeded = errors.New("daily message limit exceeded")
 
 type Service struct {
-	repo       *Repository
-	aiClient   *AIClient
-	statsSvc   *stats.Service
-	membership *membership.Service
-	memorySvc  *memory.Service
+	repo         *Repository
+	aiClient     *AIClient
+	statsSvc     *stats.Service
+	membership   *membership.Service
+	memorySvc    *memory.Service
+	settingsRepo *settings.Repository
 }
 
-func NewService(repo *Repository, aiClient *AIClient, statsSvc *stats.Service, membershipSvc *membership.Service, memorySvc *memory.Service) *Service {
-	return &Service{repo: repo, aiClient: aiClient, statsSvc: statsSvc, membership: membershipSvc, memorySvc: memorySvc}
+func NewService(repo *Repository, aiClient *AIClient, statsSvc *stats.Service, membershipSvc *membership.Service, memorySvc *memory.Service, settingsRepo *settings.Repository) *Service {
+	return &Service{repo: repo, aiClient: aiClient, statsSvc: statsSvc, membership: membershipSvc, memorySvc: memorySvc, settingsRepo: settingsRepo}
+}
+
+// buildLLMConfig loads user LLM settings and returns a config if any field is set.
+func (s *Service) buildLLMConfig(userID int64) *LLMConfig {
+	if s.settingsRepo == nil {
+		return nil
+	}
+	us, err := s.settingsRepo.GetByUserID(userID)
+	if err != nil || us == nil {
+		return nil
+	}
+	if us.APIKey == "" && us.BaseURL == "" && us.Model == "" {
+		return nil
+	}
+	return &LLMConfig{
+		APIKey:  us.APIKey,
+		BaseURL: us.BaseURL,
+		Model:   us.Model,
+	}
 }
 
 func (s *Service) CreateConversation(userID int64, scene string) (*Conversation, error) {
@@ -107,6 +128,11 @@ func (s *Service) SendMessage(userID int64, convID int64, message string) (*AIMe
 				Weaknesses: profile.Weaknesses,
 			}
 		}
+	}
+
+	// Inject user LLM settings
+	if llmCfg := s.buildLLMConfig(userID); llmCfg != nil {
+		aiReq.LLMConfig = llmCfg
 	}
 
 	// Call AI service
@@ -204,6 +230,11 @@ func (s *Service) SendMessageStream(userID int64, convID int64, message string, 
 				Weaknesses: profile.Weaknesses,
 			}
 		}
+	}
+
+	// Inject user LLM settings
+	if llmCfg := s.buildLLMConfig(userID); llmCfg != nil {
+		aiReq.LLMConfig = llmCfg
 	}
 
 	ch, err := s.aiClient.ChatStream(aiReq)

@@ -31,6 +31,13 @@ type AIRequest struct {
 	Message        string          `json:"message"`
 	History        []AIMsg         `json:"history"`
 	LearningProfile *LearningProfile `json:"learning_profile,omitempty"`
+	LLMConfig      *LLMConfig      `json:"llm_config,omitempty"`
+}
+
+type LLMConfig struct {
+	APIKey  string `json:"api_key"`
+	BaseURL string `json:"base_url"`
+	Model   string `json:"model"`
 }
 
 type LearningProfile struct {

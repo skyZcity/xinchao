@@ -1,6 +1,7 @@
 package membership
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -84,10 +85,8 @@ func (s *Service) CreateCheckoutSession(userID int64, successURL, cancelURL stri
 		Mode:       stripe.String("subscription"),
 		SuccessURL: stripe.String(successURL),
 		CancelURL:  stripe.String(cancelURL),
-		Metadata: map[string]string{
-			"user_id": fmt.Sprintf("%d", userID),
-		},
 	}
+	params.AddMetadata("user_id", fmt.Sprintf("%d", userID))
 
 	sess, err := session.New(params)
 	if err != nil {
@@ -109,7 +108,7 @@ func (s *Service) HandleWebhook(payload []byte, sig string) error {
 
 	if event.Type == "checkout.session.completed" {
 		var checkout stripe.CheckoutSession
-		if err := stripe.ParseEvent(event.Data.Raw, &checkout); err != nil {
+		if err := json.Unmarshal(event.Data.Raw, &checkout); err != nil {
 			return fmt.Errorf("parse event: %w", err)
 		}
 

@@ -1,6 +1,7 @@
 package chat
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -64,6 +65,10 @@ func (h *Handler) SendMessage(c *gin.Context) {
 
 	output, err := h.service.SendMessage(userID, req.ConversationID, req.Message)
 	if err != nil {
+		if errors.Is(err, ErrMessageLimitExceeded) {
+			response.Error(c, http.StatusForbidden, "daily message limit exceeded, please upgrade to pro")
+			return
+		}
 		response.Error(c, http.StatusInternalServerError, err.Error())
 		return
 	}

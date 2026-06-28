@@ -74,6 +74,8 @@ type GoogleConfig struct {
 
 type AIConfig struct {
 	BaseURL string `yaml:"base_url"`
+	APIKey  string `yaml:"api_key"`
+	Model   string `yaml:"model"`
 }
 
 type StripeConfig struct {
@@ -125,8 +127,17 @@ func envOverride(cfg *Config) {
 	if v := os.Getenv("GOOGLE_CLIENT_ID"); v != "" {
 		cfg.Google.ClientID = v
 	}
-	if v := os.Getenv("OPENAI_BASE_URL"); v != "" {
+	if v := os.Getenv("AI_SERVICE_URL"); v != "" {
 		cfg.AI.BaseURL = v
+	} else if v := os.Getenv("OPENAI_BASE_URL"); v != "" {
+		// Legacy fallback: OPENAI_BASE_URL was previously used for AI service URL
+		cfg.AI.BaseURL = v
+	}
+	if v := os.Getenv("OPENAI_API_KEY"); v != "" {
+		cfg.AI.APIKey = v
+	}
+	if v := os.Getenv("OPENAI_MODEL"); v != "" {
+		cfg.AI.Model = v
 	}
 	if v := os.Getenv("STRIPE_SECRET_KEY"); v != "" {
 		cfg.Stripe.SecretKey = v
