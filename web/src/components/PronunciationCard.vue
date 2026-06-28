@@ -17,6 +17,37 @@
       </el-button>
     </div>
 
+    <div v-if="score !== null && breakdown" class="score-breakdown">
+      <div class="breakdown-item">
+        <div class="breakdown-label">文字</div>
+        <el-progress :percentage="breakdown.char_score" :stroke-width="6" :show-text="false" color="#3B82F6" />
+        <span class="breakdown-value">{{ breakdown.char_score }}</span>
+      </div>
+      <div class="breakdown-item">
+        <div class="breakdown-label">声调</div>
+        <el-progress :percentage="breakdown.tone_score" :stroke-width="6" :show-text="false" color="#10B981" />
+        <span class="breakdown-value">{{ breakdown.tone_score }}</span>
+      </div>
+      <div class="breakdown-item">
+        <div class="breakdown-label">词汇</div>
+        <el-progress :percentage="breakdown.word_score" :stroke-width="6" :show-text="false" color="#F59E0B" />
+        <span class="breakdown-value">{{ breakdown.word_score }}</span>
+      </div>
+    </div>
+
+    <div v-if="toneAnalysis && toneAnalysis.errors.length > 0" class="tone-errors">
+      <div class="section-title">声调问题</div>
+      <div class="tone-error-list">
+        <div v-for="(err, idx) in toneAnalysis.errors" :key="idx" class="tone-error-item">
+          <span class="tone-char">{{ err.char }}</span>
+          <span class="tone-expected">{{ err.expected_tone }}</span>
+          <span class="tone-arrow">→</span>
+          <span class="tone-recognized">{{ err.recognized_tone }}</span>
+        </div>
+      </div>
+      <div class="tone-summary">{{ toneAnalysis.summary }}</div>
+    </div>
+
     <div v-if="recognizedText" class="pronunciation-result">
       <div class="result-label">识别结果：</div>
       <div class="result-text">{{ recognizedText }}</div>
@@ -80,6 +111,8 @@ const score = ref<number | null>(null)
 const feedback = ref('')
 const recognizedText = ref('')
 const details = ref<PronunciationScore['details']>([])
+const toneAnalysis = ref<PronunciationScore['tone_analysis']>(undefined)
+const breakdown = ref<PronunciationScore['breakdown']>(undefined)
 const recording = ref(false)
 const evaluating = ref(false)
 const recordingTime = ref(0)
@@ -148,6 +181,8 @@ async function evaluateAudio(audioBlob: Blob) {
       feedback.value = res.data.feedback
       recognizedText.value = res.data.recognized
       details.value = res.data.details
+      toneAnalysis.value = res.data.tone_analysis
+      breakdown.value = res.data.breakdown
     }
   } catch {
     ElMessage.error('发音评估失败，请重试')
@@ -161,6 +196,8 @@ function reset() {
   feedback.value = ''
   recognizedText.value = ''
   details.value = []
+  toneAnalysis.value = undefined
+  breakdown.value = undefined
   recordingTime.value = 0
 }
 </script>
@@ -221,6 +258,73 @@ function reset() {
   font-size: 18px;
   font-weight: 500;
   color: var(--color-primary);
+}
+.score-breakdown {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 12px;
+  background: white;
+  padding: 12px;
+  border-radius: 8px;
+}
+.breakdown-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.breakdown-label {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+.breakdown-value {
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+}
+.tone-errors {
+  background: #FEF3C7;
+  border: 1px solid #FDE68A;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.section-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #92400E;
+  margin-bottom: 8px;
+}
+.tone-error-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tone-error-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: white;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.tone-char {
+  font-weight: 600;
+}
+.tone-expected {
+  color: #10B981;
+}
+.tone-arrow {
+  color: #9CA3AF;
+}
+.tone-recognized {
+  color: #EF4444;
+}
+.tone-summary {
+  font-size: 12px;
+  color: #92400E;
+  margin-top: 8px;
 }
 .pronunciation-result {
   margin-bottom: 12px;

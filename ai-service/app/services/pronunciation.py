@@ -1,44 +1,189 @@
-"""Pronunciation scoring service using Whisper and text comparison."""
+"""Pronunciation scoring service with Vietnamese tone detection and detailed feedback."""
 
 import difflib
+import re
+import unicodedata
+
 from openai import OpenAI
 
 from app.core.config import settings
 
+VIETNAMESE_TONES = {
+    "\u0300": "huyền",   # grave
+    "\u0301": "sắc",     # acute
+    "\u0303": "ngã",     # tilde
+    "\u0309": "hỏi",     # hook above
+    "\u0323": "nặng",    # dot below
+}
 
-def transcribe_audio(audio_bytes: bytes, language: str = "vi") -> str:
-    """Transcribe audio using OpenAI Whisper API."""
-    client = OpenAI(
-        api_key=settings.openai_api_key,
-        base_url=settings.openai_base_url if settings.openai_base_url else None,
-    )
+TONE_MARKS = {
+    "huyền": "`",
+    "sắc": "´",
+    "ngã": "~",
+    "hỏi": "?",
+    "nặng": ".",
+}
 
-    response = client.audio.transcriptions.create(
-        model="whisper-1",
-        file=("audio.wav", audio_bytes, "audio/wav"),
-        language=language,
-    )
-    return response.text
+
+def normalize_vietnamese(text: str) -> str:
+    """Normalize Vietnamese text for comparison."""
+    text = text.strip().lower()
+    text = re.sub(r"[^\w\s\u0300\u0301\u0303\u0309\u0323]", "", text)
+    text = re.sub(r"\s+", " ", text)
+    return text.strip()
+
+
+def extract_tones(text: str) -> list[dict]:
+    """Extract tone information from Vietnamese text."""
+    tones = []
+    for i, char in enumerate(text):
+        if unicodedata.category(char) == "Mn":
+            name = VIETNAMESE_TONES.get(char, "unknown")
+            base_char = text[i - 1] if i > 0 else "?"
+            tones.append({
+                "position": i,
+                "tone": name,
+                "mark": TONE_MARKS.get(name, char),
+                "base_char": base_char,
+            })
+    return tones
+
+
+def word_tokenize(text: str) -> list[str]:
+    """Simple Vietnamese word tokenization."""
+    return text.split()
+
+
+def score_tone_accuracy(expected: str, recognized: str) -> dict:
+    """Compare tone usage between expected and recognized text."""
+    expected_tones = extract_tones(expected)
+    recognized_tones = extract_tones(recognized)
+
+    if not expected_tones and not recognized_tones:
+        return {"tone_score": 100.0, "tone_errors": [], "tone_summary": "无声调要求"}
+
+    if not expected_tones:
+        return {"tone_score": 100.0, "tone_errors": [], "tone_summary": "原文无声调标注"}
+
+    matched = 0
+    errors = []
+
+    for exp_tone in expected_tones:
+        found = False
+        for rec_tone in recognized_tones:
+            if exp_tone["base_char"] == rec_tone["base_char"]:
+                if exp_tone["tone"] == rec_tone["tone"]:
+                    matched += 1
+                else:
+                    errors.append({
+                        "char": exp_tone["base_char"],
+                        "expected_tone": exp_tone["tone"],
+                        "recognized_tone": rec_tone["tone"],
+                    })
+                found = True
+                break
+        if not found:
+            errors.append({
+                "char": exp_tone["base_char"],
+                "expected_tone": exp_tone["tone"],
+                "recognized_tone": "缺失",
+            })
+
+    total = len(expected_tones)
+    tone_score = round((matched / total) * 100, 1) if total > 0 else 100.0
+
+    if tone_score >= 90:
+        summary = "声调准确！"
+    elif tone_score >= 70:
+        summary = "声调基本正确，个别需要调整。"
+    elif tone_score >= 50:
+        summary = "声调有较多错误，建议重点练习声调。"
+    else:
+        summary = "声调错误较多，请仔细听示范中的声调。"
+
+    return {
+        "tone_score": tone_score,
+        "tone_errors": errors,
+        "tone_summary": summary,
+    }
+
+
+def score_word_level(expected: str, recognized: str) -> dict:
+    """Word-level comparison for more meaningful feedback."""
+    exp_words = word_tokenize(expected)
+    rec_words = word_tokenize(recognized)
+
+    matcher = difflib.SequenceMatcher(None, exp_words, rec_words)
+    similarity = matcher.ratio()
+
+    word_details = []
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag == "equal":
+            for idx in range(i1, i2):
+                word_details.append({
+                    "type": "correct",
+                    "expected": exp_words[idx],
+                    "recognized": rec_words[j1 + (idx - i1)],
+                })
+        elif tag == "replace":
+            exp_part = " ".join(exp_words[i1:i2])
+            rec_part = " ".join(rec_words[j1:j2])
+            word_details.append({
+                "type": "replace",
+                "expected": exp_part,
+                "recognized": rec_part,
+            })
+        elif tag == "delete":
+            for idx in range(i1, i2):
+                word_details.append({
+                    "type": "missing",
+                    "expected": exp_words[idx],
+                    "recognized": "",
+                })
+        elif tag == "insert":
+            for idx in range(j1, j2):
+                word_details.append({
+                    "type": "extra",
+                    "expected": "",
+                    "recognized": rec_words[idx],
+                })
+
+    return {
+        "word_similarity": round(similarity * 100, 1),
+        "word_details": word_details,
+        "expected_word_count": len(exp_words),
+        "recognized_word_count": len(rec_words),
+    }
 
 
 def score_pronunciation(expected: str, recognized: str) -> dict:
-    """Score pronunciation by comparing expected and recognized text."""
-    expected_clean = expected.strip().lower()
-    recognized_clean = recognized.strip().lower()
+    """Score pronunciation with tone detection and word-level analysis."""
+    expected_clean = normalize_vietnamese(expected)
+    recognized_clean = normalize_vietnamese(recognized)
 
     if not expected_clean or not recognized_clean:
         return {
             "score": 0.0,
             "feedback": "无法评分：输入为空",
             "details": [],
+            "tone_analysis": None,
+            "word_analysis": None,
         }
 
-    matcher = difflib.SequenceMatcher(None, expected_clean, recognized_clean)
-    similarity = matcher.ratio()
-    score = round(similarity * 100, 1)
+    char_matcher = difflib.SequenceMatcher(None, expected_clean, recognized_clean)
+    char_similarity = char_matcher.ratio()
+
+    tone_result = score_tone_accuracy(expected, recognized)
+    word_result = score_word_level(expected_clean, recognized_clean)
+
+    char_score = char_similarity * 100
+    tone_score = tone_result["tone_score"]
+    word_score = word_result["word_similarity"]
+
+    score = round(char_score * 0.4 + tone_score * 0.3 + word_score * 0.3, 1)
 
     details = []
-    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+    for tag, i1, i2, j1, j2 in char_matcher.get_opcodes():
         if tag == "equal":
             details.append({
                 "type": "correct",
@@ -64,17 +209,53 @@ def score_pronunciation(expected: str, recognized: str) -> dict:
                 "recognized": recognized[j1:j2],
             })
 
+    feedback_parts = []
     if score >= 90:
-        feedback = "发音非常准确！继续保持！"
+        feedback_parts.append("发音非常准确！继续保持！")
     elif score >= 70:
-        feedback = "发音不错，有一些小错误需要注意。"
+        feedback_parts.append("发音不错，有一些小错误需要注意。")
     elif score >= 50:
-        feedback = "发音需要改进，建议多练习。"
+        feedback_parts.append("发音需要改进，建议多练习。")
     else:
-        feedback = "发音差距较大，建议重新听一遍再尝试。"
+        feedback_parts.append("发音差距较大，建议重新听一遍再尝试。")
+
+    if tone_result["tone_errors"]:
+        feedback_parts.append(tone_result["tone_summary"])
+
+    if word_result["word_similarity"] < 70:
+        feedback_parts.append("部分词汇识别不完整，请注意完整发音。")
 
     return {
         "score": score,
-        "feedback": feedback,
+        "feedback": " ".join(feedback_parts),
         "details": details,
+        "tone_analysis": {
+            "score": tone_result["tone_score"],
+            "errors": tone_result["tone_errors"],
+            "summary": tone_result["tone_summary"],
+        },
+        "word_analysis": {
+            "score": word_result["word_similarity"],
+            "details": word_result["word_details"],
+        },
+        "breakdown": {
+            "char_score": round(char_score, 1),
+            "tone_score": tone_score,
+            "word_score": word_score,
+        },
     }
+
+
+def transcribe_audio(audio_bytes: bytes, language: str = "vi") -> str:
+    """Transcribe audio using OpenAI Whisper API."""
+    client = OpenAI(
+        api_key=settings.openai_api_key,
+        base_url=settings.openai_base_url if settings.openai_base_url else None,
+    )
+
+    response = client.audio.transcriptions.create(
+        model="whisper-1",
+        file=("audio.wav", audio_bytes, "audio/wav"),
+        language=language,
+    )
+    return response.text
