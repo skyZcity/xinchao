@@ -8,7 +8,7 @@ Vietnamese AI Learning Platform (越南语 AI 陪练) — "XinChao"
 
 - **Frontend:** Vue 3 + Vite + TypeScript + Element Plus + Pinia + Vue Router + VueQuery
 - **Backend:** Go + Gin + GORM + Redis + JWT + WebSocket
-- **AI Service:** Python + FastAPI + LangGraph + OpenAI Compatible SDK
+- **AI Service:** Python + FastAPI + LangChain + LangGraph + OpenAI Compatible SDK
 - **Database:** PostgreSQL
 - **Deploy:** Docker Compose
 
@@ -75,4 +75,3 @@ Phase 4 (Full MVP Completion) — completed:
 
 Known limitations:
 - Browser SpeechSynthesis for TTS (quality varies by browser)
-- LangGraph in requirements but not used in AI service

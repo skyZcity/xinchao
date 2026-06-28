@@ -18,8 +18,8 @@ services:
       context: ./web
       dockerfile: Dockerfile
     container_name: xinchao-web
-    expose:
-      - "3000"
+    ports:
+      - "3000:3000"
     restart: unless-stopped
 
   server-go:
@@ -27,8 +27,8 @@ services:
       context: ./server-go
       dockerfile: Dockerfile
     container_name: xinchao-api
-    expose:
-      - "8080"
+    ports:
+      - "8080:8080"
     env_file:
       - .env
     depends_on:
@@ -43,8 +43,8 @@ services:
       context: ./ai-service
       dockerfile: Dockerfile
     container_name: xinchao-ai
-    expose:
-      - "8000"
+    ports:
+      - "8000:8000"
     env_file:
       - .env
     restart: unless-stopped
@@ -56,13 +56,14 @@ services:
       POSTGRES_USER: ${DATABASE_USER:-xinchao}
       POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-xinchao123}
       POSTGRES_DB: ${DATABASE_DBNAME:-xinchao}
-    expose:
-      - "5432"
+    ports:
+      - "5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./server-go/migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql
       - ./server-go/migrations/002_learning_stats.sql:/docker-entrypoint-initdb.d/002_learning_stats.sql
       - ./server-go/migrations/003_learning_profiles.sql:/docker-entrypoint-initdb.d/003_learning_profiles.sql
+      - ./server-go/migrations/004_user_llm_settings.sql:/docker-entrypoint-initdb.d/004_user_llm_settings.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER:-xinchao}"]
       interval: 5s
@@ -73,8 +74,8 @@ services:
   redis:
     image: redis:7-alpine
     container_name: xinchao-redis
-    expose:
-      - "6379"
+    ports:
+      - "6379:6379"
     volumes:
       - redis-data:/data
     healthcheck:

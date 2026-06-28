@@ -1,16 +1,17 @@
-import json
-import os
-from openai import OpenAI
+from langchain_core.prompts import ChatPromptTemplate
+
+from app.core.llm import create_llm
+from app.schemas.output import LearningProfile
 
 
 MEMORY_SYSTEM_PROMPT = """你是一个学习分析助手。根据用户的学习对话历史，分析用户的学习模式。
 
 请输出严格的JSON格式：
-{
+{{
   "summary": "学习摘要，描述用户的学习进度和特点",
   "strengths": "用户擅长的方面",
   "weaknesses": "用户需要改进的地方，如常犯的语法错误、发音问题等"
-}
+}}
 
 要求：
 1. 摘要简洁，不超过 200 字
@@ -19,16 +20,21 @@ MEMORY_SYSTEM_PROMPT = """你是一个学习分析助手。根据用户的学习
 """
 
 
-def get_openai_client() -> OpenAI:
-    api_key = os.getenv("OPENAI_API_KEY")
-    base_url = os.getenv("OPENAI_BASE_URL")
-    return OpenAI(api_key=api_key, base_url=base_url)
+def _build_memory_prompt() -> ChatPromptTemplate:
+    """Build the LCEL prompt template for memory summary generation."""
+    return ChatPromptTemplate.from_messages([
+        ("system", MEMORY_SYSTEM_PROMPT),
+        ("human", "{context}"),
+    ])
 
 
 def generate_summary(history_messages: list[dict], existing_summary: str = "") -> dict:
-    client = get_openai_client()
+    """Generate a learning profile summary using LCEL chain with structured output."""
+    llm = create_llm(temperature=0.3, max_tokens=300)
+    structured_llm = llm.with_structured_output(LearningProfile)
+    prompt = _build_memory_prompt()
 
-    messages = [{"role": "system", "content": MEMORY_SYSTEM_PROMPT}]
+    chain = prompt | structured_llm
 
     context = ""
     if existing_summary:
@@ -41,21 +47,10 @@ def generate_summary(history_messages: list[dict], existing_summary: str = "") -
         if role in ["user", "assistant"] and content:
             context += f"{role}: {content}\n"
 
-    messages.append({"role": "user", "content": context})
-
-    completion = client.chat.completions.create(
-        model="gpt-4o-mini",
-        messages=messages,
-        response_format={"type": "json_object"},
-        temperature=0.3,
-        max_tokens=300,
-    )
-
-    content = completion.choices[0].message.content
-    data = json.loads(content)
+    result = chain.invoke({"context": context})
 
     return {
-        "summary": data.get("summary", ""),
-        "strengths": data.get("strengths", ""),
-        "weaknesses": data.get("weaknesses", ""),
+        "summary": result.summary,
+        "strengths": result.strengths,
+        "weaknesses": result.weaknesses,
     }
