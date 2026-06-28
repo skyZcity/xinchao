@@ -16,6 +16,7 @@
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item @click="$router.push('/profile')">个人中心</el-dropdown-item>
+                <el-dropdown-item @click="$router.push('/settings')">模型设置</el-dropdown-item>
                 <el-dropdown-item @click="$router.push('/vocabulary')">生词本</el-dropdown-item>
                 <el-dropdown-item @click="$router.push('/stats')">学习记录</el-dropdown-item>
                 <el-dropdown-item divided @click="handleLogout">退出登录</el-dropdown-item>

@@ -14,6 +14,7 @@ import (
 	"github.com/xinchao/server-go/internal/membership"
 	"github.com/xinchao/server-go/internal/memory"
 	"github.com/xinchao/server-go/internal/middleware"
+	"github.com/xinchao/server-go/internal/settings"
 	"github.com/xinchao/server-go/internal/stats"
 	"github.com/xinchao/server-go/internal/user"
 	"github.com/xinchao/server-go/internal/ws"
@@ -52,6 +53,7 @@ func main() {
 	statsRepo := stats.NewRepository(db)
 	membershipRepo := membership.NewRepository(db)
 	memoryRepo := memory.NewRepository(db)
+	settingsRepo := settings.NewRepository(db)
 
 	// Services
 	authService := auth.NewService(userRepo, cfg.JWT.Secret, cfg.Google.ClientID)
@@ -64,7 +66,7 @@ func main() {
 		cfg.Stripe.WebhookSecret,
 	)
 	memoryService := memory.NewService(memoryRepo, cfg.AI.BaseURL)
-	chatService := chat.NewService(chatRepo, aiClient, statsService, membershipService, memoryService)
+	chatService := chat.NewService(chatRepo, aiClient, statsService, membershipService, memoryService, settingsRepo)
 
 	verifySvc := auth.NewVerifyService(rdb, auth.SMTPConfig{
 		Host:     cfg.SMTP.Host,
@@ -80,6 +82,7 @@ func main() {
 	chatHandler := chat.NewHandler(chatService)
 	statsHandler := stats.NewHandler(statsService)
 	membershipHandler := membership.NewHandler(membershipService)
+	settingsHandler := settings.NewHandler(settingsRepo)
 
 	// Rate limited auth routes
 	authLimiter := middleware.NewRateLimiter(10, time.Minute)
@@ -118,6 +121,10 @@ func main() {
 		// Membership routes
 		api.GET("/membership", membershipHandler.GetMembership)
 		api.POST("/membership/checkout", membershipHandler.CreateCheckout)
+
+		// LLM settings routes
+		api.GET("/settings/llm", settingsHandler.GetLLMSettings)
+		api.PUT("/settings/llm", settingsHandler.UpdateLLMSettings)
 
 		// Memory profile
 		api.GET("/memory/profile", func(c *gin.Context) {
