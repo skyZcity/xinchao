@@ -126,7 +126,7 @@ func main() {
 	}
 
 	// Seed test accounts
-	testPassword, _ := bcrypt.GenerateFromPassword([]byte("test123"), bcrypt.DefaultCost)
+	testPassword, _ := bcrypt.GenerateFromPassword([]byte("test1234"), bcrypt.DefaultCost)
 	testAccounts := []user.TestAccount{
 		{Username: "test1", PasswordHash: string(testPassword), Nickname: "测试用户1"},
 		{Username: "test2", PasswordHash: string(testPassword), Nickname: "测试用户2"},
