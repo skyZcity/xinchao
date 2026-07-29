@@ -11,6 +11,8 @@ COPY . .
 RUN pnpm build
 
 FROM nginx:alpine
+# Clear proxy env vars from builder stage — they break internal container networking
+ENV HTTP_PROXY= HTTPS_PROXY= http_proxy= https_proxy= no_proxy=
 COPY --from=builder /app/dist /usr/share/nginx/html
 RUN echo 'server { \
     listen 3000; \

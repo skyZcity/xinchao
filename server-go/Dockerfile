@@ -11,6 +11,8 @@ COPY . .
 RUN CGO_ENABLED=0 go build -o /app/server ./cmd/server/
 
 FROM alpine:3.19
+# Clear proxy env vars from builder stage — they break internal container networking
+ENV HTTP_PROXY= HTTPS_PROXY= http_proxy= https_proxy= no_proxy=
 RUN apk add --no-cache ca-certificates tzdata
 WORKDIR /app
 COPY --from=builder /app/server .

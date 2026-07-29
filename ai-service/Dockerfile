@@ -8,6 +8,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
 FROM python:3.12-slim
+# Clear proxy env vars from builder stage — they break internal container networking
+ENV HTTP_PROXY= HTTPS_PROXY= http_proxy= https_proxy= no_proxy=
 WORKDIR /app
 COPY --from=builder /install /usr/local
 RUN useradd -m -r appuser
