@@ -1,11 +1,14 @@
 package chat
 
 import (
+	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+	"github.com/xinchao/server-go/internal/scene"
 	"github.com/xinchao/server-go/pkg/response"
 )
 
@@ -18,18 +21,23 @@ func NewHandler(service *Service) *Handler {
 }
 
 type CreateConversationRequest struct {
-	Scene string `json:"scene" binding:"required,oneof=travel dining business daily dating study"`
+	Scene          string `json:"scene" binding:"required"`
+	TargetLanguage string `json:"target_language" binding:"required,oneof=vi ja en"`
 }
 
 type SendMessageRequest struct {
 	ConversationID int64  `json:"conversation_id" binding:"required"`
-	Message         string `json:"message" binding:"required,max=1000"`
+	Message        string `json:"message" binding:"required,max=1000"`
 }
 
 type SaveVocabularyRequest struct {
-	Vietnamese    string `json:"vietnamese" binding:"required"`
-	ChineseText   string `json:"chinese_text" binding:"required"`
-	Pronunciation string `json:"pronunciation"`
+	Vietnamese      string `json:"vietnamese" binding:"required"`
+	Japanese        string `json:"japanese"`
+	English         string `json:"english"`
+	ChineseText     string `json:"chinese_text" binding:"required"`
+	Pronunciation   string `json:"pronunciation"`
+	PronunciationJA string `json:"pronunciation_ja"`
+	PronunciationEN string `json:"pronunciation_en"`
 }
 
 func (h *Handler) CreateConversation(c *gin.Context) {
@@ -37,21 +45,78 @@ func (h *Handler) CreateConversation(c *gin.Context) {
 
 	var req CreateConversationRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		response.BadRequest(c, "invalid request: scene must be one of travel, dining, business, daily, dating, study")
+		response.BadRequest(c, "invalid scene or target_language")
+		return
+	}
+	if _, ok := scene.Get(req.Scene); !ok {
+		response.BadRequest(c, "invalid scene or target_language")
 		return
 	}
 
-	conv, err := h.service.CreateConversation(userID, req.Scene)
+	conv, err := h.service.CreateConversation(userID, req.Scene, req.TargetLanguage)
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, "create failed")
 		return
 	}
 
 	response.Success(c, gin.H{
-		"id":    conv.ID,
-		"scene": conv.Scene,
-		"title": conv.Title,
+		"id":              conv.ID,
+		"scene":           conv.Scene,
+		"title":           conv.Title,
+		"target_language": conv.TargetLanguage,
 	})
+}
+
+type StreamEvent struct {
+	Type    string           `json:"type"`
+	Content string           `json:"content,omitempty"`
+	Data    *AIMessageOutput `json:"data,omitempty"`
+	Code    string           `json:"code,omitempty"`
+	Message string           `json:"message,omitempty"`
+}
+
+func writeStreamEvent(w io.Writer, event StreamEvent) error {
+	payload, err := json.Marshal(event)
+	if err != nil {
+		return err
+	}
+	_, err = w.Write(append(payload, '\n'))
+	return err
+}
+
+func (h *Handler) StreamMessage(c *gin.Context) {
+	var req SendMessageRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "invalid request")
+		return
+	}
+
+	c.Header("Content-Type", "application/x-ndjson")
+	c.Header("Cache-Control", "no-cache")
+	c.Header("X-Accel-Buffering", "no")
+	c.Status(http.StatusOK)
+	flusher, _ := c.Writer.(http.Flusher)
+
+	_, err := h.service.SendMessageStream(c.GetInt64("userID"), req.ConversationID, req.Message, func(chunk StreamChunk) {
+		event := StreamEvent{Type: chunk.Type, Content: chunk.Content, Message: chunk.Message}
+		if chunk.Type == "done" {
+			event.Data = chunk.FullResponse
+		}
+		_ = writeStreamEvent(c.Writer, event)
+		if flusher != nil {
+			flusher.Flush()
+		}
+	})
+	if err != nil {
+		code := "AI_UNAVAILABLE"
+		if errors.Is(err, ErrMessageLimitExceeded) {
+			code = "LIMIT_EXCEEDED"
+		}
+		_ = writeStreamEvent(c.Writer, StreamEvent{Type: "error", Code: code, Message: err.Error()})
+		if flusher != nil {
+			flusher.Flush()
+		}
+	}
 }
 
 func (h *Handler) SendMessage(c *gin.Context) {
@@ -132,17 +197,21 @@ func (h *Handler) SaveVocabulary(c *gin.Context) {
 		return
 	}
 
-	vocab, err := h.service.SaveVocabulary(userID, req.Vietnamese, req.ChineseText, req.Pronunciation)
+	vocab, err := h.service.SaveVocabulary(userID, req.Vietnamese, req.Japanese, req.English, req.ChineseText, req.Pronunciation, req.PronunciationJA, req.PronunciationEN)
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, "save failed")
 		return
 	}
 
 	response.Success(c, gin.H{
-		"id":           vocab.ID,
-		"vietnamese":   vocab.Vietnamese,
-		"chinese_text": vocab.ChineseText,
-		"pronunciation": vocab.Pronunciation,
+		"id":               vocab.ID,
+		"vietnamese":       vocab.Vietnamese,
+		"japanese":         vocab.Japanese,
+		"english":          vocab.English,
+		"chinese_text":     vocab.ChineseText,
+		"pronunciation":    vocab.Pronunciation,
+		"pronunciation_ja": vocab.PronunciationJA,
+		"pronunciation_en": vocab.PronunciationEN,
 	})
 }
 
@@ -163,4 +232,22 @@ func (h *Handler) ListVocabulary(c *gin.Context) {
 	}
 
 	response.Success(c, vocabs)
+}
+
+func (h *Handler) DeleteVocabulary(c *gin.Context) {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "invalid id")
+		return
+	}
+	deleted, err := h.service.DeleteVocabulary(c.GetInt64("userID"), id)
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "delete failed")
+		return
+	}
+	if !deleted {
+		response.Error(c, http.StatusNotFound, "vocabulary not found")
+		return
+	}
+	response.Success(c, gin.H{"deleted": true})
 }

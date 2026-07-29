@@ -14,8 +14,8 @@ func NewRepository(db *gorm.DB) *Repository {
 	return &Repository{db: db}
 }
 
-func (r *Repository) CreateConversation(userID int64, scene string) (*Conversation, error) {
-	conv := &Conversation{UserID: userID, Scene: scene}
+func (r *Repository) CreateConversation(userID int64, scene, targetLanguage string) (*Conversation, error) {
+	conv := &Conversation{UserID: userID, Scene: scene, TargetLanguage: targetLanguage}
 	if err := r.db.Create(conv).Error; err != nil {
 		return nil, fmt.Errorf("create conversation: %w", err)
 	}
@@ -81,6 +81,39 @@ func (r *Repository) CreateVocabulary(userID int64, vietnamese, chineseText, pro
 		return nil, fmt.Errorf("create vocabulary: %w", err)
 	}
 	return vocab, nil
+}
+
+func (r *Repository) CreateVocabularyFull(userID int64, vietnamese, japanese, english, chineseText, pronunciation, pronunciationJA, pronunciationEN string) (*Vocabulary, error) {
+	var existing Vocabulary
+	err := r.db.Where(
+		"user_id = ? AND vietnamese = ? AND japanese = ? AND english = ?",
+		userID, vietnamese, japanese, english,
+	).First(&existing).Error
+	if err == nil {
+		return &existing, nil
+	}
+	if err != gorm.ErrRecordNotFound {
+		return nil, fmt.Errorf("find vocabulary: %w", err)
+	}
+	vocab := &Vocabulary{
+		UserID:          userID,
+		Vietnamese:      vietnamese,
+		Japanese:        japanese,
+		English:         english,
+		ChineseText:     chineseText,
+		Pronunciation:   pronunciation,
+		PronunciationJA: pronunciationJA,
+		PronunciationEN: pronunciationEN,
+	}
+	if err := r.db.Create(vocab).Error; err != nil {
+		return nil, fmt.Errorf("create vocabulary: %w", err)
+	}
+	return vocab, nil
+}
+
+func (r *Repository) DeleteVocabulary(userID, vocabularyID int64) (bool, error) {
+	result := r.db.Where("id = ? AND user_id = ?", vocabularyID, userID).Delete(&Vocabulary{})
+	return result.RowsAffected > 0, result.Error
 }
 
 func (r *Repository) ListVocabularyByUser(userID int64, limit int) ([]Vocabulary, error) {

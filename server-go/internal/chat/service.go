@@ -60,8 +60,8 @@ func (s *Service) buildLLMConfig(userID int64) *LLMConfig {
 	}
 }
 
-func (s *Service) CreateConversation(userID int64, scene string) (*Conversation, error) {
-	conv, err := s.repo.CreateConversation(userID, scene)
+func (s *Service) CreateConversation(userID int64, scene, targetLanguage string) (*Conversation, error) {
+	conv, err := s.repo.CreateConversation(userID, scene, targetLanguage)
 	if err != nil {
 		return nil, err
 	}
@@ -129,6 +129,7 @@ func (s *Service) SendMessage(userID int64, convID int64, message string) (*AIMe
 		UserID:         userID,
 		ConversationID: convID,
 		Scene:          conv.Scene,
+		TargetLanguage: conv.TargetLanguage,
 		Message:        message,
 		History:        aiHistory,
 	}
@@ -243,6 +244,7 @@ func (s *Service) SendMessageStream(userID int64, convID int64, message string, 
 		UserID:         userID,
 		ConversationID: convID,
 		Scene:          conv.Scene,
+		TargetLanguage: conv.TargetLanguage,
 		Message:        message,
 		History:        aiHistory,
 	}
@@ -335,8 +337,8 @@ func (s *Service) GetMessages(convID int64, limit int) ([]Message, error) {
 	return s.repo.GetMessagesByConversation(convID, limit)
 }
 
-func (s *Service) SaveVocabulary(userID int64, vietnamese, chineseText, pronunciation string) (*Vocabulary, error) {
-	vocab, err := s.repo.CreateVocabulary(userID, vietnamese, chineseText, pronunciation)
+func (s *Service) SaveVocabulary(userID int64, vietnamese, japanese, english, chineseText, pronunciation, pronunciationJA, pronunciationEN string) (*Vocabulary, error) {
+	vocab, err := s.repo.CreateVocabularyFull(userID, vietnamese, japanese, english, chineseText, pronunciation, pronunciationJA, pronunciationEN)
 	if err != nil {
 		return nil, err
 	}
@@ -349,4 +351,8 @@ func (s *Service) ListVocabulary(userID int64, limit int) ([]Vocabulary, error) 
 		limit = 100
 	}
 	return s.repo.ListVocabularyByUser(userID, limit)
+}
+
+func (s *Service) DeleteVocabulary(userID, vocabularyID int64) (bool, error) {
+	return s.repo.DeleteVocabulary(userID, vocabularyID)
 }
