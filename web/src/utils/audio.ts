@@ -173,13 +173,27 @@ export function resumeTTS() {
 /**
  * Play text as speech.
  *
- * Priority: cached server TTS → server TTS → browser SpeechSynthesis
+ * Reads tts_mode and tts_rate from localStorage (set in Settings page).
+ * tts_mode='local': browser SpeechSynthesis only
+ * tts_mode='server': server TTS first, fallback to browser
  *
  * @param text - Text to speak
  * @param lang - Language code: 'vi' | 'ja' | 'en'
- * @param rate - Speech rate (default 0.8 for language learning)
+ * @param rate - Speech rate override (default from settings, fallback 0.8)
  */
-export async function playAudio(text: string, lang: 'vi' | 'ja' | 'en' = 'vi', rate = 0.8): Promise<void> {
+export async function playAudio(text: string, lang: 'vi' | 'ja' | 'en' = 'vi', rate?: number): Promise<void> {
+  const mode = (localStorage.getItem('tts_mode') as 'local' | 'server') || 'local'
+  const savedRate = parseFloat(localStorage.getItem('tts_rate') || '0.8')
+  const actualRate = rate ?? savedRate
+
+  // Local-only mode: skip server TTS
+  if (mode === 'local') {
+    await waitForVoices()
+    await playBrowserTTS(text, lang, actualRate)
+    return
+  }
+
+  // Server mode: try server first, fallback to browser
   const key = cacheKey(text, lang)
 
   // 1. Try cached server TTS
@@ -206,7 +220,7 @@ export async function playAudio(text: string, lang: 'vi' | 'ja' | 'en' = 'vi', r
 
   // 3. Fallback: browser SpeechSynthesis
   await waitForVoices()
-  await playBrowserTTS(text, lang, rate)
+  await playBrowserTTS(text, lang, actualRate)
 }
 
 /**

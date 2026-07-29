@@ -89,6 +89,66 @@
         <section class="settings-section">
           <el-card shadow="never" class="settings-card">
             <template #header>
+              <div class="card-header">
+                <span>🔊 语音合成 (TTS)</span>
+                <el-tag :type="ttsMode === 'server' ? 'success' : 'info'" size="small">
+                  {{ ttsMode === 'server' ? '服务端' : '本地浏览器' }}
+                </el-tag>
+              </div>
+            </template>
+
+            <el-form label-width="100px" class="settings-form">
+              <el-form-item label="语音引擎">
+                <el-radio-group v-model="ttsMode" @change="saveTtsSettings">
+                  <el-radio value="local">
+                    本地浏览器 (免费)
+                  </el-radio>
+                  <el-radio value="server">
+                    服务端 AI (高质量)
+                  </el-radio>
+                </el-radio-group>
+                <div class="form-tip">
+                  本地：使用系统语音，免费但质量因设备而异<br>
+                  服务端：使用 gpt-4o-tts，音质更自然，消耗 API 额度
+                </div>
+              </el-form-item>
+
+              <el-form-item label="语速">
+                <el-slider
+                  v-model="ttsRate"
+                  :min="0.5"
+                  :max="1.5"
+                  :step="0.05"
+                  :format-tooltip="(v: number) => v.toFixed(2) + 'x'"
+                  @change="saveTtsSettings"
+                />
+                <div class="form-tip">
+                  初学推荐 0.7-0.8，正常对话 1.0
+                </div>
+              </el-form-item>
+
+              <el-form-item v-if="ttsMode === 'local'" label="可用语音">
+                <div class="voice-list">
+                  <div v-if="voiceList.length === 0" class="voice-empty">
+                    未检测到语音，请等待加载或切换至服务端模式
+                  </div>
+                  <el-tag
+                    v-for="v in voiceList"
+                    :key="v"
+                    size="small"
+                    class="voice-tag"
+                  >
+                    {{ v }}
+                  </el-tag>
+                </div>
+              </el-form-item>
+            </el-form>
+          </el-card>
+        </section>
+
+        <section class="settings-section">
+          <el-card shadow="never" class="settings-card">
+            <template #header>
               <span>常用服务示例</span>
             </template>
 
@@ -116,6 +176,7 @@ import { ElMessage } from 'element-plus'
 import { View, Hide } from '@element-plus/icons-vue'
 import AppHeader from '@/components/AppHeader.vue'
 import { getLLMSettings, updateLLMSettings, type LLMSettings } from '@/api/settings'
+import { getVoiceNames } from '@/utils/audio'
 
 const form = ref<LLMSettings>({
   api_key: '',
@@ -127,6 +188,30 @@ const saving = ref(false)
 const showKey = ref(false)
 const hasApiKeyStored = ref(false)
 const apiKeyMasked = ref('')
+
+// TTS settings
+const ttsMode = ref<'local' | 'server'>('local')
+const ttsRate = ref(0.8)
+const voiceList = ref<string[]>([])
+
+function loadTtsSettings() {
+  ttsMode.value = (localStorage.getItem('tts_mode') as 'local' | 'server') || 'local'
+  ttsRate.value = parseFloat(localStorage.getItem('tts_rate') || '0.8')
+  // Load voices for display
+  setTimeout(() => {
+    voiceList.value = [
+      ...getVoiceNames('vi'),
+      ...getVoiceNames('ja'),
+      ...getVoiceNames('en'),
+    ]
+  }, 500)
+}
+
+function saveTtsSettings() {
+  localStorage.setItem('tts_mode', ttsMode.value)
+  localStorage.setItem('tts_rate', String(ttsRate.value))
+  ElMessage.success('语音设置已保存')
+}
 
 const hasCustomConfig = computed(() =>
   !!(hasApiKeyStored.value || form.value.base_url || form.value.model)
@@ -222,6 +307,7 @@ function applyPreset(preset: typeof presets[number]) {
 
 onMounted(() => {
   loadSettings()
+  loadTtsSettings()
 })
 </script>
 
@@ -290,6 +376,24 @@ onMounted(() => {
 .preset-desc {
   font-size: 12px;
   color: var(--color-text-secondary);
+}
+.form-tip {
+  font-size: 12px;
+  color: #909399;
+  margin-top: 4px;
+  line-height: 1.6;
+}
+.voice-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.voice-tag {
+  font-size: 11px;
+}
+.voice-empty {
+  font-size: 13px;
+  color: #909399;
 }
 
 @media (max-width: 768px) {

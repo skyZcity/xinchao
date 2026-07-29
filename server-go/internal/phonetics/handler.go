@@ -46,5 +46,19 @@ func (h *Handler) GetKana(c *gin.Context) {
 		return
 	}
 	kana := GetKanaByScript(script)
-	response.Success(c, kana)
+	if kana == nil {
+		kana = []Letter{}
+	}
+	name := "平假名 (Hiragana)"
+	desc := "日语平假名，用于表示日语固有词汇和语法成分"
+	if script == "katakana" {
+		name = "片假名 (Katakana)"
+		desc = "日语片假名，用于表示外来语和拟声词"
+	}
+	response.Success(c, Category{
+		Key:         script,
+		Name:        name,
+		Description: desc,
+		Items:       kana,
+	})
 }

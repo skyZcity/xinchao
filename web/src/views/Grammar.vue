@@ -21,11 +21,17 @@ const topics = computed(() => {
 })
 
 const topicLabels: Record<string, string> = {
+  // Vietnamese / English
   classifiers: '量词', tense: '时态', negation: '否定', 'question-words': '疑问词',
   'word-order': '语序', possession: '所属', plural: '复数', comparison: '比较',
   'modal-verbs': '情态动词', conjunctions: '连词', prepositions: '介词',
+  // Japanese
   particles: '助词', adjectives: '形容词', counters: '计数', conditionals: '条件句',
-  articles: '冠词', pronouns: '代词',
+  articles: '冠词', pronouns: '代词', politeness: '礼貌体', demonstratives: '指示词',
+  'verb-forms': '动词变形', invitations: '邀请', experience: '经验', desire: '意愿',
+  'giving-receiving': '授受', 'time-relations': '时间关系', 'simultaneous-actions': '同时动作',
+  opinion: '意见', honorific: '敬语', transitivity: '自他动词', obligation: '义务',
+  overview: '总览',
 }
 
 const filtered = computed(() => {
