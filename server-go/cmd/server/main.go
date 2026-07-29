@@ -107,7 +107,7 @@ func main() {
 	gamificationHandler := gamification.NewHandler(gamificationService)
 	courseHandler := course.NewHandler(cfg.AI.BaseURL)
 	phoneticsHandler := phonetics.NewHandler()
-	grammarHandler := grammar.NewHandler()
+	grammarHandler := grammar.NewHandler(cfg.AI.BaseURL)
 	flashcardRepo := flashcard.NewRepository(db)
 	flashcardService := flashcard.NewService(flashcardRepo)
 	flashcardHandler := flashcard.NewHandler(flashcardService, flashcardRepo)
@@ -221,6 +221,7 @@ func main() {
 		// Beginner learning routes — grammar
 		api.GET("/grammar/:lang/points", grammarHandler.ListGrammar)
 		api.GET("/grammar/:lang/points/:id", grammarHandler.GetGrammar)
+		api.POST("/grammar/:lang/exercises", grammarHandler.GenerateExercises)
 
 		// Beginner learning routes — flashcard SRS
 		api.GET("/flashcard/decks", flashcardHandler.ListDecks)
