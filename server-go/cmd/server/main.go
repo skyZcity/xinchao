@@ -117,6 +117,13 @@ func main() {
 		gamificationService.RecordAction(userID, action)
 	})
 
+	// Auto-seed pre-built flashcard decks on startup
+	if seeded, err := flashcardService.SeedPrebuiltDecks(); err != nil {
+		log.Printf("WARNING: seed flashcard decks: %v", err)
+	} else if seeded > 0 {
+		log.Printf("Seeded %d pre-built flashcard decks", seeded)
+	}
+
 	// Rate limited auth routes
 	authLimiter := middleware.NewRateLimiter(10, time.Minute)
 	authGroup := r.Group("/api/auth")
@@ -220,6 +227,7 @@ func main() {
 		api.GET("/flashcard/decks/:id/cards", flashcardHandler.ListCards)
 		api.GET("/flashcard/decks/:id/stats", flashcardHandler.GetDeckStats)
 		api.POST("/flashcard/decks/:id/add-from-vocabulary", flashcardHandler.AddFromVocabulary)
+		api.POST("/flashcard/seed", flashcardHandler.SeedPrebuiltDecks)
 		api.GET("/flashcard/review", flashcardHandler.GetDueCards)
 		api.POST("/flashcard/review", flashcardHandler.SubmitReview)
 	}

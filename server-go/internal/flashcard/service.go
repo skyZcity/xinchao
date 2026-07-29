@@ -113,4 +113,37 @@ type VocabImport struct {
 	Pronunciation string `json:"pronunciation"`
 }
 
-
+// SeedPrebuiltDecks inserts all pre-built decks and their cards.
+// Returns the number of decks seeded (skips existing ones).
+func (s *Service) SeedPrebuiltDecks() (int, error) {
+	prebuilt := GetPrebuiltDecks()
+	seeded := 0
+	for _, pd := range prebuilt {
+		deck := &Deck{
+			Title:      pd.Title,
+			Language:   pd.Language,
+			Description: pd.Description,
+			IsPrebuilt: true,
+			SortOrder:  pd.SortOrder,
+		}
+		saved, err := s.repo.SeedDeck(deck)
+		if err != nil {
+			return seeded, fmt.Errorf("seed deck %q: %w", pd.Title, err)
+		}
+		for i, pc := range pd.Cards {
+			card := &Card{
+				DeckID:        saved.ID,
+				FrontText:     pc.FrontText,
+				BackText:      pc.BackText,
+				Pronunciation: pc.Pronunciation,
+				ExampleSentence: pc.ExampleSentence,
+				SortOrder:     i + 1,
+			}
+			if err := s.repo.SeedCard(card); err != nil {
+				return seeded, fmt.Errorf("seed card %q: %w", pc.FrontText, err)
+			}
+		}
+		seeded++
+	}
+	return seeded, nil
+}

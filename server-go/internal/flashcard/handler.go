@@ -151,6 +151,17 @@ func (h *Handler) GetDeckStats(c *gin.Context) {
 	response.Success(c, stats)
 }
 
+// SeedPrebuiltDecks inserts all pre-built decks and cards.
+// POST /api/flashcard/seed
+func (h *Handler) SeedPrebuiltDecks(c *gin.Context) {
+	seeded, err := h.svc.SeedPrebuiltDecks()
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+	response.Success(c, gin.H{"seeded": seeded})
+}
+
 // AddFromVocabulary imports vocabulary items into a deck.
 // POST /api/flashcard/decks/:id/add-from-vocabulary
 func (h *Handler) AddFromVocabulary(c *gin.Context) {
