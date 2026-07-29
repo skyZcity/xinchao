@@ -39,3 +39,6 @@ backups/
 
 # Temp
 *.tmp
+miniapp/
+server-go/server
+.superpowers/
