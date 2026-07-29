@@ -16,6 +16,25 @@ ok()    { echo -e "${GREEN}[OK]${NC} $*"; }
 warn()  { echo -e "${YELLOW}[WARN]${NC} $*"; }
 err()   { echo -e "${RED}[ERROR]${NC} $*"; }
 
+# Parse args
+FORCE_CACHE=false
+SKIP_BUILD=false
+for arg in "$@"; do
+    case "$arg" in
+        --no-cache)   FORCE_CACHE=true ;;
+        --skip-build) SKIP_BUILD=true ;;
+        --help|-h)
+            echo "Usage: $0 [OPTIONS]"
+            echo ""
+            echo "Options:"
+            echo "  --no-cache    Build without Docker cache (fresh compile)"
+            echo "  --skip-build  Skip build, only restart services"
+            echo "  --help        Show this help"
+            exit 0
+            ;;
+    esac
+done
+
 # ── Environment checks ──────────────────────────────────────
 check_env() {
     info "Checking environment..."
@@ -75,8 +94,30 @@ setup_env() {
 
 # ── Build ────────────────────────────────────────────────────
 build_images() {
-    info "Building Docker images..."
-    $COMPOSE_CMD build --parallel
+    if [ "$SKIP_BUILD" = true ]; then
+        warn "Skipping build (--skip-build)"
+        return
+    fi
+
+    local build_args=""
+    if [ "$FORCE_CACHE" = true ]; then
+        info "Building Docker images (no cache)..."
+        build_args="--no-cache"
+    else
+        info "Building Docker images..."
+    fi
+
+    # Build each service separately for better error visibility
+    for svc in server-go ai-service web; do
+        echo -n "  Building $svc... "
+        if $COMPOSE_CMD build $build_args "$svc" >/dev/null 2>&1; then
+            ok "done"
+        else
+            err "failed to build $svc"
+            exit 1
+        fi
+    done
+
     ok "All images built"
     echo ""
 }
@@ -84,7 +125,9 @@ build_images() {
 # ── Start services ───────────────────────────────────────────
 start_services() {
     info "Starting services..."
-    $COMPOSE_CMD up -d
+    # --force-recreate ensures containers are recreated with new images
+    # --remove-orphans cleans up containers from removed services
+    $COMPOSE_CMD up -d --force-recreate --remove-orphans
     ok "Services started"
     echo ""
 }
@@ -131,8 +174,7 @@ wait_for_services() {
     elapsed=0
     echo -n "  Go API:     "
     while [ $elapsed -lt $max_wait ]; do
-        if curl -sf http://localhost:8080/api/auth/verify -X POST -H "Content-Type: application/json" -d '{}' &>/dev/null || \
-           curl -sf http://localhost:8080/ &>/dev/null; then
+        if curl -sf http://localhost:8080/ &>/dev/null; then
             ok "ready"
             break
         fi
