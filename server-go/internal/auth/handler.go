@@ -2,11 +2,13 @@ package auth
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/xinchao/server-go/internal/user"
 	"github.com/xinchao/server-go/pkg/response"
 )
 
@@ -40,11 +42,24 @@ type GoogleLoginRequest struct {
 type LoginResponse struct {
 	Token string `json:"token"`
 	User  struct {
-		ID       int64  `json:"id"`
-		Email    string `json:"email"`
-		Nickname string `json:"nickname"`
-		Avatar   string `json:"avatar"`
+		ID                int64  `json:"id"`
+		Email             string `json:"email"`
+		Username          string `json:"username"`
+		Nickname          string `json:"nickname"`
+		Avatar            string `json:"avatar"`
+		PreferredLanguage string `json:"preferred_language"`
 	} `json:"user"`
+}
+
+func newLoginResponse(token string, u *user.User) LoginResponse {
+	resp := LoginResponse{Token: token}
+	resp.User.ID = u.ID
+	resp.User.Email = user.StringValue(u.Email)
+	resp.User.Username = user.StringValue(u.Username)
+	resp.User.Nickname = u.Nickname
+	resp.User.Avatar = u.Avatar
+	resp.User.PreferredLanguage = u.PreferredLanguage
+	return resp
 }
 
 func (h *Handler) SendVerifyCode(c *gin.Context) {
@@ -85,12 +100,7 @@ func (h *Handler) LoginByEmail(c *gin.Context) {
 		return
 	}
 
-	resp := LoginResponse{Token: token}
-	resp.User.ID = u.ID
-	resp.User.Email = u.Email
-	resp.User.Nickname = u.Nickname
-	resp.User.Avatar = u.Avatar
-	response.Success(c, resp)
+	response.Success(c, newLoginResponse(token, u))
 }
 
 func (h *Handler) LoginByGoogle(c *gin.Context) {
@@ -112,12 +122,7 @@ func (h *Handler) LoginByGoogle(c *gin.Context) {
 		return
 	}
 
-	resp := LoginResponse{Token: token}
-	resp.User.ID = u.ID
-	resp.User.Email = u.Email
-	resp.User.Nickname = u.Nickname
-	resp.User.Avatar = u.Avatar
-	response.Success(c, resp)
+	response.Success(c, newLoginResponse(token, u))
 }
 
 func (h *Handler) verifyGoogleToken(idToken string) (googleID, email string, err error) {
@@ -151,4 +156,97 @@ func (h *Handler) verifyGoogleToken(idToken string) (googleID, email string, err
 	}
 
 	return data.Sub, data.Email, nil
+}
+
+type WechatLoginRequest struct {
+	Code string `json:"code" binding:"required"`
+}
+
+func (h *Handler) LoginByWechat(c *gin.Context) {
+	var req WechatLoginRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "code is required")
+		return
+	}
+
+	token, u, err := h.service.LoginByWechat(req.Code)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	response.Success(c, newLoginResponse(token, u))
+}
+
+type UsernameLoginRequest struct {
+	Username string `json:"username" binding:"required"`
+	Password string `json:"password" binding:"required"`
+}
+
+func (h *Handler) Register(c *gin.Context) {
+	var req UsernameLoginRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "username and password are required")
+		return
+	}
+	token, u, err := h.service.Register(req.Username, req.Password)
+	if err != nil {
+		status := http.StatusBadRequest
+		if errors.Is(err, ErrIdentityConflict) {
+			status = http.StatusConflict
+		}
+		response.Error(c, status, err.Error())
+		return
+	}
+	response.Success(c, newLoginResponse(token, u))
+}
+
+func (h *Handler) LoginByUsername(c *gin.Context) {
+	var req UsernameLoginRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "username and password are required")
+		return
+	}
+
+	token, u, err := h.service.LoginByUsername(req.Username, req.Password)
+	if err != nil {
+		response.Error(c, http.StatusUnauthorized, err.Error())
+		return
+	}
+
+	response.Success(c, newLoginResponse(token, u))
+}
+
+func (h *Handler) BindAccount(c *gin.Context) {
+	var req UsernameLoginRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "username and password are required")
+		return
+	}
+	if err := h.service.BindAccount(c.GetInt64("userID"), req.Username, req.Password); err != nil {
+		status := http.StatusBadRequest
+		if errors.Is(err, ErrIdentityConflict) {
+			status = http.StatusConflict
+		}
+		response.Error(c, status, err.Error())
+		return
+	}
+	response.Success(c, gin.H{"message": "account bound"})
+}
+
+func (h *Handler) BindWechat(c *gin.Context) {
+	var req WechatLoginRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "code is required")
+		return
+	}
+	if err := h.service.BindWechat(c.GetInt64("userID"), req.Code); err != nil {
+		status := http.StatusBadRequest
+		if errors.Is(err, ErrIdentityConflict) {
+			status = http.StatusConflict
+		}
+		response.Error(c, status, err.Error())
+		return
+	}
+	response.Success(c, gin.H{"message": "wechat bound"})
 }

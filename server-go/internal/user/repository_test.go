@@ -29,8 +29,8 @@ func TestCreateAndGetByEmail(t *testing.T) {
 	if u.ID == 0 {
 		t.Fatal("expected non-zero ID")
 	}
-	if u.Email != email {
-		t.Fatalf("expected email %s, got %s", email, u.Email)
+	if StringValue(u.Email) != email {
+		t.Fatalf("expected email %s, got %s", email, StringValue(u.Email))
 	}
 
 	found, err := repo.GetByEmail(email)

@@ -16,7 +16,7 @@ func setupAuthTest(t *testing.T) (*Service, *gorm.DB) {
 	}
 	db.AutoMigrate(&user.User{})
 	repo := user.NewRepository(db)
-	svc := NewService(repo, "test-jwt-secret", "")
+	svc := NewService(repo, "test-jwt-secret", "", "", "")
 	return svc, db
 }
 
@@ -32,14 +32,17 @@ func TestLoginOrCreateByEmail(t *testing.T) {
 	if token == "" {
 		t.Fatal("expected non-empty token")
 	}
-	if u.Email != email {
-		t.Fatalf("expected email %s, got %s", email, u.Email)
+	if user.StringValue(u.Email) != email {
+		t.Fatalf("expected email %s, got %s", email, user.StringValue(u.Email))
 	}
 
 	// Second login returns same user
 	token2, u2, err := svc.LoginOrCreateByEmail(email)
 	if err != nil {
 		t.Fatalf("second LoginOrCreateByEmail failed: %v", err)
+	}
+	if token2 == "" {
+		t.Fatal("expected non-empty token on second login")
 	}
 	if u2.ID != u.ID {
 		t.Fatalf("expected same user ID, got %d vs %d", u.ID, u2.ID)

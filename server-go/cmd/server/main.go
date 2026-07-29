@@ -12,12 +12,16 @@ import (
 	"github.com/xinchao/server-go/internal/chat"
 	"github.com/xinchao/server-go/internal/config"
 	"github.com/xinchao/server-go/internal/course"
+	"github.com/xinchao/server-go/internal/flashcard"
 	"github.com/xinchao/server-go/internal/gamification"
+	"github.com/xinchao/server-go/internal/grammar"
 	"github.com/xinchao/server-go/internal/knowledge"
 	"github.com/xinchao/server-go/internal/membership"
 	"github.com/xinchao/server-go/internal/memory"
 	"github.com/xinchao/server-go/internal/middleware"
+	"github.com/xinchao/server-go/internal/phonetics"
 	"github.com/xinchao/server-go/internal/pronunciation"
+	"github.com/xinchao/server-go/internal/scene"
 	"github.com/xinchao/server-go/internal/settings"
 	"github.com/xinchao/server-go/internal/stats"
 	"github.com/xinchao/server-go/internal/user"
@@ -51,6 +55,11 @@ func main() {
 	r := gin.Default()
 	r.Use(middleware.CORS())
 
+	// Health check
+	r.GET("/", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"status": "ok"})
+	})
+
 	// Repositories
 	userRepo := user.NewRepository(db)
 	chatRepo := chat.NewRepository(db)
@@ -60,7 +69,7 @@ func main() {
 	settingsRepo := settings.NewRepository(db)
 
 	// Services
-	authService := auth.NewService(userRepo, cfg.JWT.Secret, cfg.Google.ClientID)
+	authService := auth.NewService(userRepo, cfg.JWT.Secret, cfg.Google.ClientID, cfg.Wechat.AppID, cfg.Wechat.Secret)
 	aiClient := chat.NewAIClient(cfg.AI.BaseURL)
 	statsService := stats.NewService(statsRepo)
 	membershipService := membership.NewService(
@@ -94,8 +103,19 @@ func main() {
 	settingsHandler := settings.NewHandler(settingsRepo)
 	knowledgeHandler := knowledge.NewHandler(knowledgeService, cfg.AI.BaseURL)
 	pronunciationHandler := pronunciation.NewHandler(cfg.AI.BaseURL)
+	sceneHandler := scene.NewHandler()
 	gamificationHandler := gamification.NewHandler(gamificationService)
 	courseHandler := course.NewHandler(cfg.AI.BaseURL)
+	phoneticsHandler := phonetics.NewHandler()
+	grammarHandler := grammar.NewHandler()
+	flashcardRepo := flashcard.NewRepository(db)
+	flashcardService := flashcard.NewService(flashcardRepo)
+	flashcardHandler := flashcard.NewHandler(flashcardService, flashcardRepo)
+
+	// Wire flashcard events to gamification
+	flashcardService.SetEventCallback(func(userID int64, action string) {
+		gamificationService.RecordAction(userID, action)
+	})
 
 	// Rate limited auth routes
 	authLimiter := middleware.NewRateLimiter(10, time.Minute)
@@ -105,6 +125,9 @@ func main() {
 		authGroup.POST("/login", authHandler.LoginByEmail)
 		authGroup.POST("/google", authHandler.LoginByGoogle)
 		authGroup.POST("/verify", authHandler.SendVerifyCode)
+		authGroup.POST("/wechat", authHandler.LoginByWechat)
+		authGroup.POST("/register", authHandler.Register)
+		authGroup.POST("/username-login", authHandler.LoginByUsername)
 	}
 
 	// Stripe webhook (public, signature verified)
@@ -116,16 +139,24 @@ func main() {
 	{
 		api.GET("/user/profile", userHandler.GetProfile)
 		api.PUT("/user/profile", userHandler.UpdateProfile)
+		api.POST("/user/bind/account", authHandler.BindAccount)
+		api.POST("/user/bind/wechat", authHandler.BindWechat)
 
 		// Chat routes
 		api.POST("/chat/session", chatHandler.CreateConversation)
 		api.POST("/chat/send", chatHandler.SendMessage)
+		api.POST("/chat/stream", chatHandler.StreamMessage)
 		api.GET("/chat/conversation/:id", chatHandler.GetConversation)
 		api.GET("/chat/conversations", chatHandler.ListConversations)
 
 		// Vocabulary routes
 		api.POST("/vocabulary", chatHandler.SaveVocabulary)
 		api.GET("/vocabulary", chatHandler.ListVocabulary)
+		api.DELETE("/vocabulary/:id", chatHandler.DeleteVocabulary)
+
+		// Scene routes
+		api.GET("/scenes", sceneHandler.List)
+		api.GET("/scenes/:key", sceneHandler.Get)
 
 		// Stats routes
 		api.GET("/stats/summary", statsHandler.GetSummary)
@@ -163,7 +194,9 @@ func main() {
 
 		// Pronunciation routes
 		api.POST("/pronunciation/score", pronunciationHandler.Score)
+		api.POST("/pronunciation/transcribe", pronunciationHandler.Transcribe)
 		api.POST("/pronunciation/evaluate", pronunciationHandler.Evaluate)
+		api.POST("/pronunciation/tts", pronunciationHandler.TTS)
 
 		// Gamification routes
 		api.GET("/gamification/tasks", gamificationHandler.GetDailyTasks)
@@ -172,6 +205,23 @@ func main() {
 
 		// Course routes
 		api.POST("/course/generate", courseHandler.Generate)
+
+		// Beginner learning routes — phonetics
+		api.GET("/phonetics/:lang/alphabet", phoneticsHandler.GetAlphabet)
+		api.GET("/phonetics/:lang/tones", phoneticsHandler.GetTones)
+		api.GET("/phonetics/:lang/kana/:script", phoneticsHandler.GetKana)
+
+		// Beginner learning routes — grammar
+		api.GET("/grammar/:lang/points", grammarHandler.ListGrammar)
+		api.GET("/grammar/:lang/points/:id", grammarHandler.GetGrammar)
+
+		// Beginner learning routes — flashcard SRS
+		api.GET("/flashcard/decks", flashcardHandler.ListDecks)
+		api.GET("/flashcard/decks/:id/cards", flashcardHandler.ListCards)
+		api.GET("/flashcard/decks/:id/stats", flashcardHandler.GetDeckStats)
+		api.POST("/flashcard/decks/:id/add-from-vocabulary", flashcardHandler.AddFromVocabulary)
+		api.GET("/flashcard/review", flashcardHandler.GetDueCards)
+		api.POST("/flashcard/review", flashcardHandler.SubmitReview)
 	}
 
 	// Socket.IO

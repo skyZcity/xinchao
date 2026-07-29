@@ -14,6 +14,7 @@ type Config struct {
 	Redis    RedisConfig    `yaml:"redis"`
 	JWT      JWTConfig      `yaml:"jwt"`
 	Google   GoogleConfig   `yaml:"google"`
+	Wechat   WechatConfig   `yaml:"wechat"`
 	AI       AIConfig       `yaml:"ai"`
 	Stripe   StripeConfig   `yaml:"stripe"`
 	SMTP     SMTPConfig     `yaml:"smtp"`
@@ -70,6 +71,11 @@ type JWTConfig struct {
 type GoogleConfig struct {
 	ClientID     string `yaml:"client_id"`
 	ClientSecret string `yaml:"client_secret"`
+}
+
+type WechatConfig struct {
+	AppID  string `yaml:"appid"`
+	Secret string `yaml:"secret"`
 }
 
 type AIConfig struct {
@@ -164,5 +170,11 @@ func envOverride(cfg *Config) {
 	}
 	if v := os.Getenv("SMTP_FROM"); v != "" {
 		cfg.SMTP.From = v
+	}
+	if v := os.Getenv("WECHAT_APPID"); v != "" {
+		cfg.Wechat.AppID = v
+	}
+	if v := os.Getenv("WECHAT_SECRET"); v != "" {
+		cfg.Wechat.Secret = v
 	}
 }

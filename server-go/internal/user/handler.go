@@ -23,16 +23,21 @@ func (h *Handler) GetProfile(c *gin.Context) {
 		return
 	}
 	response.Success(c, gin.H{
-		"id":       u.ID,
-		"email":    u.Email,
-		"nickname": u.Nickname,
-		"avatar":   u.Avatar,
+		"id":                 u.ID,
+		"email":              StringValue(u.Email),
+		"username":           StringValue(u.Username),
+		"nickname":           u.Nickname,
+		"avatar":             u.Avatar,
+		"preferred_language": u.PreferredLanguage,
+		"has_account":        u.Username != nil,
+		"has_wechat":         u.WechatID != nil,
 	})
 }
 
 type UpdateProfileRequest struct {
-	Nickname string `json:"nickname"`
-	Avatar   string `json:"avatar"`
+	Nickname          string `json:"nickname"`
+	Avatar            string `json:"avatar"`
+	PreferredLanguage string `json:"preferred_language"`
 }
 
 func (h *Handler) UpdateProfile(c *gin.Context) {
@@ -55,6 +60,13 @@ func (h *Handler) UpdateProfile(c *gin.Context) {
 	if req.Avatar != "" {
 		u.Avatar = req.Avatar
 	}
+	if req.PreferredLanguage != "" {
+		if req.PreferredLanguage != "vi" && req.PreferredLanguage != "ja" && req.PreferredLanguage != "en" {
+			response.BadRequest(c, "preferred_language must be vi, ja, or en")
+			return
+		}
+		u.PreferredLanguage = req.PreferredLanguage
+	}
 
 	if err := h.repo.Update(u); err != nil {
 		response.Error(c, http.StatusInternalServerError, "update failed")
@@ -62,9 +74,13 @@ func (h *Handler) UpdateProfile(c *gin.Context) {
 	}
 
 	response.Success(c, gin.H{
-		"id":       u.ID,
-		"email":    u.Email,
-		"nickname": u.Nickname,
-		"avatar":   u.Avatar,
+		"id":                 u.ID,
+		"email":              StringValue(u.Email),
+		"username":           StringValue(u.Username),
+		"nickname":           u.Nickname,
+		"avatar":             u.Avatar,
+		"preferred_language": u.PreferredLanguage,
+		"has_account":        u.Username != nil,
+		"has_wechat":         u.WechatID != nil,
 	})
 }

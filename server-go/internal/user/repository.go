@@ -15,7 +15,7 @@ func NewRepository(db *gorm.DB) *Repository {
 }
 
 func (r *Repository) CreateByEmail(email string) (*User, error) {
-	u := &User{Email: email}
+	u := &User{Email: &email}
 	if err := r.db.Create(u).Error; err != nil {
 		return nil, fmt.Errorf("create user by email: %w", err)
 	}
@@ -23,7 +23,7 @@ func (r *Repository) CreateByEmail(email string) (*User, error) {
 }
 
 func (r *Repository) CreateByGoogle(googleID, email string) (*User, error) {
-	u := &User{GoogleID: googleID, Email: email}
+	u := &User{GoogleID: googleID, Email: &email}
 	if err := r.db.Create(u).Error; err != nil {
 		return nil, fmt.Errorf("create user by google: %w", err)
 	}
@@ -44,6 +44,53 @@ func (r *Repository) GetByGoogleID(googleID string) (*User, error) {
 		return nil, fmt.Errorf("get user by google id: %w", err)
 	}
 	return &u, nil
+}
+
+func (r *Repository) GetByWechatID(wechatID string) (*User, error) {
+	var u User
+	if err := r.db.Where("wechat_id = ?", wechatID).First(&u).Error; err != nil {
+		return nil, fmt.Errorf("get user by wechat id: %w", err)
+	}
+	return &u, nil
+}
+
+func (r *Repository) CreateByWechat(wechatID, nickname, avatar string) (*User, error) {
+	u := &User{WechatID: &wechatID, Nickname: nickname, Avatar: avatar}
+	if err := r.db.Create(u).Error; err != nil {
+		return nil, fmt.Errorf("create user by wechat: %w", err)
+	}
+	return u, nil
+}
+
+func (r *Repository) GetByUsername(username string) (*User, error) {
+	var u User
+	if err := r.db.Where("username = ?", username).First(&u).Error; err != nil {
+		return nil, fmt.Errorf("get user by username: %w", err)
+	}
+	return &u, nil
+}
+
+func (r *Repository) CreateByUsername(username, passwordHash, nickname string) (*User, error) {
+	u := &User{Username: &username, PasswordHash: passwordHash, Nickname: nickname}
+	if err := r.db.Create(u).Error; err != nil {
+		return nil, fmt.Errorf("create user by username: %w", err)
+	}
+	return u, nil
+}
+
+func (r *Repository) BindWechat(userID int64, wechatID string) error {
+	return r.db.Model(&User{}).
+		Where("id = ? AND wechat_id IS NULL", userID).
+		Update("wechat_id", wechatID).Error
+}
+
+func (r *Repository) BindAccount(userID int64, username, passwordHash string) error {
+	return r.db.Model(&User{}).
+		Where("id = ? AND username IS NULL", userID).
+		Updates(map[string]interface{}{
+			"username":      username,
+			"password_hash": passwordHash,
+		}).Error
 }
 
 func (r *Repository) GetByID(id int64) (*User, error) {
