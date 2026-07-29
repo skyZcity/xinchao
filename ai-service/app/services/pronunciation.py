@@ -282,12 +282,29 @@ def synthesize_speech(text: str, language: str = "vi") -> bytes:
     voice_by_language = {
         "vi": "nova",
         "ja": "shimmer",
-        "en": "alloy",
+        "en": "fable",
     }
-    response = client.audio.speech.create(
-        model="gpt-4o-mini-tts",
-        voice=voice_by_language.get(language, "alloy"),
-        input=text,
-        response_format="mp3",
-    )
-    return response.read()
+    instructions_by_language = {
+        "vi": "Nói rõ ràng và chậm rãi, như đang dạy một người học ngôn ngữ.",
+        "ja": "はっきりとゆっくり話してください。言語学習者に教えているように。",
+        "en": "Speak clearly and naturally, as if teaching a language learner. Use a warm, friendly tone.",
+    }
+    # Try gpt-4o-tts first (better quality), fall back to gpt-4o-mini-tts
+    for model in ["gpt-4o-tts", "gpt-4o-mini-tts"]:
+        try:
+            kwargs: dict = {
+                "model": model,
+                "voice": voice_by_language.get(language, "fable"),
+                "input": text,
+                "response_format": "mp3",
+            }
+            # gpt-4o-tts supports instructions parameter
+            if model == "gpt-4o-tts":
+                kwargs["instructions"] = instructions_by_language.get(language, "")
+            response = client.audio.speech.create(**kwargs)
+            return response.read()
+        except Exception:
+            if model == "gpt-4o-mini-tts":
+                raise  # both models failed
+            continue  # try fallback model
+    return b""  # unreachable

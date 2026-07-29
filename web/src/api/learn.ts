@@ -1,0 +1,138 @@
+import request from './index'
+
+// --- Phonetics ---
+
+export interface Letter {
+  char: string
+  romanization: string
+  ipa: string
+  audio_key: string
+  stroke_url?: string
+  group: string
+  sort_order: number
+}
+
+export interface Tone {
+  number: number
+  name: string
+  diacritic: string
+  description: string
+  example_word: string
+  example_ipa: string
+  audio_key: string
+  sort_order: number
+}
+
+export interface Category {
+  key: string
+  name: string
+  description: string
+  items: Letter[] | Tone[]
+}
+
+export function getAlphabet(lang: string): Promise<Category> {
+  return request.get(`/phonetics/${lang}/alphabet`).then(r => r.data)
+}
+
+export function getTones(lang: string): Promise<Category> {
+  return request.get(`/phonetics/${lang}/tones`).then(r => r.data)
+}
+
+export function getKana(lang: string, script: string): Promise<Category> {
+  return request.get(`/phonetics/${lang}/kana/${script}`).then(r => r.data)
+}
+
+// --- Grammar ---
+
+export interface GrammarExample {
+  target: string
+  chinese: string
+  pinyin: string
+  audio_key: string
+}
+
+export interface GrammarPoint {
+  id: string
+  language: string
+  title: string
+  level: string
+  topic: string
+  explanation: string
+  pattern: string
+  examples: GrammarExample[]
+  notes: string
+  related_ids: string[]
+  sort_order: number
+}
+
+export function listGrammarPoints(lang: string, level?: string, topic?: string): Promise<GrammarPoint[]> {
+  return request.get(`/grammar/${lang}/points`, { params: { level, topic } }).then(r => r.data)
+}
+
+export function getGrammarPoint(lang: string, id: string): Promise<GrammarPoint> {
+  return request.get(`/grammar/${lang}/points/${id}`).then(r => r.data)
+}
+
+export interface Exercise {
+  type: 'fill_blank' | 'sentence_build' | 'error_correction'
+  question: string
+  options: string[]
+  answer: string
+  explanation: string
+}
+
+export function generateExercises(lang: string, grammarId: string): Promise<{ exercises: Exercise[] }> {
+  return request.post(`/grammar/${lang}/exercises`, { grammar_id: grammarId }).then(r => r.data)
+}
+
+// --- Flashcards ---
+
+export interface FlashcardDeck {
+  id: number
+  title: string
+  language: string
+  description: string
+  is_prebuilt: boolean
+  sort_order: number
+  total_cards: number
+  learned_cards: number
+  due_cards: number
+}
+
+export interface ReviewCard {
+  id: number
+  deck_id: number
+  front_text: string
+  back_text: string
+  pronunciation: string
+  example_sentence: string
+  ease_factor: number
+  interval: number
+  repetitions: number
+  next_review: string
+  last_review: string
+}
+
+export interface DeckStats {
+  deck_id: number
+  total_cards: number
+  learned_cards: number
+  due_cards: number
+  new_cards: number
+}
+
+export function listDecks(lang?: string): Promise<FlashcardDeck[]> {
+  return request.get('/flashcard/decks', { params: { language: lang } }).then(r => r.data)
+}
+
+export function getDueCards(deckId: number, limit = 20): Promise<ReviewCard[]> {
+  return request.get('/flashcard/review', { params: { deck_id: deckId, limit } }).then(r => r.data)
+}
+
+export function submitReview(cardId: number, deckId: number, quality: number): Promise<any> {
+  return request.post('/flashcard/review', { card_id: cardId, deck_id: deckId, quality }).then(r => r.data)
+}
+
+export function getDeckStats(deckId: number): Promise<DeckStats> {
+  return request.get(`/flashcard/decks/${deckId}/stats`).then(r => r.data)
+}

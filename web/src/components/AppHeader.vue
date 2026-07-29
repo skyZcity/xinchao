@@ -7,9 +7,13 @@
       </router-link>
       <nav class="app-header__nav">
         <template v-if="userStore.isLoggedIn()">
+          <router-link to="/learn" class="nav-link">
+            <span class="nav-icon">📚</span>
+            入门学习
+          </router-link>
           <router-link to="/scenes" class="nav-link">
             <span class="nav-icon">💬</span>
-            开始学习
+            场景对话
           </router-link>
           <el-dropdown>
             <span class="user-dropdown">

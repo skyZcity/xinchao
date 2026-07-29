@@ -78,6 +78,36 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/learn',
+      name: 'Learn',
+      component: () => import('@/views/Learn.vue'),
+    },
+    {
+      path: '/learn/alphabet',
+      name: 'Alphabet',
+      component: () => import('@/views/Alphabet.vue'),
+    },
+    {
+      path: '/learn/grammar',
+      name: 'Grammar',
+      component: () => import('@/views/Grammar.vue'),
+    },
+    {
+      path: '/learn/grammar/:id',
+      name: 'GrammarDetail',
+      component: () => import('@/views/GrammarDetail.vue'),
+    },
+    {
+      path: '/learn/flashcards',
+      name: 'Flashcards',
+      component: () => import('@/views/Flashcards.vue'),
+    },
+    {
+      path: '/learn/flashcards/review',
+      name: 'FlashcardReview',
+      component: () => import('@/views/FlashcardReview.vue'),
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'NotFound',
       component: () => import('@/views/NotFound.vue'),
