@@ -1,19 +1,7 @@
-FROM node:22-alpine AS builder
-ARG HTTP_PROXY
-ARG HTTPS_PROXY
-ENV HTTP_PROXY=${HTTP_PROXY}
-ENV HTTPS_PROXY=${HTTPS_PROXY}
-RUN corepack enable && corepack prepare pnpm@10 --activate || npm install -g pnpm@10
-WORKDIR /app
-COPY package.json pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile --ignore-scripts
-COPY . .
-RUN pnpm build
-
 FROM nginx:alpine
-# Clear proxy env vars from builder stage — they break internal container networking
+# Clear proxy env vars — they break internal container networking
 ENV HTTP_PROXY= HTTPS_PROXY= http_proxy= https_proxy= no_proxy=
-COPY --from=builder /app/dist /usr/share/nginx/html
+COPY dist /usr/share/nginx/html
 RUN echo 'server { \
     listen 3000; \
     server_name _; \
