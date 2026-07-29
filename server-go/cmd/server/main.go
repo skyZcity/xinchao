@@ -8,6 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/redis/go-redis/v9"
+	"golang.org/x/crypto/bcrypt"
 	"github.com/xinchao/server-go/internal/auth"
 	"github.com/xinchao/server-go/internal/chat"
 	"github.com/xinchao/server-go/internal/config"
@@ -122,6 +123,19 @@ func main() {
 		log.Printf("WARNING: seed flashcard decks: %v", err)
 	} else if seeded > 0 {
 		log.Printf("Seeded %d pre-built flashcard decks", seeded)
+	}
+
+	// Seed test accounts
+	testPassword, _ := bcrypt.GenerateFromPassword([]byte("test123"), bcrypt.DefaultCost)
+	testAccounts := []user.TestAccount{
+		{Username: "test1", PasswordHash: string(testPassword), Nickname: "测试用户1"},
+		{Username: "test2", PasswordHash: string(testPassword), Nickname: "测试用户2"},
+		{Username: "test3", PasswordHash: string(testPassword), Nickname: "测试用户3"},
+	}
+	if created, err := userRepo.SeedTestAccounts(testAccounts); err != nil {
+		log.Printf("WARNING: seed test accounts: %v", err)
+	} else if created > 0 {
+		log.Printf("Seeded %d test accounts", created)
 	}
 
 	// Rate limited auth routes

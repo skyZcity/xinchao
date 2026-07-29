@@ -25,5 +25,6 @@ curl -X POST http://localhost:8080/api/auth/username-login \
 
 ## 注意事项
 - 测试账号密码均为 `test123`
-- 密码使用 SHA256 哈希存储
+- 密码使用 bcrypt 哈希存储
+- 测试账号在服务器启动时自动创建（如不存在）
 - 测试账号仅供开发调试使用

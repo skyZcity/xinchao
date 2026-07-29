@@ -104,3 +104,36 @@ func (r *Repository) GetByID(id int64) (*User, error) {
 func (r *Repository) Update(u *User) error {
 	return r.db.Save(u).Error
 }
+
+// SeedTestAccounts creates test accounts if they don't exist.
+// Returns the number of accounts created.
+func (r *Repository) SeedTestAccounts(accounts []TestAccount) (int, error) {
+	created := 0
+	for _, acc := range accounts {
+		var existing User
+		err := r.db.Where("username = ?", acc.Username).First(&existing).Error
+		if err == nil {
+			continue // already exists
+		}
+		if err != gorm.ErrRecordNotFound {
+			return created, fmt.Errorf("check username %s: %w", acc.Username, err)
+		}
+		u := &User{
+			Username:          &acc.Username,
+			PasswordHash:      acc.PasswordHash,
+			Nickname:          acc.Nickname,
+			PreferredLanguage: "vi",
+		}
+		if err := r.db.Create(u).Error; err != nil {
+			return created, fmt.Errorf("create test user %s: %w", acc.Username, err)
+		}
+		created++
+	}
+	return created, nil
+}
+
+type TestAccount struct {
+	Username     string
+	PasswordHash string
+	Nickname     string
+}
