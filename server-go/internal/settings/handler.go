@@ -30,10 +30,13 @@ func (h *Handler) GetLLMSettings(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "get settings failed")
 		return
 	}
+	hasKey := s.APIKey != ""
 	response.Success(c, gin.H{
-		"api_key":  maskAPIKey(s.APIKey),
-		"base_url": s.BaseURL,
-		"model":    s.Model,
+		"api_key":         "",
+		"has_api_key":     hasKey,
+		"api_key_masked":  maskAPIKey(s.APIKey),
+		"base_url":        s.BaseURL,
+		"model":           s.Model,
 	})
 }
 
@@ -59,15 +62,30 @@ func (h *Handler) UpdateLLMSettings(c *gin.Context) {
 		}
 	}
 
+	// If API key is empty, preserve the existing key.
+	// If the user sends a whitespace-only value, treat it as clearing the key.
+	trimmedKey := strings.TrimSpace(req.APIKey)
+	if trimmedKey == "" {
+		existing, err := h.repo.GetByUserID(userID)
+		if err == nil && existing != nil {
+			req.APIKey = existing.APIKey
+		}
+	} else {
+		req.APIKey = trimmedKey
+	}
+
 	s, err := h.repo.Upsert(userID, req.APIKey, req.BaseURL, req.Model)
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, "save settings failed")
 		return
 	}
 
+	hasKey := s.APIKey != ""
 	response.Success(c, gin.H{
-		"api_key":  maskAPIKey(s.APIKey),
-		"base_url": s.BaseURL,
-		"model":    s.Model,
+		"api_key":         "",
+		"has_api_key":     hasKey,
+		"api_key_masked":  maskAPIKey(s.APIKey),
+		"base_url":        s.BaseURL,
+		"model":           s.Model,
 	})
 }

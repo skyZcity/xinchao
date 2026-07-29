@@ -3,21 +3,40 @@ package pronunciation
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
+	"path/filepath"
+	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/xinchao/server-go/pkg/response"
 )
 
 type Handler struct {
-	aiBaseURL string
+	aiBaseURL  string
+	httpClient *http.Client
 }
 
 func NewHandler(aiBaseURL string) *Handler {
-	return &Handler{aiBaseURL: aiBaseURL}
+	return &Handler{
+		aiBaseURL:  aiBaseURL,
+		httpClient: &http.Client{Timeout: 45 * time.Second},
+	}
+}
+
+const maxAudioBytes = 10 << 20
+
+func normalizeLanguage(value string) (string, bool) {
+	switch value {
+	case "vi", "ja", "en":
+		return value, true
+	default:
+		return "", false
+	}
 }
 
 type ScoreRequest struct {
@@ -26,11 +45,11 @@ type ScoreRequest struct {
 }
 
 type ScoreResponse struct {
-	Score      float64        `json:"score"`
-	Expected   string         `json:"expected"`
-	Recognized string         `json:"recognized"`
-	Feedback   string         `json:"feedback"`
-	Details    []DetailItem   `json:"details"`
+	Score      float64      `json:"score"`
+	Expected   string       `json:"expected"`
+	Recognized string       `json:"recognized"`
+	Feedback   string       `json:"feedback"`
+	Details    []DetailItem `json:"details"`
 }
 
 type DetailItem struct {
@@ -47,7 +66,7 @@ func (h *Handler) Score(c *gin.Context) {
 	}
 
 	body, _ := json.Marshal(req)
-	resp, err := http.Post(h.aiBaseURL+"/api/pronunciation/score", "application/json", bytes.NewReader(body))
+	resp, err := h.httpClient.Post(h.aiBaseURL+"/api/pronunciation/score", "application/json", bytes.NewReader(body))
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, "ai service error")
 		return
@@ -70,15 +89,42 @@ func (h *Handler) Score(c *gin.Context) {
 }
 
 func (h *Handler) Evaluate(c *gin.Context) {
-	file, _, err := c.Request.FormFile("audio")
+	h.proxyAudio(c, "/api/pronunciation/evaluate", true)
+}
+
+func (h *Handler) Transcribe(c *gin.Context) {
+	h.proxyAudio(c, "/api/pronunciation/transcribe", false)
+}
+
+func (h *Handler) proxyAudio(c *gin.Context, path string, requireExpected bool) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxAudioBytes+(1<<20))
+	file, header, err := c.Request.FormFile("audio")
 	if err != nil {
+		var maxBytesError *http.MaxBytesError
+		if errors.As(err, &maxBytesError) {
+			response.Error(c, http.StatusRequestEntityTooLarge, "audio file too large")
+			return
+		}
 		response.BadRequest(c, "audio file required")
 		return
 	}
 	defer file.Close()
 
-	expectedText := c.PostForm("expected_text")
-	if expectedText == "" {
+	extension := strings.ToLower(filepath.Ext(header.Filename))
+	switch extension {
+	case ".mp3", ".aac", ".m4a", ".wav":
+	default:
+		response.BadRequest(c, "unsupported audio format")
+		return
+	}
+
+	language, ok := normalizeLanguage(c.PostForm("language"))
+	if !ok {
+		response.BadRequest(c, "language must be vi, ja, or en")
+		return
+	}
+	expectedText := strings.TrimSpace(c.PostForm("expected_text"))
+	if requireExpected && expectedText == "" {
 		response.BadRequest(c, "expected_text required")
 		return
 	}
@@ -86,7 +132,7 @@ func (h *Handler) Evaluate(c *gin.Context) {
 	var buf bytes.Buffer
 	writer := multipart.NewWriter(&buf)
 
-	part, err := writer.CreateFormFile("audio", "audio.wav")
+	part, err := writer.CreateFormFile("audio", header.Filename)
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, "create form failed")
 		return
@@ -96,12 +142,17 @@ func (h *Handler) Evaluate(c *gin.Context) {
 		return
 	}
 
-	writer.WriteField("expected_text", expectedText)
-	writer.WriteField("language", "vi")
-	writer.Close()
+	if requireExpected {
+		_ = writer.WriteField("expected_text", expectedText)
+	}
+	_ = writer.WriteField("language", language)
+	if err := writer.Close(); err != nil {
+		response.Error(c, http.StatusInternalServerError, "close form failed")
+		return
+	}
 
-	resp, err := http.Post(
-		h.aiBaseURL+"/api/pronunciation/evaluate",
+	resp, err := h.httpClient.Post(
+		h.aiBaseURL+path,
 		writer.FormDataContentType(),
 		&buf,
 	)
@@ -113,7 +164,7 @@ func (h *Handler) Evaluate(c *gin.Context) {
 
 	respBody, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode != http.StatusOK {
-		response.Error(c, http.StatusInternalServerError, "pronunciation evaluation failed")
+		response.Error(c, http.StatusBadGateway, "speech service failed")
 		return
 	}
 
@@ -124,4 +175,35 @@ func (h *Handler) Evaluate(c *gin.Context) {
 	}
 
 	response.Success(c, result)
+}
+
+type TTSRequest struct {
+	Text     string `json:"text" binding:"required,max=500"`
+	Language string `json:"language" binding:"required"`
+}
+
+func (h *Handler) TTS(c *gin.Context) {
+	var req TTSRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "text and language are required")
+		return
+	}
+	if _, ok := normalizeLanguage(req.Language); !ok {
+		response.BadRequest(c, "language must be vi, ja, or en")
+		return
+	}
+	body, _ := json.Marshal(req)
+	resp, err := h.httpClient.Post(h.aiBaseURL+"/api/pronunciation/tts", "application/json", bytes.NewReader(body))
+	if err != nil {
+		response.Error(c, http.StatusBadGateway, "speech service unavailable")
+		return
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		response.Error(c, http.StatusBadGateway, "speech synthesis failed")
+		return
+	}
+	c.Header("Content-Type", "audio/mpeg")
+	c.Status(http.StatusOK)
+	_, _ = io.Copy(c.Writer, io.LimitReader(resp.Body, 5<<20))
 }

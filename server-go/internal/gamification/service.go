@@ -67,6 +67,15 @@ func (s *Service) CheckAchievements(userID int64, stats AchievementStats) ([]Ach
 		{"message_500", "五百句", "累计发送 500 条消息", stats.TotalMessages >= 500},
 		{"level_5", "进阶学习者", "达到 5 级", stats.Level >= 5},
 		{"level_10", "高级学习者", "达到 10 级", stats.Level >= 10},
+		// Beginner learning
+		{"alphabet_master_vi", "越南语字母大师", "完成越南语全部字母学习", stats.AlphabetCompletedVI},
+		{"alphabet_master_ja", "五十音达人", "完成平假名和片假名学习", stats.AlphabetCompletedJA},
+		{"grammar_10", "语法入门", "学习 10 个语法点", stats.GrammarPointsLearned >= 10},
+		{"grammar_30", "语法进阶", "学习 30 个语法点", stats.GrammarPointsLearned >= 30},
+		{"card_100", "百词斩", "累计复习 100 张单词卡", stats.TotalCardsReviewed >= 100},
+		{"card_500", "五百词", "累计复习 500 张单词卡", stats.TotalCardsReviewed >= 500},
+		{"deck_complete_3", "三套卡组", "完成 3 套单词卡学习", stats.DecksCompleted >= 3},
+		{"srs_streak_7", "记忆达人", "连续 7 天使用单词卡复习", stats.Streak >= 7},
 	}
 
 	for _, check := range checks {
@@ -101,6 +110,12 @@ type AchievementStats struct {
 	TotalVocabulary    int
 	Streak             int
 	Level              int
+	// Beginner learning
+	TotalCardsReviewed   int
+	GrammarPointsLearned int
+	DecksCompleted       int
+	AlphabetCompletedVI  bool
+	AlphabetCompletedJA  bool
 }
 
 func actionToTaskType(action string) string {
@@ -113,6 +128,12 @@ func actionToTaskType(action string) string {
 		return "start_conversation"
 	case "play_audio":
 		return "play_audio"
+	case "review_card":
+		return "review_cards"
+	case "learn_grammar":
+		return "learn_grammar"
+	case "learn_alphabet":
+		return "learn_alphabet"
 	default:
 		return ""
 	}

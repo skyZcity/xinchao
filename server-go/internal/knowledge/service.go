@@ -86,7 +86,6 @@ func (s *Service) ImportContent(sourceID, userID int64, content string) error {
 		knowledgeChunks[i] = KnowledgeChunk{
 			SourceID: sourceID,
 			Content:  chunk,
-			Metadata: map[string]interface{}{},
 		}
 		_ = embeddings[i]
 	}
