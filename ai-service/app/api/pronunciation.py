@@ -1,14 +1,20 @@
-from fastapi import APIRouter, HTTPException, UploadFile, File, Form
+from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Response
+from pydantic import BaseModel, Field
 
 from app.schemas.pronunciation import (
     PronunciationScoreRequest,
     PronunciationScoreResponse,
 )
-from app.services.pronunciation import transcribe_audio, score_pronunciation
+from app.services.pronunciation import transcribe_audio, score_pronunciation, synthesize_speech
 
 router = APIRouter(prefix="/api", tags=["pronunciation"])
 
 MAX_AUDIO_SIZE = 25 * 1024 * 1024  # 25MB (Whisper API limit)
+
+
+class TTSRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=500)
+    language: str = Field(pattern="^(vi|ja|en)$")
 
 
 async def _read_audio_limited(audio: UploadFile) -> bytes:
@@ -25,7 +31,7 @@ async def _read_audio_limited(audio: UploadFile) -> bytes:
 @router.post("/pronunciation/score", response_model=PronunciationScoreResponse)
 async def score_pronunciation_endpoint(request: PronunciationScoreRequest):
     try:
-        result = score_pronunciation(request.expected_text, request.user_text)
+        result = score_pronunciation(request.expected_text, request.user_text, "vi")
         return PronunciationScoreResponse(
             score=result["score"],
             expected=request.expected_text,
@@ -44,7 +50,12 @@ async def transcribe_endpoint(
 ):
     try:
         audio_bytes = await _read_audio_limited(audio)
-        text = transcribe_audio(audio_bytes, language)
+        text = transcribe_audio(
+            audio_bytes,
+            language,
+            audio.filename or "audio.wav",
+            audio.content_type or "application/octet-stream",
+        )
         return {"text": text}
     except HTTPException:
         raise
@@ -60,8 +71,13 @@ async def evaluate_endpoint(
 ):
     try:
         audio_bytes = await _read_audio_limited(audio)
-        recognized = transcribe_audio(audio_bytes, language)
-        result = score_pronunciation(expected_text, recognized)
+        recognized = transcribe_audio(
+            audio_bytes,
+            language,
+            audio.filename or "audio.wav",
+            audio.content_type or "application/octet-stream",
+        )
+        result = score_pronunciation(expected_text, recognized, language)
         return {
             "score": result["score"],
             "expected": expected_text,
@@ -71,5 +87,14 @@ async def evaluate_endpoint(
         }
     except HTTPException:
         raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/pronunciation/tts")
+async def tts_endpoint(request: TTSRequest):
+    try:
+        audio = synthesize_speech(request.text, request.language)
+        return Response(content=audio, media_type="audio/mpeg")
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

@@ -10,12 +10,21 @@ class Correction(BaseModel):
 
 class AIMessageOutput(BaseModel):
     vietnamese: str
+    japanese: str = ""
+    english: str = ""
     chinese: str
-    pronunciation: str
+    pronunciation_vi: str = ""
+    pronunciation_ja: str = ""
+    pronunciation_en: str = ""
     explanation: str
     grammar: str
     next_question: str
     correction: Optional[Correction] = None
+
+    @property
+    def pronunciation(self) -> str:
+        """Backward compatibility: return Vietnamese pronunciation."""
+        return self.pronunciation_vi
 
 
 class LearningProfile(BaseModel):
@@ -40,6 +49,7 @@ class ChatRequest(BaseModel):
     user_id: int
     conversation_id: int
     scene: str = Field(max_length=50)
+    target_language: str = Field(default="vi", pattern="^(vi|ja|en)$")
     message: str = Field(min_length=1, max_length=2000)
     history: list[dict] = Field(default_factory=list, max_length=20)
     learning_profile: Optional[LearningProfile] = None

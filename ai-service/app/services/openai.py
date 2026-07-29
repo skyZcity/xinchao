@@ -108,7 +108,6 @@ def chat_stream_with_ai(request: dict) -> Generator:
         yield AIMessageOutput(
             vietnamese=full_text[:200] if full_text else "(no response)",
             chinese="",
-            pronunciation="",
             explanation="AI response could not be parsed as structured JSON",
             grammar="",
             next_question="请继续练习",
