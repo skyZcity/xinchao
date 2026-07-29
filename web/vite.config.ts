@@ -27,11 +27,11 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '/api': {
-        target: 'http://192.168.31.171:8080',
+        target: process.env.VITE_API_TARGET || 'http://localhost:8080',
         changeOrigin: true,
       },
       '/ws': {
-        target: 'ws://192.168.31.171:8080',
+        target: (process.env.VITE_WS_TARGET || 'ws://localhost:8080') as string,
         ws: true,
       },
     },

@@ -19,6 +19,11 @@ const router = createRouter({
       component: () => import('@/views/Scenes.vue'),
     },
     {
+      path: '/scenes/:key',
+      name: 'SceneDetail',
+      component: () => import('@/views/SceneDetail.vue'),
+    },
+    {
       path: '/chat/:id',
       name: 'Chat',
       component: () => import('@/views/Chat.vue'),

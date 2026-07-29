@@ -13,14 +13,45 @@
       </div>
     </div>
 
-    <!-- AI message - structured -->
+    <!-- AI message - structured trilingual -->
     <div v-else class="message-card__ai">
-      <div class="message-card__vietnamese">{{ aiContent.vietnamese }}</div>
-      <div class="message-card__chinese">{{ aiContent.chinese }}</div>
-      <div class="message-card__pronunciation">
-        <span class="pronunciation-label">发音：</span>
-        {{ aiContent.pronunciation }}
+      <!-- Vietnamese -->
+      <div class="lang-row" v-if="aiContent.vietnamese">
+        <span class="lang-flag">🇻🇳</span>
+        <span class="lang-text lang-vi">{{ aiContent.vietnamese }}</span>
+        <button class="lang-play" @click="handlePlay('vi', aiContent.vietnamese)" title="播放越南语">▶</button>
       </div>
+      <!-- Japanese -->
+      <div class="lang-row" v-if="aiContent.japanese">
+        <span class="lang-flag">🇯🇵</span>
+        <span class="lang-text lang-ja">{{ aiContent.japanese }}</span>
+        <button class="lang-play" @click="handlePlay('ja', aiContent.japanese)" title="播放日语">▶</button>
+      </div>
+      <!-- English -->
+      <div class="lang-row" v-if="aiContent.english">
+        <span class="lang-flag">🇬🇧</span>
+        <span class="lang-text lang-en">{{ aiContent.english }}</span>
+        <button class="lang-play" @click="handlePlay('en', aiContent.english)" title="播放英语">▶</button>
+      </div>
+
+      <!-- Pronunciation -->
+      <div class="pronunciation-row" v-if="hasPronunciation">
+        <span class="pronunciation-tag" v-if="aiContent.pronunciation_vi || aiContent.pronunciation">
+          🇻🇳 {{ aiContent.pronunciation_vi || aiContent.pronunciation }}
+        </span>
+        <span class="pronunciation-tag" v-if="aiContent.pronunciation_ja">
+          🇯🇵 {{ aiContent.pronunciation_ja }}
+        </span>
+        <span class="pronunciation-tag" v-if="aiContent.pronunciation_en">
+          🇬🇧 {{ aiContent.pronunciation_en }}
+        </span>
+      </div>
+
+      <!-- Chinese explanation -->
+      <div class="message-card__chinese" v-if="aiContent.chinese">
+        💬 {{ aiContent.chinese }}
+      </div>
+
       <div class="message-card__explanation" v-if="aiContent.explanation">
         {{ aiContent.explanation }}
       </div>
@@ -39,11 +70,8 @@
       </div>
 
       <div class="message-card__actions">
-        <el-button size="small" @click="handlePlay">
-          播放
-        </el-button>
         <el-button size="small" @click="handleSave">
-          收藏
+          ⭐ 收藏
         </el-button>
       </div>
       <div class="message-card__next" v-if="aiContent.next_question">
@@ -56,6 +84,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { AIMessage } from '@/api/chat'
+import { playAudio } from '@/utils/audio'
 
 const props = defineProps<{
   role: 'user' | 'assistant'
@@ -76,8 +105,12 @@ const aiContent = computed(() => {
     } catch {
       return {
         vietnamese: props.content,
+        japanese: '',
+        english: '',
         chinese: '',
-        pronunciation: '',
+        pronunciation_vi: '',
+        pronunciation_ja: '',
+        pronunciation_en: '',
         explanation: '',
         grammar: '',
         next_question: '',
@@ -88,8 +121,14 @@ const aiContent = computed(() => {
   return props.content
 })
 
-function handlePlay() {
-  emit('play', aiContent.value.vietnamese)
+const hasPronunciation = computed(() => {
+  const c = aiContent.value
+  return c.pronunciation_vi || c.pronunciation || c.pronunciation_ja || c.pronunciation_en
+})
+
+function handlePlay(lang: 'vi' | 'ja' | 'en', text: string) {
+  playAudio(text, lang).catch(() => {})
+  emit('play', text)
 }
 
 function handleSave() {
@@ -137,16 +176,65 @@ function handleSave() {
   0%, 50% { opacity: 1; }
   51%, 100% { opacity: 0; }
 }
-.message-card__vietnamese {
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--color-primary);
-  margin-bottom: 8px;
+
+/* Trilingual language rows */
+.lang-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
 }
+.lang-flag {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.lang-text {
+  font-size: 20px;
+  font-weight: 600;
+  flex: 1;
+}
+.lang-vi { color: #DC2626; }
+.lang-ja { color: #7C3AED; }
+.lang-en { color: #2563EB; }
+.lang-play {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid #E5E7EB;
+  background: #F9FAFB;
+  cursor: pointer;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.lang-play:hover {
+  background: var(--color-primary);
+  color: white;
+  border-color: var(--color-primary);
+}
+
+/* Pronunciation row */
+.pronunciation-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.pronunciation-tag {
+  font-size: 13px;
+  color: #6B7280;
+  background: #F3F4F6;
+  padding: 4px 10px;
+  border-radius: 12px;
+}
+
 .message-card__chinese {
-  font-size: 18px;
+  font-size: 15px;
   color: var(--color-text);
-  margin-bottom: 8px;
+  margin: 8px 0;
 }
 .message-card__pronunciation {
   color: var(--color-text-secondary);

@@ -4,6 +4,8 @@ export interface LLMSettings {
   api_key: string
   base_url: string
   model: string
+  has_api_key?: boolean
+  api_key_masked?: string
 }
 
 export function getLLMSettings() {

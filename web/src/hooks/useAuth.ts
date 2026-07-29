@@ -1,26 +1,37 @@
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
-import { loginByEmail, loginByGoogle } from '@/api/auth'
+import { loginByEmail, loginByGoogle, loginByUsername, registerByUsername } from '@/api/auth'
 import { getProfile } from '@/api/user'
 
 export function useAuth() {
   const router = useRouter()
   const userStore = useUserStore()
 
-  async function emailLogin(email: string, code: string) {
-    const res = await loginByEmail(email, code)
+  function onLoginSuccess(res: any) {
     userStore.setToken(res.data.token)
     userStore.setUserInfo(res.data.user)
     const redirect = (router.currentRoute.value.query.redirect as string) || '/scenes'
     router.push(redirect)
   }
 
+  async function emailLogin(email: string, code: string) {
+    const res = await loginByEmail(email, code)
+    onLoginSuccess(res)
+  }
+
+  async function usernameLogin(username: string, password: string) {
+    const res = await loginByUsername(username, password)
+    onLoginSuccess(res)
+  }
+
+  async function register(username: string, password: string) {
+    const res = await registerByUsername(username, password)
+    onLoginSuccess(res)
+  }
+
   async function googleLogin(idToken: string) {
     const res = await loginByGoogle(idToken)
-    userStore.setToken(res.data.token)
-    userStore.setUserInfo(res.data.user)
-    const redirect = (router.currentRoute.value.query.redirect as string) || '/scenes'
-    router.push(redirect)
+    onLoginSuccess(res)
   }
 
   async function fetchProfile() {
@@ -33,5 +44,5 @@ export function useAuth() {
     router.push('/')
   }
 
-  return { emailLogin, googleLogin, fetchProfile, logout }
+  return { emailLogin, usernameLogin, register, googleLogin, fetchProfile, logout }
 }

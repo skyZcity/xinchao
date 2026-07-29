@@ -12,8 +12,11 @@
             <template #header>
               <div class="card-header">
                 <span>大模型配置</span>
-                <el-tag v-if="hasCustomConfig" type="success" size="small">自定义配置</el-tag>
-                <el-tag v-else type="info" size="small">使用默认配置</el-tag>
+                <div class="card-tags">
+                  <el-tag v-if="hasApiKeyStored" type="warning" size="small">API Key 已设置</el-tag>
+                  <el-tag v-if="hasCustomConfig" type="success" size="small">自定义配置</el-tag>
+                  <el-tag v-if="!hasCustomConfig" type="info" size="small">使用默认配置</el-tag>
+                </div>
               </div>
             </template>
 
@@ -33,7 +36,7 @@
                 <el-input
                   v-model="form.api_key"
                   :type="showKey ? 'text' : 'password'"
-                  placeholder="sk-xxx"
+                  :placeholder="hasApiKeyStored ? `已设置 (${apiKeyMasked}) · 留空不修改` : 'sk-xxx'"
                   clearable
                 >
                   <template #suffix>
@@ -46,6 +49,9 @@
                     </el-icon>
                   </template>
                 </el-input>
+                <div v-if="hasApiKeyStored" style="margin-top: 6px; font-size: 12px; color: #909399;">
+                  已有密钥 {{ apiKeyMasked }}，留空则不修改。输入新值将替换。
+                </div>
               </el-form-item>
 
               <el-form-item label="Base URL">
@@ -119,9 +125,11 @@ const form = ref<LLMSettings>({
 const loading = ref(true)
 const saving = ref(false)
 const showKey = ref(false)
+const hasApiKeyStored = ref(false)
+const apiKeyMasked = ref('')
 
 const hasCustomConfig = computed(() =>
-  !!(form.value.api_key || form.value.base_url || form.value.model)
+  !!(hasApiKeyStored.value || form.value.base_url || form.value.model)
 )
 
 const presets = [
@@ -160,8 +168,10 @@ async function loadSettings() {
   try {
     const res = await getLLMSettings()
     if (res.code === 0) {
+      hasApiKeyStored.value = res.data.has_api_key || false
+      apiKeyMasked.value = res.data.api_key_masked || ''
       form.value = {
-        api_key: res.data.api_key || '',
+        api_key: '',
         base_url: res.data.base_url || '',
         model: res.data.model || '',
       }
@@ -178,8 +188,10 @@ async function handleSave() {
   try {
     const res = await updateLLMSettings(form.value)
     if (res.code === 0) {
+      hasApiKeyStored.value = res.data.has_api_key || false
+      apiKeyMasked.value = res.data.api_key_masked || ''
       form.value = {
-        api_key: res.data.api_key || '',
+        api_key: '',
         base_url: res.data.base_url || '',
         model: res.data.model || '',
       }
@@ -194,6 +206,9 @@ async function handleSave() {
 
 function handleReset() {
   form.value = { api_key: '', base_url: '', model: '' }
+  // Note: to fully clear stored API key, user must explicitly type a single space and save,
+  // or the backend would need a dedicated "clear key" endpoint.
+  ElMessage.info('已清空表单，保存后将清除自定义配置。注意：如需清除已存储的 API Key，请在 API Key 输入框中输入一个空格并保存。')
 }
 
 function applyPreset(preset: typeof presets[number]) {

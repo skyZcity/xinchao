@@ -8,8 +8,13 @@ export interface Correction {
 
 export interface AIMessage {
   vietnamese: string
+  japanese?: string
+  english?: string
   chinese: string
-  pronunciation: string
+  pronunciation?: string
+  pronunciation_vi?: string
+  pronunciation_ja?: string
+  pronunciation_en?: string
   explanation: string
   grammar: string
   next_question: string

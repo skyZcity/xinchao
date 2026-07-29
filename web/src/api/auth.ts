@@ -18,6 +18,14 @@ export function loginByEmail(email: string, code: string) {
   return api.post<LoginResponse>('/auth/login', { email, code })
 }
 
+export function loginByUsername(username: string, password: string) {
+  return api.post<LoginResponse>('/auth/username-login', { username, password })
+}
+
+export function registerByUsername(username: string, password: string) {
+  return api.post<LoginResponse>('/auth/register', { username, password })
+}
+
 export function loginByGoogle(idToken: string) {
   return api.post<LoginResponse>('/auth/google', { id_token: idToken })
 }

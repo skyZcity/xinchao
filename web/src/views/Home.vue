@@ -83,7 +83,7 @@
           :style="{ animationDelay: `${idx * 0.08}s` }"
           @click="goScene(s.key)"
         >
-          <div class="scene-card__bg" :class="`bg-${s.color}`"></div>
+          <div class="scene-card__bg" :style="{ background: `linear-gradient(135deg, ${s.color}, ${s.color}dd)` }"></div>
           <div class="scene-card__content">
             <span class="scene-card__icon">{{ s.icon }}</span>
             <h3>{{ s.name }}</h3>
@@ -128,14 +128,8 @@ const features = [
   { icon: '🔊', title: '语音跟读', desc: '听 AI 示范，录音对比，实时评分反馈', color: 'pink' },
 ]
 
-const scenes = [
-  { key: 'travel', icon: '✈️', name: '旅游', desc: '机场酒店问路', color: 'blue' },
-  { key: 'dining', icon: '🍜', name: '点餐', desc: '菜单点单买单', color: 'orange' },
-  { key: 'business', icon: '💼', name: '商务', desc: '会议谈判邮件', color: 'gray' },
-  { key: 'daily', icon: '🏠', name: '日常', desc: '问候购物天气', color: 'green' },
-  { key: 'dating', icon: '❤️', name: '恋爱聊天', desc: '交友约会情感', color: 'pink' },
-  { key: 'study', icon: '📖', name: '留学', desc: '课堂论文校园', color: 'purple' },
-]
+import { scenes as allScenes } from '@/data/scenes'
+const scenes = allScenes.slice(0, 8) // Show first 8 on landing page
 
 function particleStyle(i: number) {
   const left = (i * 8.3) % 100

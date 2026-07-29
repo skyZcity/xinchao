@@ -19,20 +19,31 @@
           class="vocab-card"
           :style="{ animationDelay: `${idx * 0.05}s` }"
         >
-          <div class="vocab-card__header">
-            <span class="vocab-card__vietnamese">{{ item.vietnamese }}</span>
-            <el-button
-              class="play-btn"
-              size="small"
-              circle
-              @click="playAudio(item.vietnamese)"
-            >
-              🔊
-            </el-button>
+          <!-- Vietnamese -->
+          <div class="vocab-row">
+            <span class="vocab-flag">🇻🇳</span>
+            <span class="vocab-text vocab-vi">{{ item.vietnamese }}</span>
+            <button class="vocab-play" @click="play(item.vietnamese, 'vi')">▶</button>
           </div>
-          <div class="vocab-card__chinese">{{ item.chinese_text }}</div>
-          <div class="vocab-card__pronunciation" v-if="item.pronunciation">
-            {{ item.pronunciation }}
+          <!-- Japanese -->
+          <div class="vocab-row" v-if="item.japanese">
+            <span class="vocab-flag">🇯🇵</span>
+            <span class="vocab-text vocab-ja">{{ item.japanese }}</span>
+            <button class="vocab-play" @click="play(item.japanese!, 'ja')">▶</button>
+          </div>
+          <!-- English -->
+          <div class="vocab-row" v-if="item.english">
+            <span class="vocab-flag">🇬🇧</span>
+            <span class="vocab-text vocab-en">{{ item.english }}</span>
+            <button class="vocab-play" @click="play(item.english!, 'en')">▶</button>
+          </div>
+          <!-- Chinese -->
+          <div class="vocab-chinese">{{ item.chinese_text }}</div>
+          <!-- Pronunciation -->
+          <div class="vocab-pronunciation" v-if="item.pronunciation || item.pronunciation_ja || item.pronunciation_en">
+            <span v-if="item.pronunciation">🇻🇳 {{ item.pronunciation }}</span>
+            <span v-if="item.pronunciation_ja">🇯🇵 {{ item.pronunciation_ja }}</span>
+            <span v-if="item.pronunciation_en">🇬🇧 {{ item.pronunciation_en }}</span>
           </div>
         </div>
       </div>
@@ -45,7 +56,7 @@ import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import AppHeader from '@/components/AppHeader.vue'
 import { listVocabulary, type VocabularyItem } from '@/api/vocabulary'
-import { playVietnamese } from '@/utils/audio'
+import { playAudio } from '@/utils/audio'
 
 const items = ref<VocabularyItem[]>([])
 const loading = ref(false)
@@ -64,8 +75,8 @@ async function loadVocabulary() {
   }
 }
 
-function playAudio(text: string) {
-  playVietnamese(text)
+function play(text: string, lang: 'vi' | 'ja' | 'en') {
+  playAudio(text, lang).catch(() => {})
 }
 
 onMounted(() => {
@@ -121,13 +132,13 @@ onMounted(() => {
 }
 .vocabulary-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 16px;
 }
 .vocab-card {
   background: white;
   border-radius: 16px;
-  padding: 20px;
+  padding: 18px 20px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.06);
   border: 1px solid #F3F4F6;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -138,38 +149,67 @@ onMounted(() => {
   box-shadow: 0 8px 24px rgba(0,0,0,0.1);
   border-color: #C4B5FD;
 }
-.vocab-card__header {
+
+/* Language rows */
+.vocab-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
+  gap: 8px;
+  padding: 4px 0;
 }
-.vocab-card__vietnamese {
-  font-size: 22px;
-  font-weight: 700;
-  background: linear-gradient(135deg, #8B5CF6, #6366F1);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+.vocab-flag {
+  font-size: 18px;
+  flex-shrink: 0;
+  width: 24px;
+  text-align: center;
 }
-.play-btn {
-  background: #F5F3FF !important;
-  border: none !important;
-  transition: all 0.3s !important;
+.vocab-text {
+  flex: 1;
+  font-size: 18px;
+  font-weight: 600;
 }
-.play-btn:hover {
-  background: #EDE9FE !important;
-  transform: scale(1.1) !important;
+.vocab-vi { color: #DC2626; }
+.vocab-ja { color: #7C3AED; }
+.vocab-en { color: #2563EB; }
+.vocab-play {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid #E5E7EB;
+  background: #F9FAFB;
+  cursor: pointer;
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
 }
-.vocab-card__chinese {
-  font-size: 16px;
-  color: #374151;
-  margin-bottom: 6px;
+.vocab-play:hover {
+  background: var(--color-primary);
+  color: white;
+  border-color: var(--color-primary);
 }
-.vocab-card__pronunciation {
-  font-size: 13px;
+
+.vocab-chinese {
+  font-size: 14px;
+  color: #6B7280;
+  margin-top: 6px;
+  padding-left: 32px;
+}
+.vocab-pronunciation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+  padding-left: 32px;
+}
+.vocab-pronunciation span {
+  font-size: 12px;
   color: #9CA3AF;
-  font-style: italic;
+  background: #F3F4F6;
+  padding: 2px 8px;
+  border-radius: 10px;
 }
 
 @media (max-width: 768px) {

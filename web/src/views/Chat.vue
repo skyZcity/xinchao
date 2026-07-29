@@ -153,14 +153,8 @@ const voiceChatRef = ref<InstanceType<typeof VoiceChat> | null>(null)
 const messagesContainer = ref<HTMLElement | null>(null)
 const voiceHistory = ref<Array<{ role: string; text: string }>>([])
 
-const scenes = [
-  { key: 'travel', icon: '✈️', name: '旅游', color: '#3B82F6' },
-  { key: 'dining', icon: '🍜', name: '点餐', color: '#F97316' },
-  { key: 'business', icon: '💼', name: '商务', color: '#6B7280' },
-  { key: 'daily', icon: '🏠', name: '日常', color: '#10B981' },
-  { key: 'dating', icon: '❤️', name: '恋爱聊天' },
-  { key: 'study', icon: '🎓', name: '留学' },
-]
+import { scenes as allScenes } from '@/data/scenes'
+const scenes = allScenes
 
 function sceneIcon(key: string) {
   const scene = scenes.find(s => s.key === key)
