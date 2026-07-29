@@ -19,7 +19,7 @@ type PrebuiltCard struct {
 
 // GetPrebuiltDecks returns all pre-built flashcard decks.
 func GetPrebuiltDecks() []PrebuiltDeck {
-	return append(append(viDecks, jaDecks...), enDecks...)
+	return append(append(viDecksExpanded, jaDecksExpanded...), enDecksExpanded...)
 }
 
 // Vietnamese pre-built decks (8 decks, ~200 cards).
