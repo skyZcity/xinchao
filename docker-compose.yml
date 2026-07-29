@@ -80,6 +80,9 @@ services:
       - ./server-go/migrations/004_user_llm_settings.sql:/docker-entrypoint-initdb.d/004_user_llm_settings.sql
       - ./server-go/migrations/005_knowledge_base.sql:/docker-entrypoint-initdb.d/005_knowledge_base.sql
       - ./server-go/migrations/006_gamification.sql:/docker-entrypoint-initdb.d/006_gamification.sql
+      - ./server-go/migrations/007_trilingual.sql:/docker-entrypoint-initdb.d/007_trilingual.sql
+      - ./server-go/migrations/008_wechat_login.sql:/docker-entrypoint-initdb.d/008_wechat_login.sql
+      - ./server-go/migrations/009_beginner_learning.sql:/docker-entrypoint-initdb.d/009_beginner_learning.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER:-xinchao}"]
       interval: 5s
