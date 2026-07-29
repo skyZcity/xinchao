@@ -12,6 +12,7 @@ import {
 } from '@/api/chat'
 import { saveVocabulary } from '@/api/vocabulary'
 import { useUserStore } from '@/stores/user'
+import { playAudio } from '@/utils/audio'
 
 export function useChat() {
   const route = useRoute()
@@ -177,10 +178,7 @@ export function useChat() {
   }
 
   function handlePlayAudio(text: string) {
-    const utterance = new SpeechSynthesisUtterance(text)
-    utterance.lang = 'vi-VN'
-    utterance.rate = 0.8
-    speechSynthesis.speak(utterance)
+    playAudio(text, 'vi')
   }
 
   function scrollToBottom() {

@@ -79,6 +79,7 @@
 import { ref, onUnmounted } from 'vue'
 import { Microphone, VideoPause } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import { playAudio, stopAll } from '@/utils/audio'
 
 const props = defineProps<{
   language?: string
@@ -170,35 +171,23 @@ function stopListening() {
   isListening.value = false
 }
 
-function speak(text: string) {
+async function speak(text: string) {
   stopListening()
+  isSpeaking.value = true
 
-  const utterance = new SpeechSynthesisUtterance(text)
-  utterance.lang = 'vi-VN'
-  utterance.rate = 0.9
-  utterance.pitch = 1
+  try {
+    await playAudio(text, 'vi', 0.9)
+  } catch { /* ignore */ }
 
-  utterance.onstart = () => {
-    isSpeaking.value = true
+  isSpeaking.value = false
+  emit('speakEnd')
+  if (isActive.value) {
+    setTimeout(() => startListening(), 500)
   }
-
-  utterance.onend = () => {
-    isSpeaking.value = false
-    emit('speakEnd')
-    if (isActive.value) {
-      setTimeout(() => startListening(), 500)
-    }
-  }
-
-  utterance.onerror = () => {
-    isSpeaking.value = false
-  }
-
-  speechSynthesis.speak(utterance)
 }
 
 function stopSpeaking() {
-  speechSynthesis.cancel()
+  stopAll()
   isSpeaking.value = false
 }
 

@@ -59,6 +59,7 @@
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { evaluatePronunciation } from '@/api/pronunciation'
+import { playAudio } from '@/utils/audio'
 
 const props = defineProps<{
   vietnamese: string
@@ -93,14 +94,9 @@ const scoreClass = computed(() => {
   return 'score-poor'
 })
 
-function playAndAdvance() {
-  const utterance = new SpeechSynthesisUtterance(props.vietnamese)
-  utterance.lang = 'vi-VN'
-  utterance.rate = 0.8
-  utterance.onend = () => {
-    step.value = 'speak'
-  }
-  speechSynthesis.speak(utterance)
+async function playAndAdvance() {
+  await playAudio(props.vietnamese, 'vi')
+  step.value = 'speak'
 }
 
 async function toggleRecording() {
