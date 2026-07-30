@@ -17,7 +17,7 @@
           :class="{ active: language === lang.code }"
           @click="switchLang(lang.code)"
         >
-          <span class="lang-flag">{{ lang.flag }}</span>
+          <span class="lang-code-tag">{{ lang.label }}</span>
           <span class="lang-name">{{ lang.name }}</span>
         </button>
       </div>
@@ -62,9 +62,9 @@ const dueCount = ref(0)
 const loading = ref(false)
 
 const languages = [
-  { code: 'vi', name: '越南语', flag: '🇻🇳' },
-  { code: 'ja', name: '日语', flag: '🇯🇵' },
-  { code: 'en', name: '英语', flag: '🇬🇧' },
+  { code: 'vi', name: '越南语', label: 'VI' },
+  { code: 'ja', name: '日语', label: 'JA' },
+  { code: 'en', name: '英语', label: 'EN' },
 ]
 
 const modules = [
@@ -158,8 +158,14 @@ onMounted(loadDueCount)
   color: #EA580C;
   font-weight: 600;
 }
-.lang-flag {
-  font-size: 18px;
+.lang-code-tag {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #F1F5F9;
+  color: #475569;
+  letter-spacing: 0.5px;
 }
 
 .due-banner {

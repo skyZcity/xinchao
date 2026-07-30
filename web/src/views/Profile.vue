@@ -3,7 +3,7 @@
     <AppHeader />
     <div class="profile-content">
       <div class="page-header">
-        <h1>👤 个人中心</h1>
+        <h1>个人中心</h1>
       </div>
 
       <div v-if="loading" v-loading="true" element-loading-text="加载中..." class="loading-container"></div>
@@ -23,7 +23,7 @@
         <!-- Edit Form -->
         <section class="profile-section">
           <div class="section-card">
-            <h3>✏️ 编辑资料</h3>
+            <h3>编辑资料</h3>
             <el-form :model="form" label-width="70px" class="edit-form">
               <el-form-item label="昵称">
                 <el-input
@@ -45,7 +45,7 @@
                   @click="handleSave"
                   class="save-btn"
                 >
-                  💾 保存修改
+                  保存修改
                 </el-button>
               </el-form-item>
             </el-form>
@@ -54,7 +54,7 @@
 
         <!-- Quick Links -->
         <section class="profile-section">
-          <h3 class="section-title">🚀 快捷入口</h3>
+          <h3 class="section-title">快捷功能入口</h3>
           <div class="quick-links">
             <div
               v-for="link in quickLinks"

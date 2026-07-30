@@ -27,7 +27,7 @@
 
       <!-- Vietnamese -->
       <div class="lang-row" v-if="aiContent.vietnamese">
-        <span class="lang-flag">🇻🇳</span>
+        <span class="lang-code-badge vi-badge">VI</span>
         <span class="lang-text lang-vi">{{ aiContent.vietnamese }}</span>
         <button class="lang-play" @click="handlePlay('vi', aiContent.vietnamese)" title="播放越南语">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
@@ -37,7 +37,7 @@
       </div>
       <!-- Japanese -->
       <div class="lang-row" v-if="aiContent.japanese">
-        <span class="lang-flag">🇯🇵</span>
+        <span class="lang-code-badge ja-badge">JA</span>
         <span class="lang-text lang-ja">{{ aiContent.japanese }}</span>
         <button class="lang-play" @click="handlePlay('ja', aiContent.japanese)" title="播放日语">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
@@ -47,7 +47,7 @@
       </div>
       <!-- English -->
       <div class="lang-row" v-if="aiContent.english">
-        <span class="lang-flag">🇬🇧</span>
+        <span class="lang-code-badge en-badge">EN</span>
         <span class="lang-text lang-en">{{ aiContent.english }}</span>
         <button class="lang-play" @click="handlePlay('en', aiContent.english)" title="播放英语">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
@@ -234,10 +234,17 @@ function handleSave() {
   gap: 10px;
   padding: 6px 0;
 }
-.lang-flag {
-  font-size: 18px;
+.lang-code-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
   flex-shrink: 0;
+  letter-spacing: 0.5px;
 }
+.vi-badge { background: #FFF7ED; color: #EA580C; border: 1px solid #FFEDD5; }
+.ja-badge { background: #EEF2FF; color: #4F46E5; border: 1px solid #E0E7FF; }
+.en-badge { background: #F1F5F9; color: #475569; border: 1px solid #E2E8F0; }
 .lang-text {
   font-size: 18px;
   font-weight: 700;
