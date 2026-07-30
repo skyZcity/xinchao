@@ -66,7 +66,7 @@ function selectScene(key: string) {
 <style scoped>
 .scenes-page {
   min-height: 100vh;
-  background: radial-gradient(circle at 50% 0%, #ECFDF5 0%, #F8FAFC 60%);
+  background: radial-gradient(circle at 50% 0%, #FFF2E8 0%, #FAF8F5 60%);
 }
 .scenes-content {
   max-width: 1100px;
@@ -83,18 +83,18 @@ function selectScene(key: string) {
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 1.5px;
-  color: #10B981;
+  color: #FF6B00;
   margin-bottom: 8px;
 }
 .scenes-header h1 {
   font-size: 36px;
   font-weight: 900;
-  color: #0F172A;
+  color: #1E1915;
   margin-bottom: 10px;
   letter-spacing: -0.5px;
 }
 .scenes-header p {
-  color: #64748B;
+  color: #574F4A;
   font-size: 16px;
 }
 
@@ -109,24 +109,24 @@ function selectScene(key: string) {
 .filter-tab {
   padding: 10px 22px;
   border-radius: 9999px;
-  border: 1px solid #E2E8F0;
+  border: 1px solid #EFE7E1;
   background: white;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  color: #64748B;
+  color: #574F4A;
   box-shadow: 0 2px 8px rgba(0,0,0,0.03);
 }
 .filter-tab:hover {
-  border-color: #10B981;
-  color: #10B981;
+  border-color: #FF6B00;
+  color: #FF6B00;
 }
 .filter-tab.active {
-  background: #10B981;
+  background: #FF6B00;
   color: white;
-  border-color: #10B981;
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+  border-color: #FF6B00;
+  box-shadow: 0 4px 14px rgba(255, 107, 0, 0.35);
 }
 
 /* Scene grid */
@@ -152,7 +152,7 @@ function selectScene(key: string) {
 .scene-card__bg {
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, var(--card-color, #10B981), color-mix(in srgb, var(--card-color, #10B981) 75%, #000));
+  background: linear-gradient(135deg, var(--card-color, #FF6B00), color-mix(in srgb, var(--card-color, #FF6B00) 75%, #000));
   opacity: 0.92;
   transition: opacity 0.3s;
 }

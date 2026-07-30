@@ -67,9 +67,9 @@ const languages = [
 ]
 
 const modules = [
-  { key: 'alphabet', icon: '📖', title: '字母与发音入门', desc: '掌握字母表、元音辅音与声调发音细节', color: '#FF6B45', gradient: 'linear-gradient(135deg, #FF6B45, #FF8A65)', route: '/learn/alphabet' },
-  { key: 'grammar', icon: '📝', title: '核心语法导引', desc: '梳理高频使用句型、时态与常用结构', color: '#6366F1', gradient: 'linear-gradient(135deg, #6366F1, #818CF8)', route: '/learn/grammar' },
-  { key: 'flashcard', icon: '🃏', title: '智能卡片复习', desc: '依托艾宾浩斯记忆曲线高效识记生词', color: '#10B981', gradient: 'linear-gradient(135deg, #10B981, #34D399)', route: '/learn/flashcards' },
+  { key: 'alphabet', icon: '📖', title: '字母与发音入门', desc: '掌握字母表、元音辅音与声调发音细节', color: '#FF7A00', gradient: 'linear-gradient(135deg, #FF7A00, #FF9E59)', route: '/learn/alphabet' },
+  { key: 'grammar', icon: '📝', title: '核心语法导引', desc: '梳理高频使用句型、时态与常用结构', color: '#8B5CF6', gradient: 'linear-gradient(135deg, #8B5CF6, #A78BFA)', route: '/learn/grammar' },
+  { key: 'flashcard', icon: '🃏', title: '智能卡片复习', desc: '依托艾宾浩斯记忆曲线高效识记生词', color: '#FF6B00', gradient: 'linear-gradient(135deg, #FF6B00, #FF3D00)', route: '/learn/flashcards' },
 ]
 
 async function loadDueCount() {
@@ -96,7 +96,7 @@ onMounted(loadDueCount)
 <style scoped>
 .learn-page {
   min-height: 100vh;
-  background: radial-gradient(circle at 50% 0%, #ECFDF5 0%, #F8FAFC 60%);
+  background: radial-gradient(circle at 50% 0%, #FFF2E8 0%, #FAF8F5 60%);
 }
 .learn-container {
   max-width: 860px;
@@ -119,21 +119,21 @@ onMounted(loadDueCount)
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 1.5px;
-  color: #10B981;
+  color: #FF6B00;
   margin-bottom: 8px;
 }
 
 .page-title {
   font-size: 36px;
   font-weight: 900;
-  color: #0F172A;
+  color: #1E1915;
   margin: 0 0 10px;
   letter-spacing: -0.5px;
 }
 
 .page-desc {
   font-size: 16px;
-  color: #64748B;
+  color: #574F4A;
   margin: 0;
 }
 
@@ -149,26 +149,26 @@ onMounted(loadDueCount)
   align-items: center;
   gap: 8px;
   padding: 10px 24px;
-  border: 1px solid #E2E8F0;
+  border: 1px solid #EFE7E1;
   border-radius: 9999px;
   background: #FFFFFF;
   cursor: pointer;
   transition: all 0.25s ease;
   font-size: 14px;
   font-weight: 600;
-  color: #475569;
+  color: #574F4A;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
 }
 
 .lang-btn:hover {
-  border-color: #10B981;
-  color: #10B981;
+  border-color: #FF6B00;
+  color: #FF6B00;
 }
 
 .lang-btn.active {
-  border-color: #10B981;
-  background: rgba(16, 185, 129, 0.1);
-  color: #059669;
+  border-color: #FF6B00;
+  background: rgba(255, 107, 0, 0.1);
+  color: #E65B00;
   font-weight: 700;
 }
 
@@ -181,12 +181,12 @@ onMounted(loadDueCount)
   align-items: center;
   gap: 14px;
   padding: 18px 28px;
-  background: linear-gradient(135deg, #FF6B45, #FF8A65);
+  background: linear-gradient(135deg, #FF6B00, #FF3D00);
   border-radius: 20px;
   color: #fff;
   cursor: pointer;
   margin-bottom: 32px;
-  box-shadow: 0 6px 20px rgba(255, 107, 69, 0.3);
+  box-shadow: 0 6px 20px rgba(255, 107, 0, 0.35);
 }
 
 .due-icon {
@@ -217,7 +217,7 @@ onMounted(loadDueCount)
   padding: 24px 28px;
   background: #FFFFFF;
   border-radius: 22px;
-  border: 1px solid #E2E8F0;
+  border: 1px solid #EFE7E1;
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
@@ -225,8 +225,8 @@ onMounted(loadDueCount)
 
 .module-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.08);
-  border-color: rgba(16, 185, 129, 0.3);
+  box-shadow: 0 16px 36px rgba(255, 107, 0, 0.12);
+  border-color: rgba(255, 107, 0, 0.3);
 }
 
 .mod-icon {
@@ -249,28 +249,28 @@ onMounted(loadDueCount)
 .mod-title {
   font-size: 19px;
   font-weight: 800;
-  color: #0F172A;
+  color: #1E1915;
   margin: 0 0 6px;
   letter-spacing: -0.3px;
 }
 
 .mod-desc {
   font-size: 14px;
-  color: #64748B;
+  color: #574F4A;
   margin: 0;
   line-height: 1.5;
 }
 
 .mod-arrow {
   font-size: 20px;
-  color: #94A3B8;
+  color: #9E948D;
   font-weight: 700;
   transition: transform 0.3s ease;
 }
 
 .module-card:hover .mod-arrow {
   transform: translateX(4px);
-  color: #10B981;
+  color: #FF6B00;
 }
 
 @media (max-width: 768px) {

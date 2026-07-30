@@ -29,7 +29,7 @@ export const scenes: Scene[] = [
   // 基础生活 (basic)
   {
     key: 'daily', icon: '🏠', name: '日常', desc: '问候、购物、交通、天气',
-    color: '#10B981', group: 'basic', difficulty: 1, duration: '10-15分钟',
+    color: '#FF6B00', group: 'basic', difficulty: 1, duration: '10-15分钟',
     keywords: [
       { vi: 'Xin chào', ja: 'こんにちは', en: 'Hello' },
       { vi: 'Cảm ơn', ja: 'ありがとう', en: 'Thank you' },

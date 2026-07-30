@@ -155,7 +155,7 @@ function handleSave() {
   justify-content: flex-end;
 }
 .message-bubble {
-  background: linear-gradient(135deg, #10B981, #059669);
+  background: linear-gradient(135deg, #FF6B00, #FF3D00);
   color: white;
   padding: 14px 20px;
   border-radius: 20px 20px 4px 20px;
@@ -164,14 +164,14 @@ function handleSave() {
   line-height: 1.5;
   font-size: 15px;
   font-weight: 500;
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
+  box-shadow: 0 4px 14px rgba(255, 107, 0, 0.28);
 }
 .message-card__ai {
   background: #FFFFFF;
   border-radius: 20px;
   padding: 24px;
-  border: 1px solid #E2E8F0;
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+  border: 1px solid #EFE7E1;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.04);
   max-width: 88%;
 }
 .ai-header {
@@ -180,14 +180,14 @@ function handleSave() {
   gap: 8px;
   margin-bottom: 16px;
   padding-bottom: 10px;
-  border-bottom: 1px dashed #F1F5F9;
+  border-bottom: 1px dashed #F7F2EC;
 }
 .ai-avatar {
   font-size: 18px;
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  background: #ECFDF5;
+  background: #FFF2E8;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -195,18 +195,18 @@ function handleSave() {
 .ai-name {
   font-size: 13px;
   font-weight: 700;
-  color: #64748B;
+  color: #9E948D;
 }
 
 .message-card__streaming {
   font-size: 16px;
   line-height: 1.6;
-  color: #0F172A;
+  color: #1E1915;
   min-height: 24px;
 }
 .streaming-cursor {
   animation: blink 1s infinite;
-  color: #10B981;
+  color: #FF6B00;
   font-weight: bold;
 }
 @keyframes blink {
@@ -232,14 +232,14 @@ function handleSave() {
   letter-spacing: -0.3px;
 }
 .lang-vi { color: #DC2626; }
-.lang-ja { color: #6366F1; }
+.lang-ja { color: #8B5CF6; }
 .lang-en { color: #2563EB; }
 .lang-play {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 1px solid #E2E8F0;
-  background: #F8FAFC;
+  border: 1px solid #EFE7E1;
+  background: #FAF8F5;
   cursor: pointer;
   font-size: 13px;
   display: flex;
@@ -247,14 +247,14 @@ function handleSave() {
   justify-content: center;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   flex-shrink: 0;
-  color: #475569;
+  color: #574F4A;
 }
 .lang-play:hover {
-  background: #10B981;
+  background: #FF6B00;
   color: white;
-  border-color: #10B981;
+  border-color: #FF6B00;
   transform: scale(1.08);
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+  box-shadow: 0 4px 12px rgba(255, 107, 0, 0.35);
 }
 
 /* Pronunciation row */
@@ -266,8 +266,8 @@ function handleSave() {
 }
 .pronunciation-tag {
   font-size: 13px;
-  color: #475569;
-  background: #F1F5F9;
+  color: #574F4A;
+  background: #F7F2EC;
   padding: 5px 12px;
   border-radius: 9999px;
   font-weight: 500;
@@ -275,29 +275,29 @@ function handleSave() {
 
 .message-card__chinese {
   font-size: 16px;
-  color: #1E293B;
+  color: #1E1915;
   margin: 12px 0 8px;
   font-weight: 500;
 }
 .message-card__explanation {
   font-size: 14px;
-  color: #475569;
+  color: #574F4A;
   margin-bottom: 10px;
   line-height: 1.6;
 }
 .message-card__grammar {
-  background: #F8FAFC;
-  border-left: 3px solid #6366F1;
+  background: #FFF8F5;
+  border-left: 3px solid #FF6B00;
   padding: 12px 16px;
   border-radius: 12px;
   font-size: 14px;
   margin-bottom: 14px;
   line-height: 1.6;
-  color: #334155;
+  color: #38302A;
 }
 .grammar-label {
   font-weight: 700;
-  color: #4F46E5;
+  color: #FF6B00;
 }
 
 /* Correction card */
@@ -316,7 +316,7 @@ function handleSave() {
 }
 .correction-original {
   text-decoration: line-through;
-  color: #94A3B8;
+  color: #9E948D;
   font-size: 14px;
 }
 .correction-arrow {
@@ -326,20 +326,20 @@ function handleSave() {
   margin: 4px 0;
 }
 .correction-corrected {
-  color: #059669;
+  color: #E65B00;
   font-weight: 700;
   font-size: 16px;
   margin-bottom: 6px;
 }
 .correction-explanation {
-  color: #475569;
+  color: #574F4A;
   font-size: 13px;
   line-height: 1.5;
   margin-bottom: 8px;
 }
 .correction-saved {
   font-size: 12px;
-  color: #059669;
+  color: #E65B00;
   font-weight: 600;
 }
 
@@ -350,21 +350,21 @@ function handleSave() {
 }
 .action-btn {
   border-radius: 9999px !important;
-  border: 1px solid #E2E8F0 !important;
-  color: #64748B !important;
+  border: 1px solid #EFE7E1 !important;
+  color: #9E948D !important;
 }
 .action-btn:hover {
-  border-color: #10B981 !important;
-  color: #10B981 !important;
+  border-color: #FF6B00 !important;
+  color: #FF6B00 !important;
 }
 
 .message-card__next {
-  background: #ECFDF5;
+  background: #FFF2E8;
   padding: 12px 16px;
   border-radius: 12px;
   font-size: 14px;
-  color: #047857;
-  border: 1px solid #A7F3D0;
+  color: #C84C00;
+  border: 1px solid #FFC499;
   line-height: 1.5;
 }
 .next-icon {

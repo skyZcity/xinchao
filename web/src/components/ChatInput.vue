@@ -51,7 +51,7 @@ function handleSend() {
   padding: 16px 24px 20px;
   background: rgba(255, 255, 255, 0.85);
   backdrop-filter: blur(12px);
-  border-top: 1px solid #E2E8F0;
+  border-top: 1px solid #EFE7E1;
 }
 .chat-input-box {
   display: flex;
@@ -62,13 +62,13 @@ function handleSend() {
   background: white;
   padding: 6px 8px 6px 16px;
   border-radius: 20px;
-  border: 1px solid #CBD5E1;
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+  border: 1px solid #E5DCD5;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.04);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .chat-input-box:focus-within {
-  border-color: #10B981;
-  box-shadow: 0 4px 24px -2px rgba(16, 185, 129, 0.2);
+  border-color: #FF6B00;
+  box-shadow: 0 4px 24px -2px rgba(255, 107, 0, 0.25);
 }
 .custom-textarea :deep(.el-textarea__inner) {
   resize: none;
@@ -77,7 +77,7 @@ function handleSend() {
   padding: 8px 0;
   font-size: 15px;
   line-height: 1.5;
-  color: #0F172A;
+  color: #1E1915;
   background: transparent !important;
 }
 .send-btn {

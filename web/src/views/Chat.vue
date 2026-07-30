@@ -201,7 +201,7 @@ watch(error, (err) => {
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #F8FAFC;
+  background: #FAF8F5;
 }
 .chat-layout {
   flex: 1;
@@ -216,7 +216,7 @@ watch(error, (err) => {
   left: 14px;
   z-index: 20;
   background: white;
-  border: 1px solid #E2E8F0;
+  border: 1px solid #EFE7E1;
   border-radius: 10px;
   padding: 8px 14px;
   cursor: pointer;
@@ -226,7 +226,7 @@ watch(error, (err) => {
 .chat-sidebar {
   width: 290px;
   background: white;
-  border-right: 1px solid #E2E8F0;
+  border-right: 1px solid #EFE7E1;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
@@ -236,12 +236,12 @@ watch(error, (err) => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid #F1F5F9;
+  border-bottom: 1px solid #F7F2EC;
 }
 .chat-sidebar__header h3 {
   font-size: 15px;
   font-weight: 700;
-  color: #1E293B;
+  color: #1E1915;
 }
 .new-chat-btn {
   border-radius: 9999px !important;
@@ -260,15 +260,15 @@ watch(error, (err) => {
   border-radius: 14px;
   cursor: pointer;
   transition: all 0.2s ease;
-  color: #475569;
+  color: #574F4A;
 }
 .conversation-item:hover {
-  background: #F1F5F9;
-  color: #0F172A;
+  background: #FFF5F0;
+  color: #1E1915;
 }
 .conversation-item.active {
-  background: rgba(16, 185, 129, 0.1);
-  color: #059669;
+  background: rgba(255, 107, 0, 0.1);
+  color: #E65B00;
   font-weight: 600;
 }
 .conv-scene {
@@ -284,7 +284,7 @@ watch(error, (err) => {
 .conv-empty {
   padding: 32px 16px;
   text-align: center;
-  color: #94A3B8;
+  color: #9E948D;
   font-size: 14px;
 }
 .sidebar-overlay {
@@ -295,7 +295,7 @@ watch(error, (err) => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #F8FAFC;
+  background: #FAF8F5;
 }
 .chat-empty {
   flex: 1;
@@ -313,7 +313,7 @@ watch(error, (err) => {
   width: 80px;
   height: 80px;
   border-radius: 24px;
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(99, 102, 241, 0.15));
+  background: linear-gradient(135deg, rgba(255, 107, 0, 0.15), rgba(245, 158, 11, 0.15));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -326,10 +326,10 @@ watch(error, (err) => {
   margin-bottom: 10px;
   font-size: 26px;
   font-weight: 800;
-  color: #0F172A;
+  color: #1E1915;
 }
 .empty-hero p {
-  color: #64748B;
+  color: #574F4A;
   font-size: 15px;
 }
 .scene-grid {
@@ -349,12 +349,12 @@ watch(error, (err) => {
   cursor: pointer;
   transition: all 0.25s ease;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
-  border: 1px solid #E2E8F0;
+  border: 1px solid #EFE7E1;
 }
 .scene-card:hover {
   transform: translateY(-6px);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
-  border-color: var(--scene-color, #10B981);
+  box-shadow: 0 12px 28px rgba(255, 107, 0, 0.12);
+  border-color: var(--scene-color, #FF6B00);
 }
 .scene-icon {
   font-size: 38px;
@@ -367,7 +367,7 @@ watch(error, (err) => {
 .scene-name {
   font-size: 14px;
   font-weight: 700;
-  color: #1E293B;
+  color: #1E1915;
 }
 .chat-messages {
   flex: 1;
@@ -379,7 +379,7 @@ watch(error, (err) => {
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #64748B;
+  color: #574F4A;
   padding: 16px 20px;
   font-size: 14px;
   background: white;
@@ -396,7 +396,7 @@ watch(error, (err) => {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #10B981;
+  background: #FF6B00;
   animation: dot-bounce 1.4s infinite ease-in-out both;
 }
 .loading-dots span:nth-child(1) { animation-delay: -0.32s; }
@@ -406,7 +406,7 @@ watch(error, (err) => {
   40% { transform: scale(1); }
 }
 .chat-input-area {
-  border-top: 1px solid #E2E8F0;
+  border-top: 1px solid #EFE7E1;
   background: white;
 }
 .input-hints {
@@ -423,9 +423,9 @@ watch(error, (err) => {
   overflow-y: auto;
   margin-top: 16px;
   padding: 16px;
-  background: #F8FAFC;
+  background: #FAF8F5;
   border-radius: 14px;
-  border: 1px solid #E2E8F0;
+  border: 1px solid #EFE7E1;
 }
 .voice-msg {
   margin-bottom: 10px;
@@ -433,10 +433,10 @@ watch(error, (err) => {
   line-height: 1.5;
 }
 .voice-msg.user {
-  color: #059669;
+  color: #E65B00;
 }
 .voice-msg.assistant {
-  color: #4F46E5;
+  color: #FF3D00;
 }
 .voice-role {
   font-weight: 700;
@@ -462,7 +462,7 @@ watch(error, (err) => {
     display: block;
     position: absolute;
     inset: 0;
-    background: rgba(15, 23, 42, 0.4);
+    background: rgba(30, 25, 21, 0.4);
     backdrop-filter: blur(4px);
     z-index: 25;
   }

@@ -312,7 +312,7 @@ function handleGoogleLogin() {
 .login-page {
   min-height: 100vh;
   position: relative;
-  background: radial-gradient(circle at 50% 30%, #ECFDF5 0%, #F8FAFC 70%);
+  background: radial-gradient(circle at 50% 30%, #FFF2E8 0%, #FAF8F5 70%);
 }
 .login-container {
   display: flex;
@@ -323,13 +323,13 @@ function handleGoogleLogin() {
 .login-card {
   width: 100%;
   max-width: 460px;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-radius: 24px;
   padding: 44px 36px;
-  box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.08), 0 0 1px 1px rgba(255, 255, 255, 0.8) inset;
-  border: 1px solid rgba(226, 232, 240, 0.8);
+  box-shadow: 0 16px 40px -8px rgba(255, 107, 0, 0.1), 0 0 1px 1px rgba(255, 255, 255, 0.8) inset;
+  border: 1px solid rgba(239, 231, 225, 0.9);
   animation: fadeInUp 0.6s ease;
 }
 @keyframes fadeInUp {
@@ -353,13 +353,13 @@ function handleGoogleLogin() {
 .login-title {
   font-size: 30px;
   font-weight: 900;
-  color: #0F172A;
+  color: #1E1915;
   margin-bottom: 8px;
   letter-spacing: -0.5px;
 }
 .login-desc {
   font-size: 14px;
-  color: #64748B;
+  color: #574F4A;
 }
 
 /* Tabs */
@@ -367,7 +367,7 @@ function handleGoogleLogin() {
   display: flex;
   gap: 4px;
   margin-bottom: 28px;
-  background: #F1F5F9;
+  background: #F7F2EC;
   border-radius: 16px;
   padding: 4px;
 }
@@ -378,16 +378,16 @@ function handleGoogleLogin() {
   border-radius: 12px;
   font-size: 14px;
   font-weight: 600;
-  color: #64748B;
+  color: #574F4A;
   cursor: pointer;
   transition: all 0.25s ease;
   white-space: nowrap;
 }
 .tab.active {
   background: #FFFFFF;
-  color: #0F172A;
+  color: #FF6B00;
   font-weight: 700;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 4px 12px rgba(255, 107, 0, 0.08);
 }
 
 .login-input :deep(.el-input__wrapper) {
@@ -413,28 +413,22 @@ function handleGoogleLogin() {
   height: 50px !important;
   font-size: 16px !important;
   font-weight: 700 !important;
-  background: linear-gradient(135deg, #10B981, #059669) !important;
+  background: linear-gradient(135deg, #FF6B00, #FF3D00) !important;
   border: none !important;
-  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.35) !important;
+  box-shadow: 0 4px 16px rgba(255, 107, 0, 0.35) !important;
   transition: all 0.25s ease !important;
 }
 .submit-btn.account-btn {
-  background: linear-gradient(135deg, #6366F1, #4F46E5) !important;
-  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35) !important;
+  background: linear-gradient(135deg, #FF7A00, #E65B00) !important;
+  box-shadow: 0 4px 16px rgba(255, 122, 0, 0.35) !important;
 }
 .submit-btn.register-btn {
-  background: linear-gradient(135deg, #8B5CF6, #7C3AED) !important;
-  box-shadow: 0 4px 16px rgba(139, 92, 246, 0.35) !important;
+  background: linear-gradient(135deg, #FF5252, #FF1744) !important;
+  box-shadow: 0 4px 16px rgba(255, 82, 82, 0.35) !important;
 }
 .submit-btn:hover:not(:disabled) {
   transform: translateY(-2px) !important;
-  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.45) !important;
-}
-.submit-btn.account-btn:hover:not(:disabled) {
-  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.45) !important;
-}
-.submit-btn.register-btn:hover:not(:disabled) {
-  box-shadow: 0 8px 24px rgba(139, 92, 246, 0.45) !important;
+  box-shadow: 0 8px 24px rgba(255, 107, 0, 0.45) !important;
 }
 .login-divider {
   text-align: center;
@@ -448,14 +442,14 @@ function handleGoogleLogin() {
   right: 0;
   top: 50%;
   height: 1px;
-  background: #E2E8F0;
+  background: #EFE7E1;
 }
 .login-divider span {
   position: relative;
   background: #FFFFFF;
   padding: 0 16px;
   font-size: 13px;
-  color: #94A3B8;
+  color: #9E948D;
   border-radius: 9999px;
 }
 .google-btn {
@@ -463,13 +457,13 @@ function handleGoogleLogin() {
   border-radius: 14px !important;
   height: 48px !important;
   font-size: 15px !important;
-  border: 1px solid #E2E8F0 !important;
+  border: 1px solid #EFE7E1 !important;
   transition: all 0.25s ease !important;
   font-weight: 600 !important;
 }
 .google-btn:hover {
-  border-color: #3B82F6 !important;
-  box-shadow: 0 4px 14px rgba(59, 130, 246, 0.15) !important;
+  border-color: #FF6B00 !important;
+  box-shadow: 0 4px 14px rgba(255, 107, 0, 0.15) !important;
 }
 .google-icon {
   display: inline-flex;
@@ -488,7 +482,7 @@ function handleGoogleLogin() {
   text-align: center;
   margin-top: 24px;
   font-size: 12px;
-  color: #94A3B8;
+  color: #9E948D;
 }
 
 @media (max-width: 480px) {

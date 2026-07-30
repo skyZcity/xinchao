@@ -139,7 +139,7 @@ onMounted(() => {
 <style scoped>
 .profile-page {
   min-height: 100vh;
-  background: radial-gradient(circle at 50% 0%, #ECFDF5 0%, #F8FAFC 60%);
+  background: radial-gradient(circle at 50% 0%, #FFF2E8 0%, #FAF8F5 60%);
 }
 .profile-content {
   max-width: 680px;
@@ -153,7 +153,7 @@ onMounted(() => {
 .page-header h1 {
   font-size: 34px;
   font-weight: 900;
-  color: #0F172A;
+  color: #1E1915;
   letter-spacing: -0.5px;
 }
 @keyframes fadeInUp {
@@ -171,7 +171,7 @@ onMounted(() => {
   font-size: 19px;
   font-weight: 800;
   margin-bottom: 18px;
-  color: #0F172A;
+  color: #1E1915;
   letter-spacing: -0.3px;
 }
 /* User Banner */
@@ -179,11 +179,11 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 24px;
-  background: linear-gradient(135deg, #10B981, #059669);
+  background: linear-gradient(135deg, #FF6B00, #FF3D00);
   border-radius: 24px;
   padding: 32px 28px;
   color: white;
-  box-shadow: 0 8px 28px -4px rgba(16, 185, 129, 0.35);
+  box-shadow: 0 8px 28px -4px rgba(255, 107, 0, 0.35);
 }
 .user-banner__avatar {
   width: 72px;
@@ -216,24 +216,24 @@ onMounted(() => {
   border-radius: 20px;
   padding: 28px;
   box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.04);
-  border: 1px solid #E2E8F0;
+  border: 1px solid #EFE7E1;
 }
 .section-card h3 {
   font-size: 18px;
   font-weight: 800;
   margin-bottom: 20px;
-  color: #0F172A;
+  color: #1E1915;
 }
 .edit-form :deep(.el-input__wrapper) {
   border-radius: 12px !important;
 }
 .save-btn {
   border-radius: 12px !important;
-  background: linear-gradient(135deg, #10B981, #059669) !important;
+  background: linear-gradient(135deg, #FF6B00, #FF3D00) !important;
   border: none !important;
   padding: 12px 24px !important;
   font-weight: 700 !important;
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3) !important;
+  box-shadow: 0 4px 14px rgba(255, 107, 0, 0.35) !important;
 }
 /* Quick Links */
 .quick-links {
@@ -251,7 +251,7 @@ onMounted(() => {
   border-radius: 18px;
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  border: 1px solid #E2E8F0;
+  border: 1px solid #EFE7E1;
   position: relative;
   overflow: hidden;
   box-shadow: 0 2px 8px rgba(0,0,0,0.03);
@@ -263,7 +263,7 @@ onMounted(() => {
   left: 0;
   right: 0;
   height: 4px;
-  background: var(--link-color, #10B981);
+  background: var(--link-color, #FF6B00);
   transform: scaleX(0);
   transition: transform 0.3s ease;
 }
@@ -272,8 +272,8 @@ onMounted(() => {
 }
 .quick-link-card:hover {
   transform: translateY(-6px);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
-  border-color: rgba(16, 185, 129, 0.2);
+  box-shadow: 0 12px 28px rgba(255, 107, 0, 0.12);
+  border-color: rgba(255, 107, 0, 0.25);
 }
 .link-icon {
   font-size: 34px;
@@ -285,7 +285,7 @@ onMounted(() => {
 .link-text {
   font-size: 13px;
   font-weight: 700;
-  color: #1E293B;
+  color: #1E1915;
 }
 
 @media (max-width: 768px) {

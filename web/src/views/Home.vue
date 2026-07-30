@@ -127,10 +127,10 @@ const router = useRouter()
 const userStore = useUserStore()
 
 const features = [
-  { icon: '🤖', title: 'AI 实时陪练', desc: '24小时随时对话练习，流式输出，像真人老师一样应答', color: 'green' },
-  { icon: '📚', title: '知识库增强', desc: '导入专业教材与定制词库，AI 依托知识精准辅导', color: 'blue' },
+  { icon: '🤖', title: 'AI 实时陪练', desc: '24小时随时对话练习，流式输出，像真人老师一样应答', color: 'orange' },
+  { icon: '📚', title: '知识库增强', desc: '导入专业教材与定制词库，AI 依托知识精准辅导', color: 'amber' },
   { icon: '🎤', title: '发音纠错', desc: 'Whisper 语音识别 + 声调检测，逐字辅导纯正口音', color: 'purple' },
-  { icon: '🎓', title: 'AI 课程生成', desc: '根据目标自由生成实用课程，包含丰富例句与语法解析', color: 'orange' },
+  { icon: '🎓', title: 'AI 课程生成', desc: '根据目标自由生成实用课程，包含丰富例句与语法解析', color: 'coral' },
   { icon: '🏆', title: '每日任务', desc: '轻松打卡赚积分，解锁成就徽章，保持学习动力', color: 'yellow' },
   { icon: '🔊', title: '语音跟读', desc: '清晰示范发音，支持录音对比与实时评测反馈', color: 'pink' },
 ]
@@ -178,7 +178,7 @@ function goScene(_key: string) {
   position: relative;
   text-align: center;
   padding: 100px 24px 90px;
-  background: radial-gradient(circle at 50% 0%, #ECFDF5 0%, #F8FAFC 70%);
+  background: radial-gradient(circle at 50% 0%, #FFF2E8 0%, #FAF8F5 70%);
   overflow: hidden;
 }
 .hero__bg-mesh {
@@ -188,7 +188,7 @@ function goScene(_key: string) {
   transform: translateX(-50%);
   width: 1000px;
   height: 600px;
-  background: radial-gradient(circle, rgba(16, 185, 129, 0.12) 0%, rgba(99, 102, 241, 0.08) 50%, rgba(255, 255, 255, 0) 70%);
+  background: radial-gradient(circle, rgba(255, 107, 0, 0.16) 0%, rgba(245, 158, 11, 0.1) 50%, rgba(255, 255, 255, 0) 70%);
   filter: blur(60px);
   pointer-events: none;
 }
@@ -225,18 +225,18 @@ function goScene(_key: string) {
   border-radius: 9999px;
   font-size: 13px;
   font-weight: 600;
-  color: #059669;
+  color: #E65B00;
   margin-bottom: 28px;
-  border: 1px solid rgba(16, 185, 129, 0.25);
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(255, 107, 0, 0.25);
+  box-shadow: 0 4px 12px rgba(255, 107, 0, 0.1);
   animation: fadeInDown 0.6s ease;
 }
 .badge-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #10B981;
-  box-shadow: 0 0 8px #10B981;
+  background: #FF6B00;
+  box-shadow: 0 0 8px #FF6B00;
   animation: pulse 2s infinite;
 }
 @keyframes pulse {
@@ -253,11 +253,11 @@ function goScene(_key: string) {
 }
 .title-line {
   display: block;
-  color: #0F172A;
+  color: #1E1915;
 }
 .title-highlight {
   display: block;
-  background: linear-gradient(135deg, #10B981 0%, #3B82F6 50%, #6366F1 100%);
+  background: linear-gradient(135deg, #FF6B00 0%, #FF3D00 50%, #F59E0B 100%);
   background-size: 200% 200%;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -270,7 +270,7 @@ function goScene(_key: string) {
 }
 .hero__subtitle {
   font-size: 19px;
-  color: #475569;
+  color: #574F4A;
   margin-bottom: 40px;
   font-weight: 400;
   line-height: 1.6;
@@ -288,19 +288,21 @@ function goScene(_key: string) {
   padding: 16px 36px !important;
   font-size: 16px !important;
   font-weight: 700 !important;
+  background: linear-gradient(135deg, #FF6B00, #FF3D00) !important;
+  box-shadow: 0 4px 16px rgba(255, 107, 0, 0.35) !important;
 }
 .secondary-btn {
   border-radius: 9999px !important;
   padding: 16px 32px !important;
   font-size: 16px !important;
   font-weight: 600 !important;
-  border: 1px solid #CBD5E1 !important;
+  border: 1px solid #EFE7E1 !important;
   background: white !important;
-  color: #334155 !important;
+  color: #574F4A !important;
 }
 .secondary-btn:hover {
-  border-color: #10B981 !important;
-  color: #10B981 !important;
+  border-color: #FF6B00 !important;
+  color: #FF6B00 !important;
 }
 .hero__stats {
   display: inline-flex;
@@ -318,18 +320,18 @@ function goScene(_key: string) {
   display: block;
   font-size: 28px;
   font-weight: 800;
-  color: #10B981;
+  color: #FF6B00;
   letter-spacing: -0.5px;
 }
 .stat-label {
   font-size: 13px;
-  color: #64748B;
+  color: #9E948D;
   font-weight: 500;
 }
 .stat-divider {
   width: 1px;
   height: 36px;
-  background: #E2E8F0;
+  background: #EFE7E1;
 }
 
 /* ── Section Common Header ─────────────────────────── */
@@ -342,20 +344,20 @@ function goScene(_key: string) {
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 1.5px;
-  color: #10B981;
+  color: #FF6B00;
   margin-bottom: 8px;
   text-transform: uppercase;
 }
 .section-title {
   font-size: 36px;
   font-weight: 800;
-  color: #0F172A;
+  color: #1E1915;
   margin-bottom: 12px;
   letter-spacing: -0.5px;
 }
 .section-subtitle {
   font-size: 16px;
-  color: #64748B;
+  color: #574F4A;
 }
 
 /* ── Features ──────────────────────────────────────── */
@@ -374,15 +376,15 @@ function goScene(_key: string) {
   padding: 36px 30px;
   border-radius: 20px;
   background: white;
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
-  border: 1px solid #E2E8F0;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.04);
+  border: 1px solid #EFE7E1;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   animation: fadeInUp 0.6s ease both;
 }
 .feature-card:hover {
   transform: translateY(-8px);
-  box-shadow: 0 16px 36px -4px rgba(16, 185, 129, 0.15);
-  border-color: rgba(16, 185, 129, 0.4);
+  box-shadow: 0 16px 36px -4px rgba(255, 107, 0, 0.18);
+  border-color: rgba(255, 107, 0, 0.4);
 }
 .feature-card__icon-wrap {
   width: 60px;
@@ -397,12 +399,12 @@ function goScene(_key: string) {
 .feature-card:hover .feature-card__icon-wrap {
   transform: scale(1.1) rotate(6deg);
 }
-.icon-green { background: #ECFDF5; color: #10B981; }
-.icon-blue { background: #EFF6FF; color: #3B82F6; }
+.icon-orange { background: #FFF2E8; color: #FF6B00; }
+.icon-amber { background: #FEF3C7; color: #D97706; }
 .icon-purple { background: #F5F3FF; color: #8B5CF6; }
-.icon-orange { background: #FFF7ED; color: #F97316; }
-.icon-yellow { background: #FEFCE8; color: #EAB308; }
-.icon-pink { background: #FDF2F8; color: #EC4899; }
+.icon-coral { background: #FFE4E6; color: #E11D48; }
+.icon-yellow { background: #FEFCE8; color: #CA8A04; }
+.icon-pink { background: #FDF2F8; color: #DB2777; }
 .feature-card__icon {
   font-size: 30px;
 }
@@ -410,10 +412,10 @@ function goScene(_key: string) {
   font-size: 20px;
   font-weight: 700;
   margin-bottom: 10px;
-  color: #0F172A;
+  color: #1E1915;
 }
 .feature-card p {
-  color: #64748B;
+  color: #574F4A;
   font-size: 15px;
   line-height: 1.6;
 }
@@ -491,8 +493,8 @@ function goScene(_key: string) {
   margin: 0 auto;
   text-align: center;
   padding: 56px 40px;
-  background: linear-gradient(135deg, rgba(236, 253, 245, 0.9), rgba(239, 246, 255, 0.9));
-  border: 1px solid rgba(16, 185, 129, 0.3);
+  background: linear-gradient(135deg, rgba(255, 242, 232, 0.95), rgba(254, 243, 199, 0.9));
+  border: 1px solid rgba(255, 107, 0, 0.3);
 }
 .cta-emoji {
   font-size: 52px;
@@ -503,11 +505,11 @@ function goScene(_key: string) {
   font-size: 30px;
   font-weight: 800;
   margin-bottom: 12px;
-  color: #0F172A;
+  color: #1E1915;
   letter-spacing: -0.5px;
 }
 .cta-card p {
-  color: #475569;
+  color: #574F4A;
   font-size: 16px;
   margin-bottom: 32px;
 }
@@ -516,9 +518,9 @@ function goScene(_key: string) {
 .footer {
   text-align: center;
   padding: 40px 24px;
-  border-top: 1px solid #E2E8F0;
+  border-top: 1px solid #EFE7E1;
   background: white;
-  color: #64748B;
+  color: #9E948D;
   font-size: 14px;
   font-weight: 500;
 }
