@@ -1,64 +1,72 @@
 <template>
   <header class="app-header">
-    <div class="app-header__inner">
-      <router-link to="/" class="app-header__logo">
-        <div class="logo-icon-wrapper">
-          <span class="logo-icon">🇻🇳</span>
+    <div class="app-header__container">
+      <router-link to="/" class="app-header__brand">
+        <div class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="#F97316" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M2 17L12 22L22 17" stroke="#F97316" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M2 12L12 17L22 12" stroke="#F97316" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
         </div>
-        <span class="logo-text">XinChao</span>
+        <span class="brand-title">XinChao</span>
+        <span class="brand-badge">AI</span>
       </router-link>
+
       <nav class="app-header__nav">
         <template v-if="userStore.isLoggedIn()">
-          <router-link to="/learn" class="nav-link" active-class="nav-link--active">
-            <span class="nav-icon">📚</span>
+          <router-link to="/learn" class="nav-item" active-class="nav-item--active">
             入门学习
           </router-link>
-          <router-link to="/scenes" class="nav-link" active-class="nav-link--active">
-            <span class="nav-icon">💬</span>
+          <router-link to="/scenes" class="nav-item" active-class="nav-item--active">
             场景对话
           </router-link>
-          <el-dropdown trigger="click">
-            <span class="user-dropdown">
-              <el-avatar :size="34" :src="userStore.userInfo?.avatar" class="user-avatar">
-                {{ (userStore.userInfo?.nickname || '我')[0] }}
+          
+          <el-dropdown trigger="click" placement="bottom-end">
+            <div class="user-trigger">
+              <el-avatar :size="32" :src="userStore.userInfo?.avatar" class="user-avatar">
+                {{ (userStore.userInfo?.nickname || '我')[0].toUpperCase() }}
               </el-avatar>
-              <span class="user-name">{{ userStore.userInfo?.nickname || '我' }}</span>
-              <span class="dropdown-chevron">▾</span>
-            </span>
+              <span class="user-nickname">{{ userStore.userInfo?.nickname || '我的账号' }}</span>
+              <svg class="chevron-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M6 9l6 6 6-6"/>
+              </svg>
+            </div>
             <template #dropdown>
-              <el-dropdown-menu class="custom-dropdown-menu">
+              <el-dropdown-menu class="header-menu">
                 <el-dropdown-item @click="$router.push('/profile')">
-                  <span class="menu-icon">👤</span> 个人中心
+                  个人中心
                 </el-dropdown-item>
                 <el-dropdown-item @click="$router.push('/settings')">
-                  <span class="menu-icon">⚙️</span> 模型设置
+                  模型设置
                 </el-dropdown-item>
                 <el-dropdown-item @click="$router.push('/knowledge')">
-                  <span class="menu-icon">📚</span> 知识库
+                  知识库
                 </el-dropdown-item>
                 <el-dropdown-item @click="$router.push('/daily-tasks')">
-                  <span class="menu-icon">🎯</span> 每日任务
+                  每日任务
                 </el-dropdown-item>
                 <el-dropdown-item @click="$router.push('/course')">
-                  <span class="menu-icon">🎓</span> AI 课程
+                  AI 课程
                 </el-dropdown-item>
                 <el-dropdown-item @click="$router.push('/vocabulary')">
-                  <span class="menu-icon">📝</span> 生词本
+                  生词本
                 </el-dropdown-item>
                 <el-dropdown-item @click="$router.push('/stats')">
-                  <span class="menu-icon">📊</span> 学习记录
+                  学习记录
                 </el-dropdown-item>
                 <el-dropdown-item divided @click="handleLogout">
-                  <span class="menu-icon">🚪</span> 退出登录
+                  退出登录
                 </el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
         </template>
+        
         <template v-else>
-          <el-button @click="$router.push('/login')" class="login-btn">登录</el-button>
-          <el-button type="primary" @click="$router.push('/login')" class="start-btn">
-            🚀 开始学习
+          <button class="btn-text" @click="$router.push('/login')">登录</button>
+          <el-button type="primary" size="default" @click="$router.push('/login')">
+            免费体验
           </el-button>
         </template>
       </nav>
@@ -80,149 +88,125 @@ function handleLogout() {
 
 <style scoped>
 .app-header {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid rgba(239, 231, 225, 0.8);
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--color-border);
   position: sticky;
   top: 0;
   z-index: 100;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
-.app-header__inner {
-  max-width: 1200px;
+.app-header__container {
+  max-width: 1140px;
   margin: 0 auto;
   padding: 0 24px;
-  height: 68px;
+  height: 64px;
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-.app-header__logo {
+.app-header__brand {
   display: flex;
   align-items: center;
   gap: 10px;
   text-decoration: none;
-  font-weight: 800;
-  font-size: 22px;
-  transition: transform 0.25s ease;
 }
-.app-header__logo:hover {
-  transform: scale(1.03);
-}
-.logo-icon-wrapper {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, rgba(255, 107, 0, 0.15), rgba(245, 158, 11, 0.15));
+.brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #FFF7ED;
+  border: 1px solid #FFEDD5;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(255, 107, 0, 0.25);
 }
-.logo-icon {
-  font-size: 22px;
-  animation: wave 2.5s ease-in-out infinite;
-}
-@keyframes wave {
-  0%, 100% { transform: rotate(0deg); }
-  25% { transform: rotate(-8deg); }
-  75% { transform: rotate(8deg); }
-}
-.logo-text {
-  background: linear-gradient(135deg, #FF6B00, #FF3D00);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+.brand-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #0F172A;
   letter-spacing: -0.5px;
+}
+.brand-badge {
+  font-size: 10px;
+  font-weight: 700;
+  color: #EA580C;
+  background: #FFF7ED;
+  border: 1px solid #FFEDD5;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
 }
 .app-header__nav {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
 }
-.nav-link {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.nav-item {
   text-decoration: none;
-  color: #574F4A;
+  color: #475569;
   font-size: 14px;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 8px;
+  transition: all 0.15s ease;
+}
+.nav-item:hover {
+  color: #0F172A;
+  background: #F1F5F9;
+}
+.nav-item--active {
+  color: #EA580C !important;
   font-weight: 600;
-  padding: 8px 16px;
-  border-radius: 9999px;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  background: #FFF7ED !important;
 }
-.nav-link:hover {
-  background: rgba(255, 245, 240, 0.9);
-  color: #FF6B00;
-}
-.nav-link--active {
-  background: rgba(255, 107, 0, 0.1) !important;
-  color: #E65B00 !important;
-}
-.nav-icon {
-  font-size: 16px;
-}
-.user-dropdown {
+.user-trigger {
   display: flex;
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  padding: 4px 10px 4px 4px;
-  border-radius: 9999px;
-  border: 1px solid #EFE7E1;
-  background: rgba(255, 255, 255, 0.9);
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  padding: 4px 8px;
+  border-radius: 8px;
+  transition: background 0.15s ease;
 }
-.user-dropdown:hover {
-  border-color: #FF6B00;
-  box-shadow: 0 2px 8px rgba(255, 107, 0, 0.18);
+.user-trigger:hover {
+  background: #F1F5F9;
 }
 .user-avatar {
-  background: linear-gradient(135deg, #FF6B00, #FF3D00) !important;
+  background: #F97316 !important;
   color: white !important;
-  font-weight: 700;
-  box-shadow: 0 2px 6px rgba(255, 107, 0, 0.3);
-}
-.user-name {
-  font-size: 14px;
   font-weight: 600;
-  color: #1E1915;
+  font-size: 13px;
 }
-.dropdown-chevron {
-  font-size: 12px;
-  color: #9E948D;
+.user-nickname {
+  font-size: 14px;
+  font-weight: 500;
+  color: #334155;
 }
-.menu-icon {
-  margin-right: 8px;
-  font-size: 15px;
+.chevron-icon {
+  color: #94A3B8;
 }
-.login-btn {
-  border-radius: 9999px !important;
-  border: 1px solid #EFE7E1 !important;
-  color: #574F4A !important;
+.btn-text {
+  background: transparent;
+  border: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: #475569;
+  cursor: pointer;
+  padding: 8px 14px;
+  border-radius: 8px;
+  transition: all 0.15s ease;
 }
-.login-btn:hover {
-  border-color: #FF6B00 !important;
-  color: #FF6B00 !important;
-}
-.start-btn {
-  border-radius: 9999px !important;
-  background: linear-gradient(135deg, #FF6B00, #FF3D00) !important;
-  border: none !important;
-  padding: 10px 20px !important;
-  box-shadow: 0 4px 14px rgba(255, 107, 0, 0.35) !important;
+.btn-text:hover {
+  color: #0F172A;
+  background: #F1F5F9;
 }
 
 @media (max-width: 768px) {
-  .nav-link {
+  .nav-item {
     display: none;
   }
-  .user-name {
-    display: none;
-  }
-  .dropdown-chevron {
+  .user-nickname {
     display: none;
   }
 }

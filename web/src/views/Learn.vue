@@ -3,9 +3,9 @@
     <AppHeader />
     <div class="learn-container">
       <div class="learn-header">
-        <span class="header-badge">FOUNDATION COURSES</span>
-        <h1 class="page-title">入门基础学习</h1>
-        <p class="page-desc">系统化掌握三语基础，从发音字母到核心语法</p>
+        <span class="section-tag">COURSES</span>
+        <h1 class="page-title">基础知识与语法</h1>
+        <p class="page-desc">系统掌握字母表、音标发音与核心句型语法</p>
       </div>
 
       <!-- Language switcher -->
@@ -23,10 +23,12 @@
       </div>
 
       <!-- Due count banner -->
-      <div v-if="dueCount > 0" class="due-banner hover-lift" @click="go('/learn/flashcards')">
-        <span class="due-icon">🃏</span>
-        <span class="due-text">你有 <strong>{{ dueCount }}</strong> 张词汇卡片等待复习</span>
-        <span class="due-arrow">→</span>
+      <div v-if="dueCount > 0" class="due-banner hover-card" @click="go('/learn/flashcards')">
+        <div class="due-info">
+          <span class="due-title">待复习词汇卡片</span>
+          <span class="due-count">你有 <strong>{{ dueCount }}</strong> 张卡片等待复习</span>
+        </div>
+        <span class="due-action">立即复习 →</span>
       </div>
 
       <!-- Module cards -->
@@ -34,11 +36,10 @@
         <div
           v-for="mod in modules"
           :key="mod.key"
-          class="module-card hover-lift"
+          class="module-card hover-card"
           @click="go(mod.route)"
         >
-          <div class="mod-icon" :style="{ background: mod.gradient }">{{ mod.icon }}</div>
-          <div class="mod-info">
+          <div class="mod-main">
             <h3 class="mod-title">{{ mod.title }}</h3>
             <p class="mod-desc">{{ mod.desc }}</p>
           </div>
@@ -67,9 +68,9 @@ const languages = [
 ]
 
 const modules = [
-  { key: 'alphabet', icon: '📖', title: '字母与发音入门', desc: '掌握字母表、元音辅音与声调发音细节', color: '#FF7A00', gradient: 'linear-gradient(135deg, #FF7A00, #FF9E59)', route: '/learn/alphabet' },
-  { key: 'grammar', icon: '📝', title: '核心语法导引', desc: '梳理高频使用句型、时态与常用结构', color: '#8B5CF6', gradient: 'linear-gradient(135deg, #8B5CF6, #A78BFA)', route: '/learn/grammar' },
-  { key: 'flashcard', icon: '🃏', title: '智能卡片复习', desc: '依托艾宾浩斯记忆曲线高效识记生词', color: '#FF6B00', gradient: 'linear-gradient(135deg, #FF6B00, #FF3D00)', route: '/learn/flashcards' },
+  { key: 'alphabet', title: '字母与发音入门', desc: '掌握字母表、元音辅音与声调发音细节', route: '/learn/alphabet' },
+  { key: 'grammar', title: '核心语法导引', desc: '梳理高频使用句型、时态与常用结构', route: '/learn/grammar' },
+  { key: 'flashcard', title: '智能卡片复习', desc: '依托记忆曲线高效识记生词', route: '/learn/flashcards' },
 ]
 
 async function loadDueCount() {
@@ -96,196 +97,149 @@ onMounted(loadDueCount)
 <style scoped>
 .learn-page {
   min-height: 100vh;
-  background: radial-gradient(circle at 50% 0%, #FFF2E8 0%, #FAF8F5 60%);
+  background: var(--color-bg);
 }
 .learn-container {
-  max-width: 860px;
+  max-width: 820px;
   margin: 0 auto;
   padding: 50px 24px 80px;
-  animation: fadeInUp 0.6s ease;
 }
-
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
 .learn-header {
   text-align: center;
-  margin-bottom: 36px;
+  margin-bottom: 32px;
 }
-.header-badge {
+.section-tag {
   display: inline-block;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 1.5px;
-  color: #FF6B00;
+  color: #EA580C;
   margin-bottom: 8px;
 }
-
 .page-title {
-  font-size: 36px;
-  font-weight: 900;
-  color: #1E1915;
-  margin: 0 0 10px;
+  font-size: 32px;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0 0 8px;
   letter-spacing: -0.5px;
 }
-
 .page-desc {
-  font-size: 16px;
-  color: #574F4A;
-  margin: 0;
+  font-size: 15px;
+  color: #64748B;
 }
 
 .lang-switcher {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   margin-bottom: 32px;
   justify-content: center;
 }
-
 .lang-btn {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 24px;
-  border: 1px solid #EFE7E1;
-  border-radius: 9999px;
+  padding: 8px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
   background: #FFFFFF;
   cursor: pointer;
-  transition: all 0.25s ease;
+  transition: all 0.15s ease;
   font-size: 14px;
-  font-weight: 600;
-  color: #574F4A;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  font-weight: 500;
+  color: #475569;
 }
-
 .lang-btn:hover {
-  border-color: #FF6B00;
-  color: #FF6B00;
+  border-color: #CBD5E1;
+  color: #0F172A;
 }
-
 .lang-btn.active {
-  border-color: #FF6B00;
-  background: rgba(255, 107, 0, 0.1);
-  color: #E65B00;
-  font-weight: 700;
+  border-color: #FFEDD5;
+  background: #FFF7ED;
+  color: #EA580C;
+  font-weight: 600;
 }
-
 .lang-flag {
-  font-size: 20px;
+  font-size: 18px;
 }
 
 .due-banner {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 18px 28px;
-  background: linear-gradient(135deg, #FF6B00, #FF3D00);
-  border-radius: 20px;
-  color: #fff;
+  justify-content: space-between;
+  padding: 20px 24px;
+  background: #FFF7ED;
+  border: 1px solid #FFEDD5;
+  border-radius: 14px;
   cursor: pointer;
-  margin-bottom: 32px;
-  box-shadow: 0 6px 20px rgba(255, 107, 0, 0.35);
+  margin-bottom: 28px;
 }
-
-.due-icon {
-  font-size: 28px;
+.due-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-
-.due-text {
-  flex: 1;
-  font-size: 16px;
-  font-weight: 500;
+.due-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #C2410C;
 }
-
-.due-arrow {
-  font-size: 20px;
-  font-weight: 800;
+.due-count {
+  font-size: 13px;
+  color: #9A3412;
+}
+.due-action {
+  font-size: 13px;
+  font-weight: 700;
+  color: #EA580C;
 }
 
 .module-grid {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
-
 .module-card {
   display: flex;
   align-items: center;
-  gap: 20px;
+  justify-content: space-between;
   padding: 24px 28px;
   background: #FFFFFF;
-  border-radius: 22px;
-  border: 1px solid #EFE7E1;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
 }
-
-.module-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 16px 36px rgba(255, 107, 0, 0.12);
-  border-color: rgba(255, 107, 0, 0.3);
-}
-
-.mod-icon {
-  width: 58px;
-  height: 58px;
-  border-radius: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28px;
-  flex-shrink: 0;
-  color: white;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-}
-
-.mod-info {
+.mod-main {
   flex: 1;
 }
-
 .mod-title {
-  font-size: 19px;
-  font-weight: 800;
-  color: #1E1915;
-  margin: 0 0 6px;
-  letter-spacing: -0.3px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0 0 4px;
 }
-
 .mod-desc {
   font-size: 14px;
-  color: #574F4A;
+  color: #64748B;
   margin: 0;
-  line-height: 1.5;
 }
-
 .mod-arrow {
-  font-size: 20px;
-  color: #9E948D;
+  font-size: 18px;
+  color: #94A3B8;
   font-weight: 700;
-  transition: transform 0.3s ease;
+  transition: transform 0.15s ease;
 }
-
 .module-card:hover .mod-arrow {
   transform: translateX(4px);
-  color: #FF6B00;
+  color: #F97316;
 }
 
 @media (max-width: 768px) {
   .learn-container {
-    padding: 30px 16px 60px;
+    padding: 24px 16px;
   }
-
   .page-title {
-    font-size: 26px;
+    font-size: 24px;
   }
-
-  .lang-switcher {
-    flex-wrap: wrap;
-  }
-
   .module-card {
     padding: 18px;
   }

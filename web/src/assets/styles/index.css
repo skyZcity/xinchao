@@ -1,44 +1,41 @@
 :root {
-  /* Brand Colors - Vibrant Orange Theme */
-  --color-primary: #FF6B00;
-  --color-primary-light: #FF8833;
-  --color-primary-dark: #E65B00;
-  --color-secondary: #FF3D00;
-  --color-secondary-light: #FF7043;
-  --color-accent: #F59E0B;
+  /* Brand Color Tokens - Professional Modern EdTech Palette */
+  --color-primary: #F97316;
+  --color-primary-hover: #EA580C;
+  --color-primary-active: #C2410C;
+  --color-primary-light: #FFF7ED;
+  --color-primary-border: #FFEDD5;
+
+  /* Accent Colors */
+  --color-accent-indigo: #4F46E5;
+  --color-accent-emerald: #10B981;
+  --color-accent-rose: #F43F5E;
   
-  /* Backgrounds & Surface */
-  --color-bg: #FAF8F5;
+  /* Neutral Color Scale */
+  --color-bg: #FAFAFA;
   --color-surface: #FFFFFF;
-  --color-surface-hover: #FFF5F0;
-  --color-glass: rgba(255, 255, 255, 0.85);
-  --color-glass-border: rgba(255, 255, 255, 0.7);
-  
-  /* Text & Typography */
-  --color-text-primary: #1E1915;
-  --color-text-secondary: #574F4A;
-  --color-text-muted: #9E948D;
-  
-  /* Borders & Dividers */
-  --color-border: #EFE7E1;
-  --color-border-subtle: #F7F2EC;
+  --color-surface-hover: #F8FAFC;
+  --color-text-primary: #0F172A;
+  --color-text-secondary: #475569;
+  --color-text-muted: #94A3B8;
+  --color-border: #E2E8F0;
+  --color-border-subtle: #F1F5F9;
   
   /* Shadows */
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
-  --shadow-md: 0 4px 14px -2px rgba(255, 107, 0, 0.12), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
-  --shadow-lg: 0 12px 28px -4px rgba(255, 107, 0, 0.18), 0 4px 12px -2px rgba(0, 0, 0, 0.04);
-  --shadow-glow: 0 0 24px rgba(255, 107, 0, 0.35);
-  --shadow-glass: 0 8px 32px 0 rgba(255, 107, 0, 0.08);
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 16px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+  --shadow-lg: 0 12px 32px -4px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.03);
 
-  /* Element Plus Theme Colors (Orange Override) */
-  --el-color-primary: #FF6B00;
-  --el-color-primary-light-3: #FF8833;
-  --el-color-primary-light-5: #FFA666;
-  --el-color-primary-light-7: #FFC499;
-  --el-color-primary-light-9: #FFF2E8;
-  --el-color-primary-dark-2: #E65B00;
-  --el-border-radius-base: 12px;
-  --el-border-radius-small: 8px;
+  /* Element Plus Theme Overrides */
+  --el-color-primary: #F97316;
+  --el-color-primary-light-3: #FB923C;
+  --el-color-primary-light-5: #FDBA74;
+  --el-color-primary-light-7: #FED7AA;
+  --el-color-primary-light-9: #FFF7ED;
+  --el-color-primary-dark-2: #EA580C;
+  --el-border-radius-base: 10px;
+  --el-border-radius-small: 6px;
   --el-border-radius-round: 9999px;
   --el-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
@@ -52,7 +49,7 @@
 html, body {
   width: 100%;
   height: 100%;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background-color: var(--color-bg);
   color: var(--color-text-primary);
   -webkit-font-smoothing: antialiased;
@@ -64,137 +61,105 @@ html, body {
 }
 
 /* ── Utility Classes ───────────────────────────────── */
-.glass-card {
-  background: var(--color-glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--color-glass-border);
+.card-clean {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 16px;
-  box-shadow: var(--shadow-glass);
+  box-shadow: var(--shadow-sm);
 }
 
-.gradient-text {
-  background: linear-gradient(135deg, #FF6B00 0%, #FF3D00 50%, #F59E0B 100%);
+.text-gradient {
+  background: linear-gradient(135deg, #0F172A 0%, #334155 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
-.gradient-text-alt {
-  background: linear-gradient(135deg, #FF7A00 0%, #EC4899 100%);
+.text-gradient-brand {
+  background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
-.hover-lift {
-  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+.hover-card {
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.hover-lift:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-lg);
+.hover-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: #CBD5E1;
 }
 
 /* ── Element Plus Overrides ────────────────────────── */
 .el-button {
   font-weight: 600;
-  border-radius: 12px;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 10px;
+  letter-spacing: -0.2px;
+  transition: all 0.15s ease;
 }
 
 .el-button--primary {
-  background: linear-gradient(135deg, #FF6B00, #FF3D00) !important;
-  border: none !important;
-  box-shadow: 0 4px 14px rgba(255, 107, 0, 0.35);
+  background: var(--color-primary) !important;
+  border: 1px solid var(--color-primary-hover) !important;
   color: white !important;
+  box-shadow: 0 1px 2px rgba(249, 115, 22, 0.2);
 }
 
 .el-button--primary:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(255, 107, 0, 0.45) !important;
-  opacity: 0.95;
+  background: var(--color-primary-hover) !important;
+  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.25) !important;
 }
 
 .el-input__wrapper {
-  border-radius: 12px !important;
-  box-shadow: 0 0 0 1px #EFE7E1 inset !important;
-  transition: all 0.2s ease !important;
+  border-radius: 10px !important;
+  box-shadow: 0 0 0 1px #CBD5E1 inset !important;
+  transition: all 0.15s ease !important;
 }
 
 .el-input__wrapper.is-focus {
-  box-shadow: 0 0 0 2px var(--color-primary) inset, 0 0 10px rgba(255, 107, 0, 0.25) !important;
+  box-shadow: 0 0 0 2px var(--color-primary) inset !important;
 }
 
 .el-card {
-  border-radius: 16px !important;
+  border-radius: 14px !important;
   border: 1px solid var(--color-border) !important;
-  box-shadow: var(--shadow-sm) !important;
-  transition: all 0.25s ease !important;
-}
-
-.el-card:hover {
-  box-shadow: var(--shadow-md) !important;
+  box-shadow: var(--shadow-xs) !important;
 }
 
 .el-dropdown-menu {
-  border-radius: 14px !important;
+  border-radius: 12px !important;
   padding: 6px !important;
-  border: 1px solid rgba(239, 231, 225, 0.9) !important;
-  box-shadow: 0 10px 30px rgba(255, 107, 0, 0.08) !important;
-  backdrop-filter: blur(12px);
+  border: 1px solid var(--color-border) !important;
+  box-shadow: var(--shadow-md) !important;
 }
 
 .el-dropdown-menu__item {
-  border-radius: 8px !important;
+  border-radius: 6px !important;
   font-weight: 500 !important;
-  padding: 8px 14px !important;
-}
-
-/* ── Global Animations ─────────────────────────────── */
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes fadeInDown {
-  from { opacity: 0; transform: translateY(-16px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes scaleIn {
-  from { opacity: 0; transform: scale(0.95); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-@keyframes pulseGlow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 107, 0, 0.4); }
-  50% { box-shadow: 0 0 0 12px rgba(255, 107, 0, 0); }
-}
-
-@keyframes floatSlow {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-10px); }
+  font-size: 13px !important;
+  padding: 8px 12px !important;
 }
 
 /* ── Page Transitions ──────────────────────────────── */
 .page-enter-active {
-  animation: fadeInUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
-.page-leave-active {
-  animation: fadeIn 0.2s ease reverse;
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
 }
 
-/* ── Scrollbar ─────────────────────────────────────── */
+.page-leave-to {
+  opacity: 0;
+}
+
+/* ── Custom Scrollbar ──────────────────────────────── */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -202,16 +167,16 @@ html, body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #E5DCD5;
+  background: #CBD5E1;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #C4B7AC;
+  background: #94A3B8;
 }
 
 /* ── Selection ─────────────────────────────────────── */
 ::selection {
-  background: #FFF2E8;
-  color: #E65B00;
+  background: #FFEDD5;
+  color: #C2410C;
 }

@@ -4,45 +4,44 @@
 
     <!-- Hero Section -->
     <section class="hero">
-      <div class="hero__bg-mesh"></div>
-      <div class="hero__particles">
-        <span v-for="i in 12" :key="i" class="particle" :style="particleStyle(i)">✨</span>
-      </div>
-      <div class="hero__content">
+      <div class="hero__container">
         <div class="hero__badge">
           <span class="badge-dot"></span>
-          <span>AI 驱动的智能越南语学习平台</span>
+          <span>AI 驱动的多语陪练系统</span>
         </div>
+
         <h1 class="hero__title">
-          <span class="title-line">像聊天一样</span>
-          <span class="title-highlight">自然学越南语</span>
+          像对话一样<br />
+          <span class="title-highlight">自然掌握越南语</span>
         </h1>
+
         <p class="hero__subtitle">
-          🇻🇳 24 小时 AI 导师随时随地陪你练发音、纠语法、沉浸式场景实战
+          基于大语言模型与 Whisper 智能语音评测，24 小时在线提供即时发音纠错、语法解析与三语对照辅导
         </p>
+
         <div class="hero__actions">
-          <el-button type="primary" size="large" class="cta-btn" @click="startLearning">
-            <span class="cta-icon">🚀</span>
-            立即开始免费体验
+          <el-button type="primary" size="large" class="hero-primary-btn" @click="startLearning">
+            免费开始体验
           </el-button>
-          <el-button size="large" class="secondary-btn" @click="$router.push('/scenes')">
-            💬 浏览练习场景
-          </el-button>
+          <button class="hero-secondary-btn" @click="$router.push('/scenes')">
+            浏览练习场景
+          </button>
         </div>
-        <div class="hero__stats glass-card">
-          <div class="stat-item">
-            <span class="stat-number">6+</span>
-            <span class="stat-label">真实生活场景</span>
+
+        <div class="hero__metrics">
+          <div class="metric-item">
+            <span class="metric-value">6+</span>
+            <span class="metric-label">高频实用场景</span>
           </div>
-          <div class="stat-divider"></div>
-          <div class="stat-item">
-            <span class="stat-number">24/7</span>
-            <span class="stat-label">AI 实时陪练</span>
+          <div class="metric-divider"></div>
+          <div class="metric-item">
+            <span class="metric-value">24/7</span>
+            <span class="metric-label">AI 实时智能响应</span>
           </div>
-          <div class="stat-divider"></div>
-          <div class="stat-item">
-            <span class="stat-number">Whisper</span>
-            <span class="stat-label">高精准发音评分</span>
+          <div class="metric-divider"></div>
+          <div class="metric-item">
+            <span class="metric-value">三语</span>
+            <span class="metric-label">越·日·英 对照辅导</span>
           </div>
         </div>
       </div>
@@ -50,51 +49,59 @@
 
     <!-- Features Section -->
     <section class="features">
-      <div class="section-header">
-        <span class="section-badge">WHY CHOOSE US</span>
-        <h2 class="section-title">
-          智能核心功能
-        </h2>
-        <p class="section-subtitle">专为越南语学习者量身打磨的全套 AI 工具</p>
-      </div>
-      <div class="features__grid">
-        <div
-          class="feature-card"
-          v-for="(f, idx) in features"
-          :key="f.title"
-          :style="{ animationDelay: `${idx * 0.1}s` }"
-        >
-          <div class="feature-card__icon-wrap" :class="`icon-${f.color}`">
-            <span class="feature-card__icon">{{ f.icon }}</span>
+      <div class="features__container">
+        <div class="section-header">
+          <span class="section-tag">CAPABILITIES</span>
+          <h2 class="section-title">全方位 AI 智能辅导体系</h2>
+          <p class="section-subtitle">打破传统死记硬背，在交互中建立自然语感</p>
+        </div>
+
+        <div class="features__grid">
+          <div
+            v-for="f in features"
+            :key="f.title"
+            class="feature-card hover-card"
+          >
+            <div class="feature-card__icon-wrap">
+              <component :is="f.iconComponent" />
+            </div>
+            <h3>{{ f.title }}</h3>
+            <p>{{ f.desc }}</p>
           </div>
-          <h3>{{ f.title }}</h3>
-          <p>{{ f.desc }}</p>
         </div>
       </div>
     </section>
 
     <!-- Scenes Section -->
     <section class="scenes">
-      <div class="section-header">
-        <span class="section-badge">PRACTICE SCENARIOS</span>
-        <h2 class="section-title">
-          热门高频场景
-        </h2>
-        <p class="section-subtitle">选择感兴趣的角色与情境，快速融入真实对话</p>
-      </div>
-      <div class="scenes__grid">
-        <div
-          class="scene-card"
-          v-for="(s, idx) in scenes"
-          :key="s.name"
-          :style="{ animationDelay: `${idx * 0.08}s` }"
-          @click="goScene(s.key)"
-        >
-          <div class="scene-card__bg" :style="{ background: `linear-gradient(135deg, ${s.color}, ${s.color}dd)` }"></div>
-          <div class="scene-card__content">
-            <span class="scene-card__icon">{{ s.icon }}</span>
+      <div class="scenes__container">
+        <div class="section-header">
+          <span class="section-tag">SCENARIOS</span>
+          <h2 class="section-title">精选高频实战场景</h2>
+          <p class="section-subtitle">根据目标灵活选择扮演角色，沉浸式实战演练</p>
+        </div>
+
+        <div class="scenes__grid">
+          <div
+            v-for="s in scenes"
+            :key="s.name"
+            class="scene-card hover-card"
+            @click="goScene(s.key)"
+          >
+            <div class="scene-card__header">
+              <span class="scene-card__icon">{{ s.icon }}</span>
+              <span class="scene-card__tag">L{{ s.difficulty }} · 场景练习</span>
+            </div>
             <h3>{{ s.name }}</h3>
             <p>{{ s.desc }}</p>
+            <div class="scene-card__footer">
+              <span class="scene-duration">{{ s.duration }}</span>
+              <span class="scene-arrow">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M5 12h14M12 5l7 7-7 7"/>
+                </svg>
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -102,23 +109,25 @@
 
     <!-- CTA Section -->
     <section class="cta-section">
-      <div class="cta-card glass-card">
-        <div class="cta-emoji">🎓</div>
-        <h2>准备好开启越南语之旅了吗？</h2>
-        <p>新用户注册即享免费体验额度，无门槛与 AI 畅聊</p>
-        <el-button type="primary" size="large" class="cta-btn" @click="startLearning">
-          🚀 免费开始学习
+      <div class="cta-card">
+        <h2>开启你的越南语高效学习之旅</h2>
+        <p>无需门槛，注册即享每日免费 AI 对话体验额度</p>
+        <el-button type="primary" size="large" class="hero-primary-btn" @click="startLearning">
+          立即免费开始
         </el-button>
       </div>
     </section>
 
     <footer class="footer">
-      <p>🇻🇳 XinChao — 让越南语学习更高效、更有趣</p>
+      <div class="footer__container">
+        <p>© 2026 XinChao AI Language Platform. All rights reserved.</p>
+      </div>
     </footer>
   </div>
 </template>
 
 <script setup lang="ts">
+import { h } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import AppHeader from '@/components/AppHeader.vue'
@@ -126,30 +135,45 @@ import AppHeader from '@/components/AppHeader.vue'
 const router = useRouter()
 const userStore = useUserStore()
 
+// SVG icons for feature items to replace emojis
+const FeatureIcons = {
+  aiChat: h('svg', { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: '#F97316', 'stroke-width': 2 }, [
+    h('path', { d: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' })
+  ]),
+  kb: h('svg', { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: '#F97316', 'stroke-width': 2 }, [
+    h('path', { d: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20' }),
+    h('path', { d: 'M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z' })
+  ]),
+  mic: h('svg', { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: '#F97316', 'stroke-width': 2 }, [
+    h('path', { d: 'M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z' }),
+    h('path', { d: 'M19 10v2a7 7 0 0 1-14 0v-2' }),
+    h('line', { x1: 12, y1: 19, x2: 12, y2: 23 })
+  ]),
+  course: h('svg', { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: '#F97316', 'stroke-width': 2 }, [
+    h('path', { d: 'M22 10v6M2 10l10-5 10 5-10 5z' }),
+    h('path', { d: 'M6 12v5c3 3 9 3 12 0v-5' })
+  ]),
+  task: h('svg', { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: '#F97316', 'stroke-width': 2 }, [
+    h('polyline', { points: '9 11 12 14 22 4' }),
+    h('path', { d: 'M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11' })
+  ]),
+  audio: h('svg', { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: '#F97316', 'stroke-width': 2 }, [
+    h('polygon', { points: '11 5 6 9 2 9 2 15 6 15 11 19 11 5' }),
+    h('path', { d: 'M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07' })
+  ])
+}
+
 const features = [
-  { icon: '🤖', title: 'AI 实时陪练', desc: '24小时随时对话练习，流式输出，像真人老师一样应答', color: 'orange' },
-  { icon: '📚', title: '知识库增强', desc: '导入专业教材与定制词库，AI 依托知识精准辅导', color: 'amber' },
-  { icon: '🎤', title: '发音纠错', desc: 'Whisper 语音识别 + 声调检测，逐字辅导纯正口音', color: 'purple' },
-  { icon: '🎓', title: 'AI 课程生成', desc: '根据目标自由生成实用课程，包含丰富例句与语法解析', color: 'coral' },
-  { icon: '🏆', title: '每日任务', desc: '轻松打卡赚积分，解锁成就徽章，保持学习动力', color: 'yellow' },
-  { icon: '🔊', title: '语音跟读', desc: '清晰示范发音，支持录音对比与实时评测反馈', color: 'pink' },
+  { iconComponent: FeatureIcons.aiChat, title: 'AI 流式实时对话', desc: '毫秒级流式响应，高度模拟自然对话交流环境' },
+  { iconComponent: FeatureIcons.kb, title: '专业知识库增强', desc: '融入严谨教材与高频词库，确保 AI 回答精准地道' },
+  { iconComponent: FeatureIcons.mic, title: 'Whisper 发音纠错', desc: '高准确率语音转写与声调检测，逐字辅导纯正发音' },
+  { iconComponent: FeatureIcons.course, title: 'AI 课程自动生成', desc: '根据学习目标自动设计定制化讲义与专项例句练习' },
+  { iconComponent: FeatureIcons.task, title: '科学任务与打卡', desc: '通过每日目标与打卡机制建立持久的复习习惯' },
+  { iconComponent: FeatureIcons.audio, title: '标准语音示范跟读', desc: '提供清晰示范读音，支持录音对比与评测反馈' },
 ]
 
 import { scenes as allScenes } from '@/data/scenes'
 const scenes = allScenes.slice(0, 8)
-
-function particleStyle(i: number) {
-  const left = (i * 8.3) % 100
-  const delay = (i * 0.5) % 6
-  const duration = 4 + (i % 4)
-  const size = 14 + (i % 8) * 2
-  return {
-    left: `${left}%`,
-    animationDelay: `${delay}s`,
-    animationDuration: `${duration}s`,
-    fontSize: `${size}px`,
-  }
-}
 
 function startLearning() {
   if (userStore.isLoggedIn()) {
@@ -171,392 +195,316 @@ function goScene(_key: string) {
 <style scoped>
 .home-page {
   min-height: 100vh;
+  background: var(--color-bg);
 }
 
 /* ── Hero Section ──────────────────────────────────── */
 .hero {
-  position: relative;
-  text-align: center;
-  padding: 100px 24px 90px;
-  background: radial-gradient(circle at 50% 0%, #FFF2E8 0%, #FAF8F5 70%);
-  overflow: hidden;
+  padding: 80px 24px 70px;
+  background: radial-gradient(circle at 50% 0%, #FFF7ED 0%, #FAFAFA 70%);
+  border-bottom: 1px solid var(--color-border);
 }
-.hero__bg-mesh {
-  position: absolute;
-  top: -20%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 1000px;
-  height: 600px;
-  background: radial-gradient(circle, rgba(255, 107, 0, 0.16) 0%, rgba(245, 158, 11, 0.1) 50%, rgba(255, 255, 255, 0) 70%);
-  filter: blur(60px);
-  pointer-events: none;
-}
-.hero__particles {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.particle {
-  position: absolute;
-  top: -20px;
-  animation: floatDown linear infinite;
-  opacity: 0.5;
-}
-@keyframes floatDown {
-  0% { transform: translateY(-20px) rotate(0deg); opacity: 0; }
-  15% { opacity: 0.6; }
-  85% { opacity: 0.6; }
-  100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
-}
-.hero__content {
-  position: relative;
-  z-index: 1;
+.hero__container {
   max-width: 860px;
   margin: 0 auto;
+  text-align: center;
 }
 .hero__badge {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(12px);
-  padding: 8px 20px;
+  background: #FFFFFF;
+  border: 1px solid #FFEDD5;
+  padding: 6px 16px;
   border-radius: 9999px;
   font-size: 13px;
   font-weight: 600;
-  color: #E65B00;
+  color: #EA580C;
   margin-bottom: 28px;
-  border: 1px solid rgba(255, 107, 0, 0.25);
-  box-shadow: 0 4px 12px rgba(255, 107, 0, 0.1);
-  animation: fadeInDown 0.6s ease;
+  box-shadow: 0 1px 3px rgba(249, 115, 22, 0.08);
 }
 .badge-dot {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #FF6B00;
-  box-shadow: 0 0 8px #FF6B00;
-  animation: pulse 2s infinite;
-}
-@keyframes pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(1.4); }
+  background: #F97316;
 }
 .hero__title {
-  font-size: 56px;
-  font-weight: 900;
+  font-size: 52px;
+  font-weight: 800;
   line-height: 1.15;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
+  color: #0F172A;
   letter-spacing: -1.2px;
-  animation: fadeInUp 0.8s ease;
-}
-.title-line {
-  display: block;
-  color: #1E1915;
 }
 .title-highlight {
-  display: block;
-  background: linear-gradient(135deg, #FF6B00 0%, #FF3D00 50%, #F59E0B 100%);
-  background-size: 200% 200%;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  animation: gradientShift 5s ease infinite;
-}
-@keyframes gradientShift {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
+  color: #F97316;
 }
 .hero__subtitle {
-  font-size: 19px;
-  color: #574F4A;
-  margin-bottom: 40px;
-  font-weight: 400;
+  font-size: 18px;
+  color: #475569;
+  margin-bottom: 36px;
   line-height: 1.6;
-  animation: fadeInUp 0.8s ease 0.15s both;
+  max-width: 680px;
+  margin-left: auto;
+  margin-right: auto;
 }
 .hero__actions {
   display: flex;
-  gap: 16px;
+  gap: 14px;
   justify-content: center;
-  margin-bottom: 56px;
-  animation: fadeInUp 0.8s ease 0.3s both;
+  margin-bottom: 52px;
 }
-.cta-btn {
-  border-radius: 9999px !important;
-  padding: 16px 36px !important;
-  font-size: 16px !important;
-  font-weight: 700 !important;
-  background: linear-gradient(135deg, #FF6B00, #FF3D00) !important;
-  box-shadow: 0 4px 16px rgba(255, 107, 0, 0.35) !important;
+.hero-primary-btn {
+  height: 48px !important;
+  padding: 0 32px !important;
+  font-size: 15px !important;
+  border-radius: 10px !important;
 }
-.secondary-btn {
-  border-radius: 9999px !important;
-  padding: 16px 32px !important;
-  font-size: 16px !important;
-  font-weight: 600 !important;
-  border: 1px solid #EFE7E1 !important;
-  background: white !important;
-  color: #574F4A !important;
+.hero-secondary-btn {
+  height: 48px;
+  padding: 0 28px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #334155;
+  background: white;
+  border: 1px solid #CBD5E1;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
-.secondary-btn:hover {
-  border-color: #FF6B00 !important;
-  color: #FF6B00 !important;
+.hero-secondary-btn:hover {
+  background: #F8FAFC;
+  border-color: #94A3B8;
+  color: #0F172A;
 }
-.hero__stats {
+.hero__metrics {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 40px;
-  padding: 20px 40px;
-  border-radius: 20px;
-  animation: fadeInUp 0.8s ease 0.45s both;
+  padding: 16px 36px;
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
 }
-.stat-item {
+.metric-item {
   text-align: center;
 }
-.stat-number {
+.metric-value {
   display: block;
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 800;
-  color: #FF6B00;
+  color: #0F172A;
   letter-spacing: -0.5px;
 }
-.stat-label {
+.metric-label {
   font-size: 13px;
-  color: #9E948D;
+  color: #64748B;
   font-weight: 500;
 }
-.stat-divider {
+.metric-divider {
   width: 1px;
-  height: 36px;
-  background: #EFE7E1;
+  height: 32px;
+  background: #E2E8F0;
 }
 
-/* ── Section Common Header ─────────────────────────── */
+/* ── Section Header ────────────────────────────────── */
 .section-header {
   text-align: center;
-  margin-bottom: 52px;
+  margin-bottom: 48px;
 }
-.section-badge {
+.section-tag {
   display: inline-block;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 1.5px;
-  color: #FF6B00;
+  color: #EA580C;
   margin-bottom: 8px;
-  text-transform: uppercase;
 }
 .section-title {
-  font-size: 36px;
+  font-size: 32px;
   font-weight: 800;
-  color: #1E1915;
-  margin-bottom: 12px;
+  color: #0F172A;
+  margin-bottom: 8px;
   letter-spacing: -0.5px;
 }
 .section-subtitle {
-  font-size: 16px;
-  color: #574F4A;
+  font-size: 15px;
+  color: #64748B;
 }
 
-/* ── Features ──────────────────────────────────────── */
+/* ── Features Section ──────────────────────────────── */
 .features {
-  max-width: 1200px;
+  padding: 80px 24px;
+}
+.features__container {
+  max-width: 1140px;
   margin: 0 auto;
-  padding: 90px 24px;
 }
 .features__grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 28px;
+  gap: 24px;
 }
 .feature-card {
-  text-align: left;
-  padding: 36px 30px;
-  border-radius: 20px;
+  padding: 32px;
   background: white;
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.04);
-  border: 1px solid #EFE7E1;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  animation: fadeInUp 0.6s ease both;
-}
-.feature-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 16px 36px -4px rgba(255, 107, 0, 0.18);
-  border-color: rgba(255, 107, 0, 0.4);
+  border-radius: 16px;
+  border: 1px solid var(--color-border);
 }
 .feature-card__icon-wrap {
-  width: 60px;
-  height: 60px;
-  border-radius: 16px;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #FFF7ED;
+  border: 1px solid #FFEDD5;
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: 20px;
-  transition: transform 0.3s ease;
-}
-.feature-card:hover .feature-card__icon-wrap {
-  transform: scale(1.1) rotate(6deg);
-}
-.icon-orange { background: #FFF2E8; color: #FF6B00; }
-.icon-amber { background: #FEF3C7; color: #D97706; }
-.icon-purple { background: #F5F3FF; color: #8B5CF6; }
-.icon-coral { background: #FFE4E6; color: #E11D48; }
-.icon-yellow { background: #FEFCE8; color: #CA8A04; }
-.icon-pink { background: #FDF2F8; color: #DB2777; }
-.feature-card__icon {
-  font-size: 30px;
 }
 .feature-card h3 {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
-  margin-bottom: 10px;
-  color: #1E1915;
+  margin-bottom: 8px;
+  color: #0F172A;
 }
 .feature-card p {
-  color: #574F4A;
-  font-size: 15px;
+  font-size: 14px;
+  color: #64748B;
   line-height: 1.6;
 }
 
-/* ── Scenes ────────────────────────────────────────── */
+/* ── Scenes Section ────────────────────────────────── */
 .scenes {
-  max-width: 1200px;
+  padding: 0 24px 80px;
+}
+.scenes__container {
+  max-width: 1140px;
   margin: 0 auto;
-  padding: 20px 24px 90px;
 }
 .scenes__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
 }
 .scene-card {
-  position: relative;
-  border-radius: 20px;
-  overflow: hidden;
+  padding: 24px;
+  background: white;
+  border-radius: 16px;
+  border: 1px solid var(--color-border);
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  animation: fadeInUp 0.6s ease both;
-  min-height: 180px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  display: flex;
+  flex-direction: column;
 }
-.scene-card:hover {
-  transform: translateY(-8px) scale(1.03);
-  box-shadow: 0 16px 36px rgba(0,0,0,0.18);
-}
-.scene-card__bg {
-  position: absolute;
-  inset: 0;
-  opacity: 0.95;
-  transition: opacity 0.3s ease;
-}
-.scene-card:hover .scene-card__bg {
-  opacity: 1;
-}
-.scene-card__content {
-  position: relative;
-  z-index: 1;
-  padding: 32px 24px;
-  text-align: center;
-  color: white;
+.scene-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
 }
 .scene-card__icon {
-  font-size: 44px;
-  display: block;
-  margin-bottom: 12px;
-  transition: transform 0.3s ease;
+  font-size: 32px;
 }
-.scene-card:hover .scene-card__icon {
-  transform: scale(1.2) translateY(-2px);
+.scene-card__tag {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748B;
+  background: #F1F5F9;
+  padding: 4px 8px;
+  border-radius: 6px;
 }
-.scene-card__content h3 {
-  font-size: 19px;
-  font-weight: 800;
+.scene-card h3 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0F172A;
   margin-bottom: 6px;
-  letter-spacing: -0.3px;
 }
-.scene-card__content p {
+.scene-card p {
   font-size: 13px;
-  opacity: 0.9;
-  line-height: 1.4;
+  color: #64748B;
+  line-height: 1.5;
+  margin-bottom: 20px;
+  flex: 1;
+}
+.scene-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #F1F5F9;
+  padding-top: 12px;
+  font-size: 13px;
+  color: #94A3B8;
+}
+.scene-arrow {
+  color: #F97316;
+  display: flex;
+  align-items: center;
+  transition: transform 0.15s ease;
+}
+.scene-card:hover .scene-arrow {
+  transform: translateX(4px);
 }
 
 /* ── CTA Section ───────────────────────────────────── */
 .cta-section {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 24px 100px;
+  padding: 0 24px 80px;
 }
 .cta-card {
-  max-width: 720px;
+  max-width: 800px;
   margin: 0 auto;
   text-align: center;
   padding: 56px 40px;
-  background: linear-gradient(135deg, rgba(255, 242, 232, 0.95), rgba(254, 243, 199, 0.9));
-  border: 1px solid rgba(255, 107, 0, 0.3);
-}
-.cta-emoji {
-  font-size: 52px;
-  margin-bottom: 20px;
-  animation: floatSlow 3s ease-in-out infinite;
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
 }
 .cta-card h2 {
-  font-size: 30px;
+  font-size: 28px;
   font-weight: 800;
-  margin-bottom: 12px;
-  color: #1E1915;
+  color: #0F172A;
+  margin-bottom: 10px;
   letter-spacing: -0.5px;
 }
 .cta-card p {
-  color: #574F4A;
   font-size: 16px;
-  margin-bottom: 32px;
+  color: #64748B;
+  margin-bottom: 28px;
 }
 
 /* ── Footer ────────────────────────────────────────── */
 .footer {
-  text-align: center;
-  padding: 40px 24px;
-  border-top: 1px solid #EFE7E1;
+  border-top: 1px solid var(--color-border);
+  padding: 32px 24px;
   background: white;
-  color: #9E948D;
-  font-size: 14px;
-  font-weight: 500;
+  text-align: center;
+  font-size: 13px;
+  color: #94A3B8;
 }
 
 @media (max-width: 768px) {
   .hero {
-    padding: 60px 20px 50px;
+    padding: 50px 20px 40px;
   }
   .hero__title {
     font-size: 36px;
   }
   .hero__subtitle {
-    font-size: 16px;
+    font-size: 15px;
   }
   .hero__actions {
     flex-direction: column;
-    align-items: center;
   }
-  .hero__stats {
+  .hero__metrics {
     flex-direction: column;
     gap: 16px;
-    padding: 20px;
   }
-  .stat-divider {
-    width: 60px;
+  .metric-divider {
+    width: 40px;
     height: 1px;
-  }
-  .section-title {
-    font-size: 26px;
-  }
-  .features__grid {
-    grid-template-columns: 1fr;
-  }
-  .scenes__grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 14px;
   }
 }
 </style>

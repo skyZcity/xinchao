@@ -1,11 +1,11 @@
 <template>
   <div class="scenes-page">
     <AppHeader />
-    <div class="scenes-content">
+    <div class="scenes-container">
       <div class="scenes-header">
-        <span class="header-badge">REAL-WORLD SCENARIOS</span>
-        <h1>选择场景，开启专业 AI 对话</h1>
-        <p>AI 老师将提供越南语、日语、英语三语对照与音标辅助练习</p>
+        <span class="section-tag">SCENARIOS</span>
+        <h1>真实对话练习场景</h1>
+        <p>选择感兴趣的角色情境，体验 AI 导师三语对照辅导与发音纠错</p>
       </div>
 
       <!-- Group filter tabs -->
@@ -17,29 +17,31 @@
           :class="{ active: activeGroup === g.key }"
           @click="activeGroup = g.key"
         >
-          {{ g.icon }} {{ g.label }}
+          {{ g.label }}
         </button>
       </div>
 
       <!-- Scene grid -->
       <div class="scenes-grid">
         <div
-          v-for="(scene, idx) in filteredScenes"
+          v-for="scene in filteredScenes"
           :key="scene.key"
-          class="scene-card hover-lift"
-          :style="{ '--card-color': scene.color, animationDelay: `${idx * 0.05}s` }"
+          class="scene-card hover-card"
           @click="selectScene(scene.key)"
         >
-          <div class="scene-card__bg"></div>
-          <div class="scene-card__content">
-            <span class="scene-card__icon">{{ scene.icon }}</span>
-            <h3>{{ scene.name }}</h3>
-            <p>{{ scene.desc }}</p>
-            <div class="scene-card__meta">
-              <span class="scene-card__difficulty">{{ getDifficultyStars(scene.difficulty) }}</span>
-              <span class="scene-card__duration">⏱️ {{ scene.duration }}</span>
-            </div>
-            <span class="scene-card__arrow">→</span>
+          <div class="scene-card__top">
+            <span class="scene-icon">{{ scene.icon }}</span>
+            <span class="scene-level">L{{ scene.difficulty }} · 级</span>
+          </div>
+          <h3>{{ scene.name }}</h3>
+          <p>{{ scene.desc }}</p>
+          <div class="scene-card__bottom">
+            <span class="scene-duration">{{ scene.duration }}</span>
+            <span class="scene-arrow">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </span>
           </div>
         </div>
       </div>
@@ -51,7 +53,7 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import AppHeader from '@/components/AppHeader.vue'
-import { SCENE_GROUPS, getDifficultyStars, getScenesByGroup } from '@/data/scenes'
+import { SCENE_GROUPS, getScenesByGroup } from '@/data/scenes'
 
 const router = useRouter()
 const activeGroup = ref('all')
@@ -66,161 +68,141 @@ function selectScene(key: string) {
 <style scoped>
 .scenes-page {
   min-height: 100vh;
-  background: radial-gradient(circle at 50% 0%, #FFF2E8 0%, #FAF8F5 60%);
+  background: var(--color-bg);
 }
-.scenes-content {
-  max-width: 1100px;
+.scenes-container {
+  max-width: 1140px;
   margin: 0 auto;
-  padding: 60px 24px 100px;
+  padding: 50px 24px 80px;
 }
 .scenes-header {
   text-align: center;
-  margin-bottom: 40px;
-  animation: fadeInUp 0.6s ease;
+  margin-bottom: 36px;
 }
-.header-badge {
+.section-tag {
   display: inline-block;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 1.5px;
-  color: #FF6B00;
+  color: #EA580C;
   margin-bottom: 8px;
 }
 .scenes-header h1 {
-  font-size: 36px;
-  font-weight: 900;
-  color: #1E1915;
-  margin-bottom: 10px;
+  font-size: 32px;
+  font-weight: 800;
+  color: #0F172A;
+  margin-bottom: 8px;
   letter-spacing: -0.5px;
 }
 .scenes-header p {
-  color: #574F4A;
-  font-size: 16px;
+  color: #64748B;
+  font-size: 15px;
 }
 
 /* Filter tabs */
 .scenes-filters {
   display: flex;
-  gap: 10px;
-  margin-bottom: 40px;
+  gap: 8px;
+  margin-bottom: 36px;
   flex-wrap: wrap;
   justify-content: center;
 }
 .filter-tab {
-  padding: 10px 22px;
-  border-radius: 9999px;
-  border: 1px solid #EFE7E1;
+  padding: 8px 18px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
   background: white;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  color: #574F4A;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+  transition: all 0.15s ease;
+  color: #475569;
 }
 .filter-tab:hover {
-  border-color: #FF6B00;
-  color: #FF6B00;
+  border-color: #CBD5E1;
+  color: #0F172A;
 }
 .filter-tab.active {
-  background: #FF6B00;
-  color: white;
-  border-color: #FF6B00;
-  box-shadow: 0 4px 14px rgba(255, 107, 0, 0.35);
+  background: #FFF7ED;
+  color: #EA580C;
+  border-color: #FFEDD5;
+  font-weight: 600;
 }
 
 /* Scene grid */
 .scenes-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 24px;
+  gap: 20px;
 }
 .scene-card {
-  position: relative;
-  border-radius: 22px;
-  overflow: hidden;
+  padding: 24px;
+  background: white;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  animation: fadeInUp 0.6s ease both;
-  min-height: 200px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-}
-.scene-card:hover {
-  transform: translateY(-8px) scale(1.02);
-  box-shadow: 0 16px 40px rgba(0,0,0,0.18);
-}
-.scene-card__bg {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, var(--card-color, #FF6B00), color-mix(in srgb, var(--card-color, #FF6B00) 75%, #000));
-  opacity: 0.92;
-  transition: opacity 0.3s;
-}
-.scene-card:hover .scene-card__bg {
-  opacity: 1;
-}
-.scene-card__content {
-  position: relative;
-  z-index: 1;
-  padding: 32px 24px;
-  color: white;
-}
-.scene-card__icon {
-  font-size: 44px;
-  display: block;
-  margin-bottom: 14px;
-  transition: transform 0.3s ease;
-}
-.scene-card:hover .scene-card__icon {
-  transform: scale(1.18) rotate(-4deg);
-}
-.scene-card__content h3 {
-  font-size: 20px;
-  font-weight: 800;
-  margin-bottom: 6px;
-  letter-spacing: -0.3px;
-}
-.scene-card__content p {
-  font-size: 13px;
-  opacity: 0.9;
-  margin-bottom: 14px;
-  line-height: 1.5;
-}
-.scene-card__meta {
   display: flex;
-  gap: 14px;
-  font-size: 12px;
-  opacity: 0.85;
-  margin-bottom: 12px;
-  font-weight: 500;
+  flex-direction: column;
 }
-.scene-card__arrow {
-  display: inline-flex;
+.scene-card__top {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.25);
-  font-size: 14px;
-  transition: all 0.3s ease;
-  font-weight: 700;
+  justify-content: space-between;
+  margin-bottom: 14px;
 }
-.scene-card:hover .scene-card__arrow {
-  background: rgba(255, 255, 255, 0.4);
-  transform: translateX(6px);
+.scene-icon {
+  font-size: 32px;
+}
+.scene-level {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748B;
+  background: #F1F5F9;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+.scene-card h3 {
+  font-size: 17px;
+  font-weight: 700;
+  color: #0F172A;
+  margin-bottom: 6px;
+}
+.scene-card p {
+  font-size: 13px;
+  color: #64748B;
+  line-height: 1.5;
+  margin-bottom: 20px;
+  flex: 1;
+}
+.scene-card__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #F1F5F9;
+  padding-top: 12px;
+  font-size: 13px;
+  color: #94A3B8;
+}
+.scene-arrow {
+  color: #F97316;
+  display: flex;
+  align-items: center;
+  transition: transform 0.15s ease;
+}
+.scene-card:hover .scene-arrow {
+  transform: translateX(4px);
 }
 
 @media (max-width: 768px) {
-  .scenes-content {
-    padding: 36px 16px 60px;
+  .scenes-container {
+    padding: 30px 16px 60px;
   }
   .scenes-header h1 {
-    font-size: 26px;
+    font-size: 24px;
   }
   .scenes-grid {
     grid-template-columns: repeat(2, 1fr);
-    gap: 14px;
+    gap: 12px;
   }
 }
 </style>

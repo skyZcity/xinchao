@@ -13,13 +13,13 @@
       />
       <el-button
         type="primary"
+        size="default"
         :loading="loading"
         @click="handleSend"
         class="send-btn"
         :disabled="!inputText.trim()"
       >
-        <span class="send-icon">🚀</span>
-        <span class="send-text">发送</span>
+        发送
       </el-button>
     </div>
   </div>
@@ -48,45 +48,41 @@ function handleSend() {
 
 <style scoped>
 .chat-input-wrapper {
-  padding: 16px 24px 20px;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
-  border-top: 1px solid #EFE7E1;
+  padding: 16px 24px;
+  background: #FFFFFF;
+  border-top: 1px solid var(--color-border);
 }
 .chat-input-box {
   display: flex;
   align-items: flex-end;
   gap: 12px;
-  max-width: 900px;
+  max-width: 860px;
   margin: 0 auto;
   background: white;
-  padding: 6px 8px 6px 16px;
-  border-radius: 20px;
-  border: 1px solid #E5DCD5;
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.04);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  padding: 6px 6px 6px 14px;
+  border-radius: 12px;
+  border: 1px solid #CBD5E1;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .chat-input-box:focus-within {
-  border-color: #FF6B00;
-  box-shadow: 0 4px 24px -2px rgba(255, 107, 0, 0.25);
+  border-color: #F97316;
+  box-shadow: 0 0 0 1px #F97316;
 }
 .custom-textarea :deep(.el-textarea__inner) {
   resize: none;
   border: none !important;
   box-shadow: none !important;
-  padding: 8px 0;
-  font-size: 15px;
+  padding: 6px 0;
+  font-size: 14px;
   line-height: 1.5;
-  color: #1E1915;
+  color: #0F172A;
   background: transparent !important;
 }
 .send-btn {
-  border-radius: 14px !important;
-  height: 42px !important;
-  padding: 0 20px !important;
+  border-radius: 8px !important;
+  height: 38px !important;
+  padding: 0 18px !important;
+  font-size: 14px !important;
   flex-shrink: 0;
-}
-.send-icon {
-  margin-right: 4px;
 }
 </style>

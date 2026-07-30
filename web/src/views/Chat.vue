@@ -10,7 +10,7 @@
       <!-- Sidebar -->
       <aside class="chat-sidebar" :class="{ 'sidebar-open': showSidebar }">
         <div class="chat-sidebar__header">
-          <h3>💬 历史会话</h3>
+          <h3>会话历史</h3>
           <el-button type="primary" size="small" @click="$router.push('/scenes')" class="new-chat-btn">
             + 新建对话
           </el-button>
@@ -44,18 +44,14 @@
         <!-- New conversation prompt -->
         <div v-if="!currentConversationId" class="chat-empty">
           <div class="empty-hero">
-            <div class="empty-icon-wrap">
-              <span class="empty-icon">💬</span>
-            </div>
-            <h2>选择场景开始对话</h2>
-            <p>AI 导师将根据您选择的场景角色，提供沉浸式陪伴练习</p>
+            <h2>选择练习场景</h2>
+            <p>AI 导师将根据您选择的场景角色，提供沉浸式对话与实时辅导</p>
           </div>
           <div class="scene-grid">
             <div
               v-for="scene in scenes"
               :key="scene.key"
-              class="scene-card hover-lift"
-              :style="{ '--scene-color': scene.color }"
+              class="scene-card hover-card"
               @click="startNewConversation(scene.key)"
             >
               <span class="scene-icon">{{ scene.icon }}</span>
@@ -80,7 +76,7 @@
             <div class="loading-dots">
               <span></span><span></span><span></span>
             </div>
-            <span>AI 导师正在思考与生成表达...</span>
+            <span>AI 正在思考...</span>
           </div>
         </div>
 
@@ -93,12 +89,11 @@
           <div class="input-hints">
             <el-button
               size="small"
-              round
+              text
               @click="showVoiceMode = !showVoiceMode"
               :type="showVoiceMode ? 'primary' : 'default'"
-              class="voice-toggle-btn"
             >
-              🎤 {{ showVoiceMode ? '关闭实时语音' : '开启实时语音模式' }}
+              {{ showVoiceMode ? '关闭语音模式' : '开启实时语音练习' }}
             </el-button>
           </div>
         </div>
@@ -108,10 +103,9 @@
     <!-- Voice mode dialog -->
     <el-dialog
       v-model="showVoiceMode"
-      title="🎙️ 实时语音连麦"
-      width="440px"
+      title="实时语音对话"
+      width="420px"
       :close-on-click-modal="false"
-      class="voice-dialog"
     >
       <VoiceChat
         ref="voiceChatRef"
@@ -201,7 +195,7 @@ watch(error, (err) => {
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #FAF8F5;
+  background: var(--color-bg);
 }
 .chat-layout {
   flex: 1;
@@ -216,66 +210,65 @@ watch(error, (err) => {
   left: 14px;
   z-index: 20;
   background: white;
-  border: 1px solid #EFE7E1;
-  border-radius: 10px;
-  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 6px 12px;
   cursor: pointer;
-  font-size: 18px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  font-size: 16px;
 }
 .chat-sidebar {
-  width: 290px;
+  width: 270px;
   background: white;
-  border-right: 1px solid #EFE7E1;
+  border-right: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
 }
 .chat-sidebar__header {
-  padding: 20px;
+  padding: 16px 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid #F7F2EC;
+  border-bottom: 1px solid #F1F5F9;
 }
 .chat-sidebar__header h3 {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
-  color: #1E1915;
+  color: #0F172A;
 }
 .new-chat-btn {
-  border-radius: 9999px !important;
+  border-radius: 8px !important;
 }
 .conversation-list {
   flex: 1;
   overflow-y: auto;
-  padding: 12px 8px;
+  padding: 8px;
 }
 .conversation-item {
-  padding: 12px 16px;
-  margin-bottom: 6px;
+  padding: 10px 14px;
+  margin-bottom: 4px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  border-radius: 14px;
+  gap: 10px;
+  border-radius: 8px;
   cursor: pointer;
-  transition: all 0.2s ease;
-  color: #574F4A;
+  transition: all 0.15s ease;
+  color: #475569;
 }
 .conversation-item:hover {
-  background: #FFF5F0;
-  color: #1E1915;
+  background: #F1F5F9;
+  color: #0F172A;
 }
 .conversation-item.active {
-  background: rgba(255, 107, 0, 0.1);
-  color: #E65B00;
+  background: #FFF7ED;
+  color: #EA580C;
   font-weight: 600;
 }
 .conv-scene {
-  font-size: 20px;
+  font-size: 18px;
 }
 .conv-title {
-  font-size: 14px;
+  font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -284,8 +277,8 @@ watch(error, (err) => {
 .conv-empty {
   padding: 32px 16px;
   text-align: center;
-  color: #9E948D;
-  font-size: 14px;
+  color: #94A3B8;
+  font-size: 13px;
 }
 .sidebar-overlay {
   display: none;
@@ -295,7 +288,7 @@ watch(error, (err) => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #FAF8F5;
+  background: var(--color-bg);
 }
 .chat-empty {
   flex: 1;
@@ -307,96 +300,72 @@ watch(error, (err) => {
 }
 .empty-hero {
   text-align: center;
-  margin-bottom: 44px;
-}
-.empty-icon-wrap {
-  width: 80px;
-  height: 80px;
-  border-radius: 24px;
-  background: linear-gradient(135deg, rgba(255, 107, 0, 0.15), rgba(245, 158, 11, 0.15));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto 20px;
-}
-.empty-icon {
-  font-size: 40px;
+  margin-bottom: 36px;
 }
 .empty-hero h2 {
-  margin-bottom: 10px;
-  font-size: 26px;
+  margin-bottom: 8px;
+  font-size: 24px;
   font-weight: 800;
-  color: #1E1915;
+  color: #0F172A;
 }
 .empty-hero p {
-  color: #574F4A;
-  font-size: 15px;
+  color: #64748B;
+  font-size: 14px;
 }
 .scene-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-  max-width: 580px;
+  gap: 14px;
+  max-width: 560px;
   width: 100%;
 }
 .scene-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 24px 16px;
+  padding: 20px 14px;
   background: white;
-  border-radius: 18px;
+  border-radius: 12px;
   cursor: pointer;
-  transition: all 0.25s ease;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
-  border: 1px solid #EFE7E1;
-}
-.scene-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 12px 28px rgba(255, 107, 0, 0.12);
-  border-color: var(--scene-color, #FF6B00);
+  border: 1px solid var(--color-border);
 }
 .scene-icon {
-  font-size: 38px;
-  margin-bottom: 10px;
-  transition: transform 0.3s;
-}
-.scene-card:hover .scene-icon {
-  transform: scale(1.15) rotate(4deg);
+  font-size: 32px;
+  margin-bottom: 8px;
 }
 .scene-name {
-  font-size: 14px;
-  font-weight: 700;
-  color: #1E1915;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1E293B;
 }
 .chat-messages {
   flex: 1;
   overflow-y: auto;
-  padding: 32px 10% 24px;
+  padding: 32px 12% 24px;
   scroll-behavior: smooth;
 }
 .loading-indicator {
   display: flex;
   align-items: center;
-  gap: 12px;
-  color: #574F4A;
-  padding: 16px 20px;
-  font-size: 14px;
+  gap: 10px;
+  color: #64748B;
+  padding: 12px 16px;
+  font-size: 13px;
   background: white;
-  border-radius: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
   display: inline-flex;
-  margin-top: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  margin-top: 8px;
 }
 .loading-dots {
   display: flex;
   gap: 4px;
 }
 .loading-dots span {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #FF6B00;
+  background: #F97316;
   animation: dot-bounce 1.4s infinite ease-in-out both;
 }
 .loading-dots span:nth-child(1) { animation-delay: -0.32s; }
@@ -406,40 +375,36 @@ watch(error, (err) => {
   40% { transform: scale(1); }
 }
 .chat-input-area {
-  border-top: 1px solid #EFE7E1;
+  border-top: 1px solid var(--color-border);
   background: white;
 }
 .input-hints {
   display: flex;
   justify-content: center;
-  padding: 6px 0 12px;
-  background: rgba(255, 255, 255, 0.85);
-}
-.voice-toggle-btn {
-  font-weight: 600 !important;
+  padding: 4px 0 10px;
 }
 .voice-history {
-  max-height: 220px;
+  max-height: 200px;
   overflow-y: auto;
   margin-top: 16px;
-  padding: 16px;
-  background: #FAF8F5;
-  border-radius: 14px;
-  border: 1px solid #EFE7E1;
+  padding: 14px;
+  background: #F8FAFC;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
 }
 .voice-msg {
-  margin-bottom: 10px;
-  font-size: 14px;
+  margin-bottom: 8px;
+  font-size: 13px;
   line-height: 1.5;
 }
 .voice-msg.user {
-  color: #E65B00;
+  color: #EA580C;
 }
 .voice-msg.assistant {
-  color: #FF3D00;
+  color: #4F46E5;
 }
 .voice-role {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 @media (max-width: 768px) {
@@ -448,22 +413,21 @@ watch(error, (err) => {
   }
   .chat-sidebar {
     position: absolute;
-    left: -290px;
+    left: -270px;
     top: 0;
     bottom: 0;
     z-index: 30;
-    transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: left 0.25s ease;
   }
   .chat-sidebar.sidebar-open {
     left: 0;
-    box-shadow: 10px 0 30px rgba(0,0,0,0.15);
+    box-shadow: 8px 0 24px rgba(0,0,0,0.1);
   }
   .sidebar-overlay {
     display: block;
     position: absolute;
     inset: 0;
-    background: rgba(30, 25, 21, 0.4);
-    backdrop-filter: blur(4px);
+    background: rgba(15, 23, 42, 0.4);
     z-index: 25;
   }
   .chat-messages {
