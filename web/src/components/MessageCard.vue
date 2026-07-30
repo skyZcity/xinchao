@@ -15,6 +15,11 @@
 
     <!-- AI message - structured trilingual -->
     <div v-else class="message-card__ai">
+      <div class="ai-header">
+        <div class="ai-avatar">🤖</div>
+        <span class="ai-name">XinChao AI 导师</span>
+      </div>
+
       <!-- Vietnamese -->
       <div class="lang-row" v-if="aiContent.vietnamese">
         <span class="lang-flag">🇻🇳</span>
@@ -56,26 +61,28 @@
         {{ aiContent.explanation }}
       </div>
       <div class="message-card__grammar" v-if="aiContent.grammar">
-        <span class="grammar-label">语法：</span>{{ aiContent.grammar }}
+        <span class="grammar-label">💡 语法解析：</span>{{ aiContent.grammar }}
       </div>
 
       <!-- Correction card -->
       <div class="message-card__correction" v-if="aiContent.correction">
-        <div class="correction-label">纠错</div>
-        <div class="correction-original">{{ aiContent.correction.original }}</div>
-        <div class="correction-arrow">→</div>
-        <div class="correction-corrected">{{ aiContent.correction.corrected }}</div>
-        <div class="correction-explanation">{{ aiContent.correction.explanation }}</div>
-        <div class="correction-saved">已自动收藏到生词本</div>
+        <div class="correction-label">🎯 智能纠错</div>
+        <div class="correction-content">
+          <div class="correction-original">原句: {{ aiContent.correction.original }}</div>
+          <div class="correction-arrow">↓ 推荐地道表达</div>
+          <div class="correction-corrected">{{ aiContent.correction.corrected }}</div>
+          <div class="correction-explanation">{{ aiContent.correction.explanation }}</div>
+        </div>
+        <div class="correction-saved">✨ 已自动记入生词辅导库</div>
       </div>
 
       <div class="message-card__actions">
-        <el-button size="small" @click="handleSave">
-          ⭐ 收藏
+        <el-button size="small" @click="handleSave" class="action-btn">
+          ⭐ 收藏该对话
         </el-button>
       </div>
       <div class="message-card__next" v-if="aiContent.next_question">
-        {{ aiContent.next_question }}
+        <span class="next-icon">💡 拓展引导：</span> {{ aiContent.next_question }}
       </div>
     </div>
   </div>
@@ -140,37 +147,67 @@ function handleSave() {
 
 <style scoped>
 .message-card {
-  margin-bottom: 16px;
+  margin-bottom: 24px;
+  animation: fadeInUp 0.4s ease;
 }
 .message-card--user {
   display: flex;
   justify-content: flex-end;
 }
 .message-bubble {
-  background: var(--color-primary);
+  background: linear-gradient(135deg, #10B981, #059669);
   color: white;
-  padding: 12px 16px;
-  border-radius: 16px 16px 4px 16px;
-  max-width: 70%;
+  padding: 14px 20px;
+  border-radius: 20px 20px 4px 20px;
+  max-width: 75%;
   word-wrap: break-word;
   line-height: 1.5;
+  font-size: 15px;
+  font-weight: 500;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
 }
 .message-card__ai {
-  background: white;
-  border-radius: 16px;
-  padding: 20px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-  max-width: 85%;
+  background: #FFFFFF;
+  border-radius: 20px;
+  padding: 24px;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+  max-width: 88%;
 }
+.ai-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed #F1F5F9;
+}
+.ai-avatar {
+  font-size: 18px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #ECFDF5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ai-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #64748B;
+}
+
 .message-card__streaming {
   font-size: 16px;
   line-height: 1.6;
-  color: var(--color-text);
+  color: #0F172A;
   min-height: 24px;
 }
 .streaming-cursor {
   animation: blink 1s infinite;
-  color: var(--color-primary);
+  color: #10B981;
+  font-weight: bold;
 }
 @keyframes blink {
   0%, 50% { opacity: 1; }
@@ -181,39 +218,43 @@ function handleSave() {
 .lang-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 0;
+  gap: 12px;
+  padding: 8px 0;
 }
 .lang-flag {
-  font-size: 20px;
+  font-size: 22px;
   flex-shrink: 0;
 }
 .lang-text {
   font-size: 20px;
-  font-weight: 600;
+  font-weight: 700;
   flex: 1;
+  letter-spacing: -0.3px;
 }
 .lang-vi { color: #DC2626; }
-.lang-ja { color: #7C3AED; }
+.lang-ja { color: #6366F1; }
 .lang-en { color: #2563EB; }
 .lang-play {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  border: 1px solid #E5E7EB;
-  background: #F9FAFB;
+  border: 1px solid #E2E8F0;
+  background: #F8FAFC;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   flex-shrink: 0;
+  color: #475569;
 }
 .lang-play:hover {
-  background: var(--color-primary);
+  background: #10B981;
   color: white;
-  border-color: var(--color-primary);
+  border-color: #10B981;
+  transform: scale(1.08);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
 }
 
 /* Pronunciation row */
@@ -221,99 +262,112 @@ function handleSave() {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 8px 0;
+  margin: 10px 0;
 }
 .pronunciation-tag {
   font-size: 13px;
-  color: #6B7280;
-  background: #F3F4F6;
-  padding: 4px 10px;
-  border-radius: 12px;
+  color: #475569;
+  background: #F1F5F9;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  font-weight: 500;
 }
 
 .message-card__chinese {
-  font-size: 15px;
-  color: var(--color-text);
-  margin: 8px 0;
-}
-.message-card__pronunciation {
-  color: var(--color-text-secondary);
-  font-size: 14px;
-  margin-bottom: 12px;
-}
-.pronunciation-label {
-  color: var(--color-text-secondary);
+  font-size: 16px;
+  color: #1E293B;
+  margin: 12px 0 8px;
+  font-weight: 500;
 }
 .message-card__explanation {
   font-size: 14px;
-  color: var(--color-text);
-  margin-bottom: 8px;
+  color: #475569;
+  margin-bottom: 10px;
   line-height: 1.6;
 }
 .message-card__grammar {
-  background: #F3F4F6;
-  padding: 12px;
-  border-radius: 8px;
+  background: #F8FAFC;
+  border-left: 3px solid #6366F1;
+  padding: 12px 16px;
+  border-radius: 12px;
   font-size: 14px;
-  margin-bottom: 12px;
-  line-height: 1.5;
+  margin-bottom: 14px;
+  line-height: 1.6;
+  color: #334155;
 }
 .grammar-label {
-  font-weight: 500;
-  margin-right: 4px;
+  font-weight: 700;
+  color: #4F46E5;
 }
+
+/* Correction card */
 .message-card__correction {
-  background: #FFF7ED;
-  border: 1px solid #FDBA74;
-  border-radius: 8px;
-  padding: 12px;
-  margin-bottom: 12px;
+  background: #FFFBEB;
+  border: 1px solid #FCD34D;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 14px;
 }
 .correction-label {
-  font-weight: 600;
-  color: #EA580C;
-  margin-bottom: 8px;
+  font-weight: 800;
+  color: #D97706;
+  margin-bottom: 10px;
   font-size: 14px;
 }
 .correction-original {
   text-decoration: line-through;
-  color: #9CA3AF;
+  color: #94A3B8;
   font-size: 14px;
-  margin-bottom: 4px;
 }
 .correction-arrow {
-  color: #EA580C;
-  font-size: 14px;
-  margin-bottom: 4px;
+  color: #D97706;
+  font-size: 12px;
+  font-weight: 700;
+  margin: 4px 0;
 }
 .correction-corrected {
-  color: #16A34A;
-  font-weight: 500;
+  color: #059669;
+  font-weight: 700;
   font-size: 16px;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 .correction-explanation {
-  color: #78716C;
+  color: #475569;
   font-size: 13px;
   line-height: 1.5;
   margin-bottom: 8px;
 }
 .correction-saved {
   font-size: 12px;
-  color: #16A34A;
+  color: #059669;
+  font-weight: 600;
 }
+
 .message-card__actions {
   display: flex;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
+.action-btn {
+  border-radius: 9999px !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #64748B !important;
+}
+.action-btn:hover {
+  border-color: #10B981 !important;
+  color: #10B981 !important;
+}
+
 .message-card__next {
   background: #ECFDF5;
-  padding: 12px;
-  border-radius: 8px;
+  padding: 12px 16px;
+  border-radius: 12px;
   font-size: 14px;
-  color: var(--color-primary-dark);
-  border-left: 3px solid var(--color-primary);
+  color: #047857;
+  border: 1px solid #A7F3D0;
   line-height: 1.5;
+}
+.next-icon {
+  font-weight: 700;
 }
 </style>

@@ -10,9 +10,9 @@
       <!-- Sidebar -->
       <aside class="chat-sidebar" :class="{ 'sidebar-open': showSidebar }">
         <div class="chat-sidebar__header">
-          <h3>历史会话</h3>
-          <el-button text @click="$router.push('/scenes')">
-            + 新建
+          <h3>💬 历史会话</h3>
+          <el-button type="primary" size="small" @click="$router.push('/scenes')" class="new-chat-btn">
+            + 新建对话
           </el-button>
         </div>
         <div class="conversation-list">
@@ -44,15 +44,17 @@
         <!-- New conversation prompt -->
         <div v-if="!currentConversationId" class="chat-empty">
           <div class="empty-hero">
-            <div class="empty-icon">💬</div>
-            <h2>选择一个场景开始学习</h2>
-            <p>AI 老师会根据场景扮演角色，陪你练习越南语</p>
+            <div class="empty-icon-wrap">
+              <span class="empty-icon">💬</span>
+            </div>
+            <h2>选择场景开始对话</h2>
+            <p>AI 导师将根据您选择的场景角色，提供沉浸式陪伴练习</p>
           </div>
           <div class="scene-grid">
             <div
               v-for="scene in scenes"
               :key="scene.key"
-              class="scene-card"
+              class="scene-card hover-lift"
               :style="{ '--scene-color': scene.color }"
               @click="startNewConversation(scene.key)"
             >
@@ -78,7 +80,7 @@
             <div class="loading-dots">
               <span></span><span></span><span></span>
             </div>
-            <span>AI 正在思考...</span>
+            <span>AI 导师正在思考与生成表达...</span>
           </div>
         </div>
 
@@ -91,11 +93,12 @@
           <div class="input-hints">
             <el-button
               size="small"
-              text
+              round
               @click="showVoiceMode = !showVoiceMode"
               :type="showVoiceMode ? 'primary' : 'default'"
+              class="voice-toggle-btn"
             >
-              {{ showVoiceMode ? '关闭语音' : '语音模式' }}
+              🎤 {{ showVoiceMode ? '关闭实时语音' : '开启实时语音模式' }}
             </el-button>
           </div>
         </div>
@@ -105,16 +108,17 @@
     <!-- Voice mode dialog -->
     <el-dialog
       v-model="showVoiceMode"
-      title="语音对话"
-      width="400px"
+      title="🎙️ 实时语音连麦"
+      width="440px"
       :close-on-click-modal="false"
+      class="voice-dialog"
     >
       <VoiceChat
         ref="voiceChatRef"
         @transcript="handleVoiceTranscript"
         @speak-end="handleSpeakEnd"
       />
-      <div class="voice-history">
+      <div class="voice-history" v-if="voiceHistory.length">
         <div v-for="(item, idx) in voiceHistory" :key="idx" :class="['voice-msg', item.role]">
           <span class="voice-role">{{ item.role === 'user' ? '你' : 'AI' }}：</span>
           <span class="voice-text">{{ item.text }}</span>
@@ -148,22 +152,33 @@ const {
 } = useChat()
 
 const showSidebar = ref(false)
+const messagesContainer = ref<HTMLElement | null>(null)
 const showVoiceMode = ref(false)
 const voiceChatRef = ref<InstanceType<typeof VoiceChat> | null>(null)
-const messagesContainer = ref<HTMLElement | null>(null)
-const voiceHistory = ref<Array<{ role: string; text: string }>>([])
+const voiceHistory = ref<Array<{ role: 'user' | 'assistant'; text: string }>>([])
 
 import { scenes as allScenes } from '@/data/scenes'
-const scenes = allScenes
+const scenes = allScenes.slice(0, 9)
 
-function sceneIcon(key: string) {
-  const scene = scenes.find(s => s.key === key)
-  return scene?.icon || '💬'
+function sceneIcon(sceneKey?: string): string {
+  const found = allScenes.find((s) => s.key === sceneKey)
+  return found?.icon || '💬'
 }
 
-async function startNewConversation(scene: string) {
-  await startConversation(scene)
+function startNewConversation(sceneKey: string) {
+  startConversation(sceneKey)
 }
+
+function scrollToBottom() {
+  nextTick(() => {
+    if (messagesContainer.value) {
+      messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
+    }
+  })
+}
+
+watch(messages, () => scrollToBottom(), { deep: true })
+watch(streamingText, () => scrollToBottom())
 
 function handleVoiceTranscript(text: string) {
   voiceHistory.value.push({ role: 'user', text })
@@ -171,31 +186,12 @@ function handleVoiceTranscript(text: string) {
 }
 
 function handleSpeakEnd() {
-  if (messages.value.length > 0) {
-    const lastMsg = messages.value[messages.value.length - 1]
-    if (lastMsg.role === 'assistant') {
-      const content = typeof lastMsg.content === 'string'
-        ? lastMsg.content
-        : (lastMsg.content as any).vietnamese || ''
-      if (content && voiceChatRef.value) {
-        voiceHistory.value.push({ role: 'assistant', text: content })
-        voiceChatRef.value.speak(content)
-      }
-    }
-  }
+  // Option to auto restart recording
 }
 
-watch(messages, () => {
-  nextTick(() => {
-    if (messagesContainer.value) {
-      messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
-    }
-  })
-}, { deep: true })
-
-watch(error, (msg) => {
-  if (msg) {
-    ElMessage.error(msg)
+watch(error, (err) => {
+  if (err) {
+    ElMessage.error(err)
   }
 })
 </script>
@@ -205,7 +201,7 @@ watch(error, (msg) => {
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--color-bg);
+  background: #F8FAFC;
 }
 .chat-layout {
   flex: 1;
@@ -216,54 +212,64 @@ watch(error, (msg) => {
 .sidebar-toggle {
   display: none;
   position: absolute;
-  top: 12px;
-  left: 12px;
+  top: 14px;
+  left: 14px;
   z-index: 20;
   background: white;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  padding: 8px 12px;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 8px 14px;
   cursor: pointer;
   font-size: 18px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 .chat-sidebar {
-  width: 280px;
+  width: 290px;
   background: white;
-  border-right: 1px solid var(--color-border);
+  border-right: 1px solid #E2E8F0;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
 }
 .chat-sidebar__header {
-  padding: 16px;
+  padding: 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid #F1F5F9;
 }
 .chat-sidebar__header h3 {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--color-text-secondary);
+  font-size: 15px;
+  font-weight: 700;
+  color: #1E293B;
+}
+.new-chat-btn {
+  border-radius: 9999px !important;
 }
 .conversation-list {
   flex: 1;
   overflow-y: auto;
+  padding: 12px 8px;
 }
 .conversation-item {
   padding: 12px 16px;
+  margin-bottom: 6px;
   display: flex;
   align-items: center;
   gap: 12px;
+  border-radius: 14px;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: all 0.2s ease;
+  color: #475569;
 }
-.conversation-item:hover,
-.conversation-item.active {
-  background: #F3F4F6;
+.conversation-item:hover {
+  background: #F1F5F9;
+  color: #0F172A;
 }
 .conversation-item.active {
-  border-left: 3px solid var(--color-primary);
+  background: rgba(16, 185, 129, 0.1);
+  color: #059669;
+  font-weight: 600;
 }
 .conv-scene {
   font-size: 20px;
@@ -276,10 +282,10 @@ watch(error, (msg) => {
   flex: 1;
 }
 .conv-empty {
-  padding: 24px;
+  padding: 32px 16px;
   text-align: center;
-  color: var(--color-text-secondary);
-  font-size: 13px;
+  color: #94A3B8;
+  font-size: 14px;
 }
 .sidebar-overlay {
   display: none;
@@ -289,6 +295,7 @@ watch(error, (msg) => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  background: #F8FAFC;
 }
 .chat-empty {
   flex: 1;
@@ -296,29 +303,40 @@ watch(error, (msg) => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: 40px 24px;
 }
 .empty-hero {
   text-align: center;
-  margin-bottom: 40px;
+  margin-bottom: 44px;
+}
+.empty-icon-wrap {
+  width: 80px;
+  height: 80px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(99, 102, 241, 0.15));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 20px;
 }
 .empty-icon {
-  font-size: 64px;
-  margin-bottom: 16px;
+  font-size: 40px;
 }
 .empty-hero h2 {
-  margin-bottom: 8px;
-  font-size: 24px;
+  margin-bottom: 10px;
+  font-size: 26px;
+  font-weight: 800;
+  color: #0F172A;
 }
 .empty-hero p {
-  color: var(--color-text-secondary);
-  font-size: 14px;
+  color: #64748B;
+  font-size: 15px;
 }
 .scene-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
-  max-width: 480px;
+  max-width: 580px;
   width: 100%;
 }
 .scene-card {
@@ -327,55 +345,58 @@ watch(error, (msg) => {
   align-items: center;
   padding: 24px 16px;
   background: white;
-  border-radius: 16px;
+  border-radius: 18px;
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-  border: 2px solid transparent;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+  border: 1px solid #E2E8F0;
 }
 .scene-card:hover {
-  transform: translateY(-6px) scale(1.03);
-  box-shadow: 0 12px 32px rgba(0,0,0,0.12);
+  transform: translateY(-6px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
   border-color: var(--scene-color, #10B981);
 }
-.scene-card:active {
-  transform: translateY(-2px) scale(0.98);
-}
 .scene-icon {
-  font-size: 36px;
+  font-size: 38px;
   margin-bottom: 10px;
   transition: transform 0.3s;
 }
 .scene-card:hover .scene-icon {
-  transform: scale(1.2) rotate(5deg);
+  transform: scale(1.15) rotate(4deg);
 }
 .scene-name {
   font-size: 14px;
-  font-weight: 600;
-  color: #374151;
+  font-weight: 700;
+  color: #1E293B;
 }
 .chat-messages {
   flex: 1;
   overflow-y: auto;
-  padding: 24px;
+  padding: 32px 10% 24px;
   scroll-behavior: smooth;
 }
 .loading-indicator {
   display: flex;
   align-items: center;
   gap: 12px;
-  color: var(--color-text-secondary);
-  padding: 16px;
+  color: #64748B;
+  padding: 16px 20px;
+  font-size: 14px;
+  background: white;
+  border-radius: 16px;
+  display: inline-flex;
+  margin-top: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 .loading-dots {
   display: flex;
   gap: 4px;
 }
 .loading-dots span {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--color-text-secondary);
+  background: #10B981;
   animation: dot-bounce 1.4s infinite ease-in-out both;
 }
 .loading-dots span:nth-child(1) { animation-delay: -0.32s; }
@@ -385,71 +406,72 @@ watch(error, (msg) => {
   40% { transform: scale(1); }
 }
 .chat-input-area {
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid #E2E8F0;
   background: white;
 }
 .input-hints {
   display: flex;
   justify-content: center;
-  padding: 4px 0 8px;
+  padding: 6px 0 12px;
+  background: rgba(255, 255, 255, 0.85);
+}
+.voice-toggle-btn {
+  font-weight: 600 !important;
 }
 .voice-history {
-  max-height: 200px;
+  max-height: 220px;
   overflow-y: auto;
   margin-top: 16px;
-  padding: 12px;
-  background: #F9FAFB;
-  border-radius: 8px;
+  padding: 16px;
+  background: #F8FAFC;
+  border-radius: 14px;
+  border: 1px solid #E2E8F0;
 }
 .voice-msg {
-  margin-bottom: 8px;
-  font-size: 13px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  line-height: 1.5;
 }
 .voice-msg.user {
-  color: var(--color-primary);
+  color: #059669;
 }
 .voice-msg.assistant {
-  color: #3B82F6;
+  color: #4F46E5;
 }
 .voice-role {
-  font-weight: 600;
+  font-weight: 700;
 }
 
-/* Mobile responsive */
 @media (max-width: 768px) {
   .sidebar-toggle {
     display: block;
   }
   .chat-sidebar {
     position: absolute;
-    left: -280px;
+    left: -290px;
     top: 0;
     bottom: 0;
     z-index: 30;
-    transition: left 0.3s;
+    transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
   .chat-sidebar.sidebar-open {
     left: 0;
+    box-shadow: 10px 0 30px rgba(0,0,0,0.15);
   }
   .sidebar-overlay {
     display: block;
     position: absolute;
     inset: 0;
-    background: rgba(0,0,0,0.3);
+    background: rgba(15, 23, 42, 0.4);
+    backdrop-filter: blur(4px);
     z-index: 25;
   }
   .chat-messages {
     padding: 16px;
-    padding-top: 48px;
+    padding-top: 56px;
   }
   .scene-grid {
     grid-template-columns: repeat(2, 1fr);
-  }
-  .empty-icon {
-    font-size: 48px;
-  }
-  .empty-hero h2 {
-    font-size: 20px;
   }
 }
 </style>

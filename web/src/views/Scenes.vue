@@ -3,8 +3,9 @@
     <AppHeader />
     <div class="scenes-content">
       <div class="scenes-header">
-        <h1>你想学习什么场景？</h1>
-        <p>选择一个场景，AI 老师会用越南语、日语、英语三语对照陪你练习</p>
+        <span class="header-badge">REAL-WORLD SCENARIOS</span>
+        <h1>选择场景，开启专业 AI 对话</h1>
+        <p>AI 老师将提供越南语、日语、英语三语对照与音标辅助练习</p>
       </div>
 
       <!-- Group filter tabs -->
@@ -25,8 +26,8 @@
         <div
           v-for="(scene, idx) in filteredScenes"
           :key="scene.key"
-          class="scene-card"
-          :style="{ '--card-color': scene.color, animationDelay: `${idx * 0.06}s` }"
+          class="scene-card hover-lift"
+          :style="{ '--card-color': scene.color, animationDelay: `${idx * 0.05}s` }"
           @click="selectScene(scene.key)"
         >
           <div class="scene-card__bg"></div>
@@ -36,7 +37,7 @@
             <p>{{ scene.desc }}</p>
             <div class="scene-card__meta">
               <span class="scene-card__difficulty">{{ getDifficultyStars(scene.difficulty) }}</span>
-              <span class="scene-card__duration">{{ scene.duration }}</span>
+              <span class="scene-card__duration">⏱️ {{ scene.duration }}</span>
             </div>
             <span class="scene-card__arrow">→</span>
           </div>
@@ -65,88 +66,94 @@ function selectScene(key: string) {
 <style scoped>
 .scenes-page {
   min-height: 100vh;
-  background: linear-gradient(180deg, #F0FDF4 0%, #F9FAFB 100%);
+  background: radial-gradient(circle at 50% 0%, #ECFDF5 0%, #F8FAFC 60%);
 }
 .scenes-content {
-  max-width: 1000px;
+  max-width: 1100px;
   margin: 0 auto;
-  padding: 60px 24px;
+  padding: 60px 24px 100px;
 }
 .scenes-header {
   text-align: center;
-  margin-bottom: 32px;
+  margin-bottom: 40px;
   animation: fadeInUp 0.6s ease;
 }
-.scenes-header h1 {
-  font-size: 32px;
+.header-badge {
+  display: inline-block;
+  font-size: 12px;
   font-weight: 800;
-  color: #1F2937;
+  letter-spacing: 1.5px;
+  color: #10B981;
   margin-bottom: 8px;
 }
-.scenes-header p {
-  color: #6B7280;
-  font-size: 15px;
+.scenes-header h1 {
+  font-size: 36px;
+  font-weight: 900;
+  color: #0F172A;
+  margin-bottom: 10px;
+  letter-spacing: -0.5px;
 }
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+.scenes-header p {
+  color: #64748B;
+  font-size: 16px;
 }
 
 /* Filter tabs */
 .scenes-filters {
   display: flex;
-  gap: 8px;
-  margin-bottom: 32px;
+  gap: 10px;
+  margin-bottom: 40px;
   flex-wrap: wrap;
   justify-content: center;
 }
 .filter-tab {
-  padding: 8px 18px;
-  border-radius: 20px;
-  border: 1px solid #E5E7EB;
+  padding: 10px 22px;
+  border-radius: 9999px;
+  border: 1px solid #E2E8F0;
   background: white;
   font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
-  color: #6B7280;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  color: #64748B;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.03);
 }
 .filter-tab:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+  border-color: #10B981;
+  color: #10B981;
 }
 .filter-tab.active {
-  background: var(--color-primary);
+  background: #10B981;
   color: white;
-  border-color: var(--color-primary);
+  border-color: #10B981;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
 }
 
 /* Scene grid */
 .scenes-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 24px;
 }
 .scene-card {
   position: relative;
-  border-radius: 20px;
+  border-radius: 22px;
   overflow: hidden;
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   animation: fadeInUp 0.6s ease both;
-  min-height: 180px;
+  min-height: 200px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
 }
 .scene-card:hover {
   transform: translateY(-8px) scale(1.02);
-  box-shadow: 0 16px 48px rgba(0,0,0,0.15);
-}
-.scene-card:active {
-  transform: translateY(-4px) scale(0.98);
+  box-shadow: 0 16px 40px rgba(0,0,0,0.18);
 }
 .scene-card__bg {
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, var(--card-color), color-mix(in srgb, var(--card-color) 70%, #000));
-  opacity: 0.9;
+  background: linear-gradient(135deg, var(--card-color, #10B981), color-mix(in srgb, var(--card-color, #10B981) 75%, #000));
+  opacity: 0.92;
   transition: opacity 0.3s;
 }
 .scene-card:hover .scene-card__bg {
@@ -155,84 +162,65 @@ function selectScene(key: string) {
 .scene-card__content {
   position: relative;
   z-index: 1;
-  padding: 28px 22px;
+  padding: 32px 24px;
   color: white;
 }
 .scene-card__icon {
-  font-size: 40px;
+  font-size: 44px;
   display: block;
-  margin-bottom: 12px;
-  transition: transform 0.3s;
+  margin-bottom: 14px;
+  transition: transform 0.3s ease;
 }
 .scene-card:hover .scene-card__icon {
-  transform: scale(1.15) rotate(-5deg);
+  transform: scale(1.18) rotate(-4deg);
 }
 .scene-card__content h3 {
-  font-size: 18px;
-  font-weight: 700;
-  margin-bottom: 4px;
+  font-size: 20px;
+  font-weight: 800;
+  margin-bottom: 6px;
+  letter-spacing: -0.3px;
 }
 .scene-card__content p {
   font-size: 13px;
-  opacity: 0.85;
-  margin-bottom: 10px;
+  opacity: 0.9;
+  margin-bottom: 14px;
+  line-height: 1.5;
 }
 .scene-card__meta {
   display: flex;
-  gap: 12px;
+  gap: 14px;
   font-size: 12px;
-  opacity: 0.8;
-  margin-bottom: 10px;
+  opacity: 0.85;
+  margin-bottom: 12px;
+  font-weight: 500;
 }
 .scene-card__arrow {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: rgba(255,255,255,0.2);
+  background: rgba(255, 255, 255, 0.25);
   font-size: 14px;
-  transition: all 0.3s;
+  transition: all 0.3s ease;
+  font-weight: 700;
 }
 .scene-card:hover .scene-card__arrow {
-  background: rgba(255,255,255,0.35);
-  transform: translateX(4px);
+  background: rgba(255, 255, 255, 0.4);
+  transform: translateX(6px);
 }
 
 @media (max-width: 768px) {
   .scenes-content {
-    padding: 32px 16px;
+    padding: 36px 16px 60px;
   }
   .scenes-header h1 {
-    font-size: 24px;
+    font-size: 26px;
   }
   .scenes-grid {
     grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-  }
-  .scene-card {
-    min-height: 150px;
-  }
-  .scene-card__content {
-    padding: 18px 14px;
-  }
-  .scene-card__icon {
-    font-size: 30px;
-    margin-bottom: 8px;
-  }
-  .scene-card__content h3 {
-    font-size: 15px;
-  }
-  .scene-card__content p {
-    font-size: 11px;
-  }
-  .scenes-filters {
-    gap: 6px;
-  }
-  .filter-tab {
-    padding: 6px 12px;
-    font-size: 12px;
+    gap: 14px;
   }
 }
 </style>

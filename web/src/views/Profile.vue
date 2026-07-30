@@ -139,21 +139,22 @@ onMounted(() => {
 <style scoped>
 .profile-page {
   min-height: 100vh;
-  background: linear-gradient(180deg, #ECFDF5 0%, #F9FAFB 100%);
+  background: radial-gradient(circle at 50% 0%, #ECFDF5 0%, #F8FAFC 60%);
 }
 .profile-content {
-  max-width: 600px;
+  max-width: 680px;
   margin: 0 auto;
-  padding: 40px 24px;
+  padding: 48px 24px 80px;
 }
 .page-header {
   margin-bottom: 28px;
   animation: fadeInUp 0.5s ease;
 }
 .page-header h1 {
-  font-size: 32px;
-  font-weight: 800;
-  color: #1F2937;
+  font-size: 34px;
+  font-weight: 900;
+  color: #0F172A;
+  letter-spacing: -0.5px;
 }
 @keyframes fadeInUp {
   from { opacity: 0; transform: translateY(16px); }
@@ -163,87 +164,97 @@ onMounted(() => {
   min-height: 200px;
 }
 .profile-section {
-  margin-bottom: 24px;
+  margin-bottom: 28px;
   animation: fadeInUp 0.5s ease both;
 }
 .section-title {
-  font-size: 18px;
-  font-weight: 600;
-  margin-bottom: 16px;
-  color: #374151;
+  font-size: 19px;
+  font-weight: 800;
+  margin-bottom: 18px;
+  color: #0F172A;
+  letter-spacing: -0.3px;
 }
 /* User Banner */
 .user-banner {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 24px;
   background: linear-gradient(135deg, #10B981, #059669);
-  border-radius: 20px;
-  padding: 28px 24px;
+  border-radius: 24px;
+  padding: 32px 28px;
   color: white;
+  box-shadow: 0 8px 28px -4px rgba(16, 185, 129, 0.35);
 }
 .user-banner__avatar {
-  width: 64px;
-  height: 64px;
+  width: 72px;
+  height: 72px;
   border-radius: 50%;
-  background: rgba(255,255,255,0.25);
+  background: rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 28px;
-  font-weight: 800;
+  font-size: 32px;
+  font-weight: 900;
   flex-shrink: 0;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
 }
 .user-banner__info h2 {
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 24px;
+  font-weight: 800;
   margin-bottom: 4px;
+  letter-spacing: -0.3px;
 }
 .user-banner__info p {
   font-size: 14px;
-  opacity: 0.85;
+  opacity: 0.9;
 }
 /* Section Card */
 .section-card {
   background: white;
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-  border: 1px solid #F3F4F6;
+  border-radius: 20px;
+  padding: 28px;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.04);
+  border: 1px solid #E2E8F0;
 }
 .section-card h3 {
-  font-size: 16px;
-  font-weight: 600;
-  margin-bottom: 16px;
-  color: #374151;
+  font-size: 18px;
+  font-weight: 800;
+  margin-bottom: 20px;
+  color: #0F172A;
 }
 .edit-form :deep(.el-input__wrapper) {
-  border-radius: 10px !important;
+  border-radius: 12px !important;
 }
 .save-btn {
-  border-radius: 10px !important;
+  border-radius: 12px !important;
   background: linear-gradient(135deg, #10B981, #059669) !important;
   border: none !important;
+  padding: 12px 24px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3) !important;
 }
 /* Quick Links */
 .quick-links {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 14px;
 }
 .quick-link-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   background: white;
-  padding: 20px 12px;
-  border-radius: 16px;
+  padding: 22px 14px;
+  border-radius: 18px;
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  border: 1px solid #F3F4F6;
+  border: 1px solid #E2E8F0;
   position: relative;
   overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.03);
 }
 .quick-link-card::before {
   content: '';
@@ -251,59 +262,60 @@ onMounted(() => {
   top: 0;
   left: 0;
   right: 0;
-  height: 3px;
+  height: 4px;
   background: var(--link-color, #10B981);
   transform: scaleX(0);
-  transition: transform 0.3s;
+  transition: transform 0.3s ease;
 }
 .quick-link-card:hover::before {
   transform: scaleX(1);
 }
 .quick-link-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.1);
-  border-color: transparent;
+  transform: translateY(-6px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
+  border-color: rgba(16, 185, 129, 0.2);
 }
 .link-icon {
-  font-size: 32px;
-  transition: transform 0.3s;
+  font-size: 34px;
+  transition: transform 0.3s ease;
 }
 .quick-link-card:hover .link-icon {
-  transform: scale(1.15);
+  transform: scale(1.15) rotate(4deg);
 }
 .link-text {
   font-size: 13px;
-  font-weight: 600;
-  color: #374151;
+  font-weight: 700;
+  color: #1E293B;
 }
 
 @media (max-width: 768px) {
   .profile-content {
-    padding: 24px 16px;
+    padding: 28px 16px 60px;
   }
   .page-header h1 {
-    font-size: 24px;
+    font-size: 26px;
   }
   .user-banner {
-    padding: 20px 16px;
+    padding: 22px 18px;
+    gap: 16px;
   }
   .user-banner__avatar {
-    width: 48px;
-    height: 48px;
-    font-size: 22px;
+    width: 56px;
+    height: 56px;
+    font-size: 24px;
   }
   .user-banner__info h2 {
-    font-size: 18px;
+    font-size: 20px;
   }
   .quick-links {
     grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
+    gap: 10px;
   }
   .quick-link-card {
-    padding: 14px 8px;
+    padding: 16px 10px;
   }
   .link-icon {
-    font-size: 24px;
+    font-size: 28px;
   }
   .link-text {
     font-size: 12px;

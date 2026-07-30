@@ -1,6 +1,58 @@
+<template>
+  <div class="learn-page">
+    <AppHeader />
+    <div class="learn-container">
+      <div class="learn-header">
+        <span class="header-badge">FOUNDATION COURSES</span>
+        <h1 class="page-title">入门基础学习</h1>
+        <p class="page-desc">系统化掌握三语基础，从发音字母到核心语法</p>
+      </div>
+
+      <!-- Language switcher -->
+      <div class="lang-switcher">
+        <button
+          v-for="lang in languages"
+          :key="lang.code"
+          class="lang-btn"
+          :class="{ active: language === lang.code }"
+          @click="switchLang(lang.code)"
+        >
+          <span class="lang-flag">{{ lang.flag }}</span>
+          <span class="lang-name">{{ lang.name }}</span>
+        </button>
+      </div>
+
+      <!-- Due count banner -->
+      <div v-if="dueCount > 0" class="due-banner hover-lift" @click="go('/learn/flashcards')">
+        <span class="due-icon">🃏</span>
+        <span class="due-text">你有 <strong>{{ dueCount }}</strong> 张词汇卡片等待复习</span>
+        <span class="due-arrow">→</span>
+      </div>
+
+      <!-- Module cards -->
+      <div class="module-grid">
+        <div
+          v-for="mod in modules"
+          :key="mod.key"
+          class="module-card hover-lift"
+          @click="go(mod.route)"
+        >
+          <div class="mod-icon" :style="{ background: mod.gradient }">{{ mod.icon }}</div>
+          <div class="mod-info">
+            <h3 class="mod-title">{{ mod.title }}</h3>
+            <p class="mod-desc">{{ mod.desc }}</p>
+          </div>
+          <span class="mod-arrow">→</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import AppHeader from '@/components/AppHeader.vue'
 import { listDecks } from '@/api/learn'
 
 const router = useRouter()
@@ -15,9 +67,9 @@ const languages = [
 ]
 
 const modules = [
-  { key: 'alphabet', icon: '📖', title: '字母入门', desc: '学习字母表、假名和音标发音', color: '#FF6B45', gradient: 'linear-gradient(135deg, #FF6B45, #FF8A65)', route: '/learn/alphabet' },
-  { key: 'grammar', icon: '📝', title: '语法学习', desc: '掌握核心语法结构和句型', color: '#6D5CE7', gradient: 'linear-gradient(135deg, #6D5CE7, #A78BFA)', route: '/learn/grammar' },
-  { key: 'flashcard', icon: '🃏', title: '单词卡复习', desc: '间隔重复记忆单词', color: '#10B981', gradient: 'linear-gradient(135deg, #10B981, #34D399)', route: '/learn/flashcards' },
+  { key: 'alphabet', icon: '📖', title: '字母与发音入门', desc: '掌握字母表、元音辅音与声调发音细节', color: '#FF6B45', gradient: 'linear-gradient(135deg, #FF6B45, #FF8A65)', route: '/learn/alphabet' },
+  { key: 'grammar', icon: '📝', title: '核心语法导引', desc: '梳理高频使用句型、时态与常用结构', color: '#6366F1', gradient: 'linear-gradient(135deg, #6366F1, #818CF8)', route: '/learn/grammar' },
+  { key: 'flashcard', icon: '🃏', title: '智能卡片复习', desc: '依托艾宾浩斯记忆曲线高效识记生词', color: '#10B981', gradient: 'linear-gradient(135deg, #10B981, #34D399)', route: '/learn/flashcards' },
 ]
 
 async function loadDueCount() {
@@ -41,58 +93,15 @@ function go(route: string) {
 onMounted(loadDueCount)
 </script>
 
-<template>
-  <div class="learn-page">
-    <div class="learn-header">
-      <h1 class="page-title">📚 入门学习</h1>
-      <p class="page-desc">系统化学习语言基础，从字母到语法到词汇</p>
-    </div>
-
-    <!-- Language switcher -->
-    <div class="lang-switcher">
-      <button
-        v-for="lang in languages"
-        :key="lang.code"
-        class="lang-btn"
-        :class="{ active: language === lang.code }"
-        @click="switchLang(lang.code)"
-      >
-        <span class="lang-flag">{{ lang.flag }}</span>
-        <span class="lang-name">{{ lang.name }}</span>
-      </button>
-    </div>
-
-    <!-- Due count banner -->
-    <div v-if="dueCount > 0" class="due-banner" @click="go('/learn/flashcards')">
-      <span class="due-icon">🃏</span>
-      <span class="due-text">你有 <strong>{{ dueCount }}</strong> 张卡片待复习</span>
-      <span class="due-arrow">→</span>
-    </div>
-
-    <!-- Module cards -->
-    <div class="module-grid">
-      <div
-        v-for="mod in modules"
-        :key="mod.key"
-        class="module-card"
-        @click="go(mod.route)"
-      >
-        <div class="mod-icon" :style="{ background: mod.gradient }">{{ mod.icon }}</div>
-        <div class="mod-info">
-          <h3 class="mod-title">{{ mod.title }}</h3>
-          <p class="mod-desc">{{ mod.desc }}</p>
-        </div>
-        <span class="mod-arrow">→</span>
-      </div>
-    </div>
-  </div>
-</template>
-
 <style scoped>
 .learn-page {
-  max-width: 800px;
+  min-height: 100vh;
+  background: radial-gradient(circle at 50% 0%, #ECFDF5 0%, #F8FAFC 60%);
+}
+.learn-container {
+  max-width: 860px;
   margin: 0 auto;
-  padding: 40px 20px;
+  padding: 50px 24px 80px;
   animation: fadeInUp 0.6s ease;
 }
 
@@ -103,26 +112,35 @@ onMounted(loadDueCount)
 
 .learn-header {
   text-align: center;
-  margin-bottom: 32px;
+  margin-bottom: 36px;
+}
+.header-badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: #10B981;
+  margin-bottom: 8px;
 }
 
 .page-title {
-  font-size: 32px;
-  font-weight: 800;
-  color: var(--color-text);
-  margin: 0 0 8px;
+  font-size: 36px;
+  font-weight: 900;
+  color: #0F172A;
+  margin: 0 0 10px;
+  letter-spacing: -0.5px;
 }
 
 .page-desc {
   font-size: 16px;
-  color: var(--color-text-secondary);
+  color: #64748B;
   margin: 0;
 }
 
 .lang-switcher {
   display: flex;
   gap: 12px;
-  margin-bottom: 24px;
+  margin-bottom: 32px;
   justify-content: center;
 }
 
@@ -130,24 +148,28 @@ onMounted(loadDueCount)
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 20px;
-  border: 2px solid var(--color-border);
-  border-radius: 12px;
-  background: #fff;
+  padding: 10px 24px;
+  border: 1px solid #E2E8F0;
+  border-radius: 9999px;
+  background: #FFFFFF;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.25s ease;
   font-size: 14px;
+  font-weight: 600;
+  color: #475569;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
 }
 
 .lang-btn:hover {
-  border-color: var(--color-primary);
+  border-color: #10B981;
+  color: #10B981;
 }
 
 .lang-btn.active {
-  border-color: var(--color-primary);
-  background: rgba(16, 185, 129, 0.08);
-  color: var(--color-primary);
-  font-weight: 600;
+  border-color: #10B981;
+  background: rgba(16, 185, 129, 0.1);
+  color: #059669;
+  font-weight: 700;
 }
 
 .lang-flag {
@@ -157,67 +179,67 @@ onMounted(loadDueCount)
 .due-banner {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px 24px;
+  gap: 14px;
+  padding: 18px 28px;
   background: linear-gradient(135deg, #FF6B45, #FF8A65);
-  border-radius: 16px;
+  border-radius: 20px;
   color: #fff;
   cursor: pointer;
-  margin-bottom: 28px;
-  transition: transform 0.2s;
-}
-
-.due-banner:hover {
-  transform: translateY(-2px);
+  margin-bottom: 32px;
+  box-shadow: 0 6px 20px rgba(255, 107, 69, 0.3);
 }
 
 .due-icon {
-  font-size: 24px;
+  font-size: 28px;
 }
 
 .due-text {
   flex: 1;
-  font-size: 15px;
+  font-size: 16px;
+  font-weight: 500;
 }
 
 .due-arrow {
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: 800;
 }
 
 .module-grid {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
 }
 
 .module-card {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 20px 24px;
-  background: #fff;
-  border-radius: 16px;
-  border: 1px solid var(--color-border);
+  gap: 20px;
+  padding: 24px 28px;
+  background: #FFFFFF;
+  border-radius: 22px;
+  border: 1px solid #E2E8F0;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
 }
 
 .module-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
-  border-color: transparent;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.08);
+  border-color: rgba(16, 185, 129, 0.3);
 }
 
 .mod-icon {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 26px;
+  font-size: 28px;
   flex-shrink: 0;
+  color: white;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
 }
 
 .mod-info {
@@ -225,30 +247,39 @@ onMounted(loadDueCount)
 }
 
 .mod-title {
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--color-text);
-  margin: 0 0 4px;
+  font-size: 19px;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0 0 6px;
+  letter-spacing: -0.3px;
 }
 
 .mod-desc {
-  font-size: 13px;
-  color: var(--color-text-secondary);
+  font-size: 14px;
+  color: #64748B;
   margin: 0;
+  line-height: 1.5;
 }
 
 .mod-arrow {
-  font-size: 18px;
-  color: var(--color-text-secondary);
+  font-size: 20px;
+  color: #94A3B8;
+  font-weight: 700;
+  transition: transform 0.3s ease;
+}
+
+.module-card:hover .mod-arrow {
+  transform: translateX(4px);
+  color: #10B981;
 }
 
 @media (max-width: 768px) {
-  .learn-page {
-    padding: 20px 16px;
+  .learn-container {
+    padding: 30px 16px 60px;
   }
 
   .page-title {
-    font-size: 24px;
+    font-size: 26px;
   }
 
   .lang-switcher {
@@ -256,7 +287,7 @@ onMounted(loadDueCount)
   }
 
   .module-card {
-    padding: 16px;
+    padding: 18px;
   }
 }
 </style>
