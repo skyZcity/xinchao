@@ -49,6 +49,9 @@
                 <el-dropdown-item @click="$router.push('/course')">
                   AI 课程
                 </el-dropdown-item>
+                <el-dropdown-item @click="$router.push('/learn/japanese')">
+                  🇯🇵 日语学习
+                </el-dropdown-item>
                 <el-dropdown-item @click="$router.push('/vocabulary')">
                   生词本
                 </el-dropdown-item>

@@ -113,10 +113,10 @@ func TestGrammarIDsAreUnique(t *testing.T) {
 	}
 }
 
-func TestAllLanguagesHave30Points(t *testing.T) {
+func TestAllLanguagesHaveMinimum30Points(t *testing.T) {
 	for _, lang := range SupportedLanguages() {
-		if len(List(lang)) != 30 {
-			t.Fatalf("expected exactly 30 grammar points for %s, got %d", lang, len(List(lang)))
+		if len(List(lang)) < 30 {
+			t.Fatalf("expected >= 30 grammar points for %s, got %d", lang, len(List(lang)))
 		}
 	}
 }

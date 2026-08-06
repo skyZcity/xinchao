@@ -6,6 +6,7 @@ type GrammarPoint struct {
 	Language    string           `json:"language"`
 	Title       string           `json:"title"`
 	Level       string           `json:"level"`
+	JLPTLevel   string           `json:"jlpt_level"`
 	Topic       string           `json:"topic"`
 	Explanation string           `json:"explanation"`
 	Pattern     string           `json:"pattern"`

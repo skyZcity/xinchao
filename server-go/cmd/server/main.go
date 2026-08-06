@@ -245,6 +245,7 @@ func main() {
 		api.POST("/flashcard/seed", flashcardHandler.SeedPrebuiltDecks)
 		api.GET("/flashcard/review", flashcardHandler.GetDueCards)
 		api.POST("/flashcard/review", flashcardHandler.SubmitReview)
+		api.DELETE("/flashcard/reset", flashcardHandler.ResetProgress)
 	}
 
 	// Socket.IO

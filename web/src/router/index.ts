@@ -108,6 +108,31 @@ const router = createRouter({
       component: () => import('@/views/FlashcardReview.vue'),
     },
     {
+      path: '/learn/japanese',
+      name: 'Japanese',
+      component: () => import('@/views/Japanese.vue'),
+    },
+    {
+      path: '/learn/flashcards/quiz',
+      name: 'VocabularyQuiz',
+      component: () => import('@/views/VocabularyQuiz.vue'),
+    },
+    {
+      path: '/learn/flashcards/study',
+      name: 'FlashcardStudy',
+      component: () => import('@/views/FlashcardStudy.vue'),
+    },
+    {
+      path: '/learn/kana-match',
+      name: 'KanaMatch',
+      component: () => import('@/views/KanaMatch.vue'),
+    },
+    {
+      path: '/learn/verb-conjugation',
+      name: 'VerbConjugation',
+      component: () => import('@/views/VerbConjugation.vue'),
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'NotFound',
       component: () => import('@/views/NotFound.vue'),

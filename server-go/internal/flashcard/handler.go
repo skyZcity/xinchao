@@ -162,6 +162,17 @@ func (h *Handler) SeedPrebuiltDecks(c *gin.Context) {
 	response.Success(c, gin.H{"seeded": seeded})
 }
 
+// ResetProgress deletes all review records for the current user.
+// DELETE /api/flashcard/reset
+func (h *Handler) ResetProgress(c *gin.Context) {
+	userID := c.GetInt64("userID")
+	if err := h.svc.ResetUserProgress(userID); err != nil {
+		response.Error(c, http.StatusInternalServerError, "reset progress failed")
+		return
+	}
+	response.Success(c, gin.H{"message": "学习进度已重置"})
+}
+
 // AddFromVocabulary imports vocabulary items into a deck.
 // POST /api/flashcard/decks/:id/add-from-vocabulary
 func (h *Handler) AddFromVocabulary(c *gin.Context) {

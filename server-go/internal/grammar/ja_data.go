@@ -2,7 +2,7 @@ package grammar
 
 var jaGrammarPoints = []GrammarPoint{
 	{
-		ID: "ja-desumasu", Language: "ja", Title: "です/ます体", Level: "beginner", Topic: "politeness",
+		ID: "ja-desumasu", Language: "ja", Title: "です/ます体", Level: "beginner", JLPTLevel: "N5", Topic: "politeness",
 		Explanation: "日语有敬体和简体之分。です/ます体是礼貌体(敬体)，用于非亲密关系、正式场合。名词+です、形容词+です、动词+ます。",
 		Pattern: "N + です\nA + です\nV(ます形) + ます",
 		Examples: []GrammarExample{
@@ -14,7 +14,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{"ja-te-form"}, SortOrder: 1,
 	},
 	{
-		ID: "ja-wa", Language: "ja", Title: "は (主题)", Level: "beginner", Topic: "particles",
+		ID: "ja-wa", Language: "ja", Title: "は (主题)", Level: "beginner", JLPTLevel: "N5", Topic: "particles",
 		Explanation: "は(读作wa)标记句子主题(topic)，表示'关于...来说'。与主语标记が不同，は提供已知信息或对比。",
 		Pattern: "Topic + は + Comment",
 		Examples: []GrammarExample{
@@ -26,7 +26,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{"ja-ga"}, SortOrder: 2,
 	},
 	{
-		ID: "ja-ga", Language: "ja", Title: "が (主语)", Level: "beginner", Topic: "particles",
+		ID: "ja-ga", Language: "ja", Title: "が (主语)", Level: "beginner", JLPTLevel: "N5", Topic: "particles",
 		Explanation: "が标记主语，强调新信息、存在、能力、好恶的对象。疑问词主语必须用が，回答也用が。",
 		Pattern: "Subject + が + Predicate",
 		Examples: []GrammarExample{
@@ -38,7 +38,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{"ja-wa"}, SortOrder: 3,
 	},
 	{
-		ID: "ja-wo", Language: "ja", Title: "を (宾语)", Level: "beginner", Topic: "particles",
+		ID: "ja-wo", Language: "ja", Title: "を (宾语)", Level: "beginner", JLPTLevel: "N5", Topic: "particles",
 		Explanation: "を(读作o)标记动作的直接宾语。几乎所有及物动词的宾语都用を标记。",
 		Pattern: "Object + を + Transitive Verb",
 		Examples: []GrammarExample{
@@ -50,7 +50,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{"ja-ga"}, SortOrder: 4,
 	},
 	{
-		ID: "ja-ni", Language: "ja", Title: "に (时间/地点)", Level: "beginner", Topic: "particles",
+		ID: "ja-ni", Language: "ja", Title: "に (时间/地点)", Level: "beginner", JLPTLevel: "N5", Topic: "particles",
 		Explanation: "に表示时间点、存在地点、方向目标、动作对象。是一个非常多功能的基础助词。",
 		Pattern: "Time/Place + に + Verb\nDestination + に + Movement Verb",
 		Examples: []GrammarExample{
@@ -62,7 +62,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{"ja-de", "ja-e"}, SortOrder: 5,
 	},
 	{
-		ID: "ja-de", Language: "ja", Title: "で (手段/地点)", Level: "beginner", Topic: "particles",
+		ID: "ja-de", Language: "ja", Title: "で (手段/地点)", Level: "beginner", JLPTLevel: "N5", Topic: "particles",
 		Explanation: "で表示动作发生的地点、手段/工具、原因、范围。与に的区别：に表存在/目的地，で表动作场所。",
 		Pattern: "Place + で + Action Verb\nTool + で + Verb",
 		Examples: []GrammarExample{
@@ -74,7 +74,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{"ja-ni"}, SortOrder: 6,
 	},
 	{
-		ID: "ja-kara-made", Language: "ja", Title: "から/まで", Level: "beginner", Topic: "particles",
+		ID: "ja-kara-made", Language: "ja", Title: "から/まで", Level: "beginner", JLPTLevel: "N5", Topic: "particles",
 		Explanation: "から表示起点(从/由)，まで表示终点(到/直到)。可以用于时间、空间、顺序。",
 		Pattern: "Start + から + End + まで",
 		Examples: []GrammarExample{
@@ -86,7 +86,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{"ja-ni", "ja-because"}, SortOrder: 7,
 	},
 	{
-		ID: "ja-kosoado", Language: "ja", Title: "こそあど", Level: "beginner", Topic: "demonstratives",
+		ID: "ja-kosoado", Language: "ja", Title: "こそあど", Level: "beginner", JLPTLevel: "N5", Topic: "demonstratives",
 		Explanation: "日语指示词以こ/そ/あ/ど开头：これ(这个)/それ(那个)/あれ(那个-远处)/どれ(哪个)。规则适用于地方(ここ/そこ)、方向(こちら/そちら)。",
 		Pattern: "こ=(近说话人) そ=(近听话人) あ=(离双方都远) ど=(疑问)",
 		Examples: []GrammarExample{
@@ -98,7 +98,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{}, SortOrder: 8,
 	},
 	{
-		ID: "ja-i-adj", Language: "ja", Title: "い形容词", Level: "beginner", Topic: "adjectives",
+		ID: "ja-i-adj", Language: "ja", Title: "い形容词", Level: "beginner", JLPTLevel: "N5", Topic: "adjectives",
 		Explanation: "い形容词以い结尾，可以直接修饰名词或作谓语。否定→去掉い加くない，过去→かった，过去否定→くなかった。",
 		Pattern: "A-い + N\nA-くない (否定)\nA-かった (过去)\nA-くなかった (过去否定)",
 		Examples: []GrammarExample{
@@ -109,7 +109,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{"ja-na-adj"}, SortOrder: 9,
 	},
 	{
-		ID: "ja-na-adj", Language: "ja", Title: "な形容词", Level: "beginner", Topic: "adjectives",
+		ID: "ja-na-adj", Language: "ja", Title: "な形容词", Level: "beginner", JLPTLevel: "N5", Topic: "adjectives",
 		Explanation: "な形容词以だ结尾(辞书形)。修饰名词时加な，作谓语时用です/だ。否定用じゃない/ではない。",
 		Pattern: "A-な + N\nA-です (谓语)\nA-じゃない (否定)",
 		Examples: []GrammarExample{
@@ -121,7 +121,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{"ja-i-adj"}, SortOrder: 10,
 	},
 	{
-		ID: "ja-te-form", Language: "ja", Title: "て形", Level: "beginner", Topic: "verb-forms",
+		ID: "ja-te-form", Language: "ja", Title: "て形", Level: "beginner", JLPTLevel: "N5", Topic: "verb-forms",
 		Explanation: "て形是日语最重要的动词变形之一，用途极广：连接动作、请求、进行时、允许/禁止等。变形规则依动词类别不同。",
 		Pattern: "V-て + (ください/います/もいい/etc)",
 		Examples: []GrammarExample{
@@ -133,7 +133,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{"ja-ta-form", "ja-teiru"}, SortOrder: 11,
 	},
 	{
-		ID: "ja-ta-form", Language: "ja", Title: "た形", Level: "beginner", Topic: "verb-forms",
+		ID: "ja-ta-form", Language: "ja", Title: "た形", Level: "beginner", JLPTLevel: "N5", Topic: "verb-forms",
 		Explanation: "た形表示过去/完成，变形规则与て形完全一致(て→た/で→だ)。用于过去时、经历(~たことがある)、建议(~たほうがいい)。",
 		Pattern: "V-た + (こと/ほう/あと/etc)",
 		Examples: []GrammarExample{
@@ -145,7 +145,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{"ja-te-form"}, SortOrder: 12,
 	},
 	{
-		ID: "ja-nai-form", Language: "ja", Title: "ない形", Level: "beginner", Topic: "verb-forms",
+		ID: "ja-nai-form", Language: "ja", Title: "ない形", Level: "beginner", JLPTLevel: "N5", Topic: "verb-forms",
 		Explanation: "ない形是否定形。变形规则: 一段动词去る加ない，五段动词将末尾假名移到あ段加ない，する→しない，来る→こない。",
 		Pattern: "V-ない / V-ないでください / V-なければならない",
 		Examples: []GrammarExample{
@@ -156,7 +156,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{"ja-must"}, SortOrder: 13,
 	},
 	{
-		ID: "ja-teiru", Language: "ja", Title: "ている形", Level: "beginner", Topic: "verb-forms",
+		ID: "ja-teiru", Language: "ja", Title: "ている形", Level: "beginner", JLPTLevel: "N5", Topic: "verb-forms",
 		Explanation: "V-ている有三种含义：(1)正在进行 (2)状态持续 (3)习惯性动作。取决于动词类型。",
 		Pattern: "V-て + いる",
 		Examples: []GrammarExample{
@@ -164,11 +164,11 @@ var jaGrammarPoints = []GrammarPoint{
 			{Target: "田中さんを知っていますか", Chinese: "你认识田中吗？", Pinyin: "tanaka san wo shitte imasu ka"},
 			{Target: "毎日運動しています", Chinese: "每天运动", Pinyin: "mainichi undou shite imasu"},
 		},
-		Notes: "知っている=知道(状态结果), 知らない=不知道(否定用ない不是ていない)。结婚している=已婚状态。",
+		Notes: "知っている=知道(状态结果), 知らない=不知道(否定用ない不是ていない)。結婚している=已婚状态。",
 		RelatedIDs: []string{"ja-te-form"}, SortOrder: 14,
 	},
 	{
-		ID: "ja-mashou", Language: "ja", Title: "ましょう/ませんか", Level: "beginner", Topic: "invitations",
+		ID: "ja-mashou", Language: "ja", Title: "ましょう/ませんか", Level: "beginner", JLPTLevel: "N5", Topic: "invitations",
 		Explanation: "ましょう表示提议(一起做吧)，ませんか表示邀请(要不要一起...?)。ませんか语气更礼貌、给对方拒绝余地。",
 		Pattern: "V-ましょう (Let's)\nV-ませんか (Won't you?)",
 		Examples: []GrammarExample{
@@ -180,7 +180,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{"ja-te-form", "ja-desumasu"}, SortOrder: 15,
 	},
 	{
-		ID: "ja-experience", Language: "ja", Title: "たことがある", Level: "beginner", Topic: "experience",
+		ID: "ja-experience", Language: "ja", Title: "たことがある", Level: "beginner", JLPTLevel: "N5", Topic: "experience",
 		Explanation: "V-たことがある表示'曾经做过...'的经验。否定是V-たことがない(从没做过)。",
 		Pattern: "V-た + ことがある / ことがない",
 		Examples: []GrammarExample{
@@ -191,7 +191,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{"ja-ta-form"}, SortOrder: 16,
 	},
 	{
-		ID: "ja-tai", Language: "ja", Title: "たい/たがる", Level: "beginner", Topic: "desire",
+		ID: "ja-tai", Language: "ja", Title: "たい/たがる", Level: "beginner", JLPTLevel: "N5", Topic: "desire",
 		Explanation: "V-たい表示说话人'想做...'。たい像い形容词变化。たがる表示第三人称'想做'(表露在外)。欲しい表示想要东西。",
 		Pattern: "V-たい (I want to)\nV-たがっている (He/She wants to)\nN + が欲しい (I want N)",
 		Examples: []GrammarExample{
@@ -203,7 +203,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{"ja-i-adj"}, SortOrder: 17,
 	},
 	{
-		ID: "ja-give-receive", Language: "ja", Title: "あげる/くれる/もらう", Level: "beginner", Topic: "giving-receiving",
+		ID: "ja-give-receive", Language: "ja", Title: "あげる/くれる/もらう", Level: "beginner", JLPTLevel: "N5", Topic: "giving-receiving",
 		Explanation: "授受动词反映日本人的内外关系。あげる=我给他人(方向向外)、くれる=他人给我(方向向内)、もらう=我从他人得到。",
 		Pattern: "Giver + は Receiver + に + Object + をあげる\nGiver + は/が + (私に) + Object + をくれる",
 		Examples: []GrammarExample{
@@ -215,7 +215,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{}, SortOrder: 18,
 	},
 	{
-		ID: "ja-potential", Language: "ja", Title: "可能形", Level: "intermediate", Topic: "verb-forms",
+		ID: "ja-potential", Language: "ja", Title: "可能形", Level: "intermediate", JLPTLevel: "N4", Topic: "verb-forms",
 		Explanation: "可能形表示'能/会'。一段动词: 去る+られる(口语去ら+れる)，五段: 末尾移到え段+る。する→できる，来る→来られる→来れる。",
 		Pattern: "一段: 食べる→食べられる\n五段: 書く→書ける",
 		Examples: []GrammarExample{
@@ -227,7 +227,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{"ja-ga"}, SortOrder: 19,
 	},
 	{
-		ID: "ja-must", Language: "ja", Title: "必须/不必", Level: "intermediate", Topic: "obligation",
+		ID: "ja-must", Language: "ja", Title: "必须/不必", Level: "intermediate", JLPTLevel: "N4", Topic: "obligation",
 		Explanation: "必须: V-なければならない/V-なければいけない(书面/正式)，V-なきゃ(口语)。不必: V-なくてもいい。",
 		Pattern: "V-なければならない (must)\nV-なくてもいい (don't have to)",
 		Examples: []GrammarExample{
@@ -239,7 +239,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{"ja-nai-form"}, SortOrder: 20,
 	},
 	{
-		ID: "ja-counters", Language: "ja", Title: "数量词", Level: "beginner", Topic: "counters",
+		ID: "ja-counters", Language: "ja", Title: "数量词", Level: "beginner", JLPTLevel: "N5", Topic: "counters",
 		Explanation: "日语计数使用专门的助数词(量词)，不同类别的物品用不同的量词。常用: つ(个-通用), 人(にん), 枚(まい-薄物), 冊(さつ-书本), 台(だい-机器), 本(ほん-细长物), 匹(ひき-小动物)。",
 		Pattern: "Number + Counter + の + N",
 		Examples: []GrammarExample{
@@ -251,7 +251,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{}, SortOrder: 21,
 	},
 	{
-		ID: "ja-comparison", Language: "ja", Title: "比较级", Level: "beginner", Topic: "comparison",
+		ID: "ja-comparison", Language: "ja", Title: "比较级", Level: "beginner", JLPTLevel: "N5", Topic: "comparison",
 		Explanation: "比较: AはBより〜(A比B更~)、AよりBの方が〜(比起A、B更~)、AとBとどちらが〜(A和B哪个更~)。最高级: Aが一番〜。",
 		Pattern: "A + は B + より + Adj\nB + の方が + Adj\nA + が一番 + Adj",
 		Examples: []GrammarExample{
@@ -263,7 +263,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{"ja-wa"}, SortOrder: 22,
 	},
 	{
-		ID: "ja-before-after", Language: "ja", Title: "前/後", Level: "intermediate", Topic: "time-relations",
+		ID: "ja-before-after", Language: "ja", Title: "前/後", Level: "intermediate", JLPTLevel: "N4", Topic: "time-relations",
 		Explanation: "V-る前に=在...之前(动词原形+前に)，V-た後で=在...之后(动词た形+後で)。名词+の前に/の後で。",
 		Pattern: "V-る + 前に\nV-た + 後で",
 		Examples: []GrammarExample{
@@ -275,7 +275,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{"ja-ta-form"}, SortOrder: 23,
 	},
 	{
-		ID: "ja-because", Language: "ja", Title: "原因 (から/ので)", Level: "beginner", Topic: "conjunctions",
+		ID: "ja-because", Language: "ja", Title: "原因 (から/ので)", Level: "beginner", JLPTLevel: "N5", Topic: "conjunctions",
 		Explanation: "から和ので都表示原因。から偏向主观原因(因为...所以...)，ので偏向客观因果(由于...)。から语气较强，ので更礼貌。",
 		Pattern: "[Reason] + から/ので + [Result]",
 		Examples: []GrammarExample{
@@ -287,7 +287,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{}, SortOrder: 24,
 	},
 	{
-		ID: "ja-conditional", Language: "ja", Title: "条件形 (と/ば/たら/なら)", Level: "intermediate", Topic: "conditionals",
+		ID: "ja-conditional", Language: "ja", Title: "条件形 (と/ば/たら/なら)", Level: "intermediate", JLPTLevel: "N4", Topic: "conditionals",
 		Explanation: "日语有4种条件表达：と(必然结果/习惯)、ば(假设条件)、たら(特定条件/建议-最常用)、なら(从对方信息推断)。",
 		Pattern: "V-ると (必然)\nV-ば (假设)\nV-たら (特定)\nN-なら (主题限定)",
 		Examples: []GrammarExample{
@@ -299,7 +299,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{}, SortOrder: 25,
 	},
 	{
-		ID: "ja-nagara", Language: "ja", Title: "ながら", Level: "intermediate", Topic: "simultaneous-actions",
+		ID: "ja-nagara", Language: "ja", Title: "ながら", Level: "intermediate", JLPTLevel: "N3", Topic: "simultaneous-actions",
 		Explanation: "V-ながら表示'一边...一边...'，动作同时进行。后面的动作是主要动作。主语必须相同。",
 		Pattern: "V-ながら + Main Action",
 		Examples: []GrammarExample{
@@ -310,7 +310,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{}, SortOrder: 26,
 	},
 	{
-		ID: "ja-to-omou", Language: "ja", Title: "と思う", Level: "beginner", Topic: "opinion",
+		ID: "ja-to-omou", Language: "ja", Title: "と思う", Level: "beginner", JLPTLevel: "N5", Topic: "opinion",
 		Explanation: "と思う表示'我认为/觉得'。前面接简体句。否定有两种：〜ないと思う(我不认为~)、〜と思わない(我认为不是~)。",
 		Pattern: "[Plain Form Sentence] + と思う",
 		Examples: []GrammarExample{
@@ -321,7 +321,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{}, SortOrder: 27,
 	},
 	{
-		ID: "ja-honorific", Language: "ja", Title: "敬语入门", Level: "intermediate", Topic: "honorific",
+		ID: "ja-honorific", Language: "ja", Title: "敬语入门", Level: "intermediate", JLPTLevel: "N3", Topic: "honorific",
 		Explanation: "日语敬语分三类：尊敬語(抬高对方)、謙譲語(降低自己)、丁寧語(です/ます)。关键特殊敬语动词: いる→いらっしゃる(尊)/おる(谦)、言う→おっしゃる/申す、食べる→召し上がる/いただく。",
 		Pattern: "お/ご + V-ます形 + になる (尊敬)\nお/ご + V-ます形 + する (谦让)",
 		Examples: []GrammarExample{
@@ -333,7 +333,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{"ja-desumasu"}, SortOrder: 28,
 	},
 	{
-		ID: "ja-transitivity", Language: "ja", Title: "自他动词", Level: "intermediate", Topic: "transitivity",
+		ID: "ja-transitivity", Language: "ja", Title: "自他动词", Level: "intermediate", JLPTLevel: "N3", Topic: "transitivity",
 		Explanation: "日语有系统的自动词(不及物)和他动词(及物)对。自动词表状态变化(が+自动词)，他动词表人为动作(を+他动词)。",
 		Pattern: "が + Intransitive (自然发生)\nを + Transitive (人为动作)",
 		Examples: []GrammarExample{
@@ -344,7 +344,7 @@ var jaGrammarPoints = []GrammarPoint{
 		RelatedIDs: []string{"ja-ga", "ja-wo"}, SortOrder: 29,
 	},
 	{
-		ID: "ja-grammar-summary", Language: "ja", Title: "日语语法速览", Level: "beginner", Topic: "overview",
+		ID: "ja-grammar-summary", Language: "ja", Title: "日语语法速览", Level: "beginner", JLPTLevel: "N5", Topic: "overview",
 		Explanation: "日语关键特征总结：(1) SOV语序(动词在句末) (2) 助词标记语法功能(は/が/を/に/で) (3) 动词和形容词有丰富变形 (4) 敬语系统复杂 (5) 主题-述题结构 (6) 省略主语常见。",
 		Pattern: "核心公式: Topic は Subject が Object を Verb\n修饰: Modifier + Noun (前修饰)",
 		Examples: []GrammarExample{
@@ -352,5 +352,240 @@ var jaGrammarPoints = []GrammarPoint{
 		},
 		Notes: "与汉语最大不同: 动词在最后 + 修饰语永远在被修饰语之前 + 丰富的助词系统。掌握は/が/を/に/で五个核心助词就能构建80%的日常句子。",
 		RelatedIDs: []string{"ja-wa", "ja-ga", "ja-wo", "ja-ni", "ja-de"}, SortOrder: 30,
+	},
+	// ─── N3 Grammar Points ───
+	{
+		ID: "ja-passive", Language: "ja", Title: "被动形 (受身形)", Level: "intermediate", JLPTLevel: "N3", Topic: "verb-forms",
+		Explanation: "被动形表示'被...'. 一段动词: 去る+られる，五段动词: 末尾移到あ段+れる，する→される，来る→こられる。日语被动句常带有'受害/困扰'的语气。",
+		Pattern: "一段: 食べる→食べられる\n五段: 書く→書かれる\nする→される / 来る→こられる",
+		Examples: []GrammarExample{
+			{Target: "雨に降られた", Chinese: "被雨淋了(困扰)", Pinyin: "ame ni furareta"},
+			{Target: "先生に褒められた", Chinese: "被老师表扬了", Pinyin: "sensei ni homerareta"},
+			{Target: "友達に来られて勉強できなかった", Chinese: "朋友来了，没能学习", Pinyin: "tomodachi ni korarete benkyou dekinakatta"},
+		},
+		Notes: "日语的被动句(特に迷惑の受身)常表达说话人的困扰。与英语被动语态不同，日语被动句主语通常是受害者。",
+		RelatedIDs: []string{"ja-potential"}, SortOrder: 31,
+	},
+	{
+		ID: "ja-causative", Language: "ja", Title: "使役形", Level: "intermediate", JLPTLevel: "N3", Topic: "verb-forms",
+		Explanation: "使役形表示'让/使...做'. 一段动词: 去る+させる，五段动词: 末尾移到あ段+せる，する→させる，来る→こさせる。",
+		Pattern: "一段: 食べる→食べさせる\n五段: 書く→書かせる\nする→させる / 来る→こさせる",
+		Examples: []GrammarExample{
+			{Target: "子供に野菜を食べさせた", Chinese: "让孩子吃了蔬菜", Pinyin: "kodomo ni yasai wo tabesaseta"},
+			{Target: "行かせてください", Chinese: "请让我去", Pinyin: "ikasete kudasai"},
+			{Target: "遅刻して先生を怒らせた", Chinese: "迟到让老师生气了", Pinyin: "chikoku shite sensei wo okoraseta"},
+		},
+		Notes: "使役形常与被动结合成使役被动(行かせられる=被迫去)，表示'不得不...'。",
+		RelatedIDs: []string{"ja-passive", "ja-must"}, SortOrder: 32,
+	},
+	{
+		ID: "ja-teoku", Language: "ja", Title: "ておく", Level: "intermediate", JLPTLevel: "N3", Topic: "verb-forms",
+		Explanation: "V-ておく表示'事先做好...'或'保持...状态'。口语中ておく→とく: 買っておく→買っとく。",
+		Pattern: "V-て + おく / V-とく (口语)",
+		Examples: []GrammarExample{
+			{Target: "準備しておきます", Chinese: "事先准备好", Pinyin: "junbi shite okimasu"},
+			{Target: "窓を開けておいて", Chinese: "把窗户开着(保持状态)", Pinyin: "mado wo akete oite"},
+			{Target: "チケットを買っとく", Chinese: "先把票买了(口语)", Pinyin: "chiketto wo katto ku"},
+		},
+		Notes: "ておく的核心含义是'为将来做准备而预先做'。口语缩略形〜とく非常常用。",
+		RelatedIDs: []string{"ja-te-form"}, SortOrder: 33,
+	},
+	{
+		ID: "ja-teageru", Language: "ja", Title: "てあげる/てくれる/てもらう", Level: "intermediate", JLPTLevel: "N3", Topic: "giving-receiving",
+		Explanation: "てあげる=我为别人做，てくれる=别人为我做，てもらう=我请别人做/从别人那得到动作。反映日本人的内外关系和恩惠意识。",
+		Pattern: "V-て + あげる / くれる / もらう",
+		Examples: []GrammarExample{
+			{Target: "教えてあげます", Chinese: "我教你", Pinyin: "oshiete agemasu"},
+			{Target: "教えてくれました", Chinese: "(他)教我了", Pinyin: "oshiete kuremashita"},
+			{Target: "教えてもらいました", Chinese: "我请(他)教了/得到了教导", Pinyin: "oshiete moraimashita"},
+		},
+		Notes: "てくれる强调对方的好意，てもらう强调自己主动请求。对长辈用てさしあげる/ていただく。",
+		RelatedIDs: []string{"ja-give-receive"}, SortOrder: 34,
+	},
+	{
+		ID: "ja-mikata", Language: "ja", Title: "てみる/ていく/てくる", Level: "intermediate", JLPTLevel: "N3", Topic: "verb-forms",
+		Explanation: "てみる=尝试做，ていく=动作持续进行(从现在到未来)/远离说话人，てくる=动作持续(从过去到现在)/靠近说话人。",
+		Pattern: "V-て + みる / いく / くる",
+		Examples: []GrammarExample{
+			{Target: "食べてみる", Chinese: "试着吃", Pinyin: "tabete miru"},
+			{Target: "これからも頑張っていく", Chinese: "今后也要继续努力下去", Pinyin: "korekara mo ganbatte iku"},
+			{Target: "日本語が上手になってきた", Chinese: "日语渐渐变好了", Pinyin: "nihongo ga jouzu ni natte kita"},
+		},
+		Notes: "ていく/てくる除了时间上的延续，还可以表示空间上的远离/靠近: 持っていく(带去)/持ってくる(带来)。",
+		RelatedIDs: []string{"ja-te-form"}, SortOrder: 35,
+	},
+	{
+		ID: "ja-koto-ga-dekiru", Language: "ja", Title: "ことができる", Level: "beginner", JLPTLevel: "N5", Topic: "verb-forms",
+		Explanation: "V-辞书形+ことができる表示'能够做...'，与可能形意思相同但更正式。否定: ことができない。",
+		Pattern: "V(辞书形) + ことができる / ことができます(礼貌)",
+		Examples: []GrammarExample{
+			{Target: "日本語で話すことができます", Chinese: "能用日语说", Pinyin: "nihongo de hanasu koto ga dekimasu"},
+			{Target: "ここで写真を撮ることができます", Chinese: "可以在这里拍照", Pinyin: "koko de shashin wo toru koto ga dekimasu"},
+		},
+		Notes: "可能形更口语化，ことができる更正式。可能形宾语用が，ことができる宾语用を。",
+		RelatedIDs: []string{"ja-potential"}, SortOrder: 36,
+	},
+	{
+		ID: "ja-tsumori", Language: "ja", Title: "つもり", Level: "intermediate", JLPTLevel: "N3", Topic: "desire",
+		Explanation: "V-辞书形+つもり表示'打算做...'，V-ない+つもり表示'打算不做...'。与たい(想做)不同，つもり强调计划/决心。",
+		Pattern: "V-辞书形 + つもり / V-ない + つもり",
+		Examples: []GrammarExample{
+			{Target: "日本に留学するつもりです", Chinese: "打算去日本留学", Pinyin: "nihon ni ryuugaku suru tsumori desu"},
+			{Target: "今年は車を買わないつもりです", Chinese: "今年不打算买车", Pinyin: "kotoshi wa kuruma wo kawanai tsumori desu"},
+		},
+		Notes: "つもり表示说话人自己的打算，不能用于询问对方的打算。予定(よてい)更客观。",
+		RelatedIDs: []string{"ja-tai"}, SortOrder: 37,
+	},
+	{
+		ID: "ja-hazu", Language: "ja", Title: "はず", Level: "intermediate", JLPTLevel: "N3", Topic: "opinion",
+		Explanation: "V-辞书形/た形+はず表示'应该.../理应...'，基于某种依据的推断。否定: はずがない(不可能...)。",
+		Pattern: "V-辞书形/た形 +はず\nN + の + はず",
+		Examples: []GrammarExample{
+			{Target: "彼は来るはずだ", Chinese: "他应该会来", Pinyin: "kare wa kuru hazu da"},
+			{Target: "テストは簡単だったはず", Chinese: "考试应该很简单", Pinyin: "tesuto wa kantan datta hazu"},
+			{Target: "彼が知らないはずがない", Chinese: "他不可能不知道", Pinyin: "kare ga shiranai hazu ga nai"},
+		},
+		Notes: "はず表示基于依据的推断，与だろう(单纯推测)不同。はずがない是强烈否定。",
+		RelatedIDs: []string{"ja-to-omou"}, SortOrder: 38,
+	},
+	{
+		ID: "ja-wake", Language: "ja", Title: "わけ", Level: "intermediate", JLPTLevel: "N3", Topic: "opinion",
+		Explanation: "V-辞书形+わけ表示'理由/道理'。わけではない=并不是...，わけがない=不可能...，わけだ=难怪/当然。",
+		Pattern: "V-辞书形 + わけ\nわけではない / わけがない / わけだ",
+		Examples: []GrammarExample{
+			{Target: "嫌いなわけではない", Chinese: "并不是讨厌", Pinyin: "kirai na wake dewa nai"},
+			{Target: "そんなわけがない", Chinese: "不可能有那种事", Pinyin: "sonna wake ga nai"},
+			{Target: "疲れているわけだ", Chinese: "难怪累了(当然累了)", Pinyin: "tsukarete iru wake da"},
+		},
+		Notes: "わけ强调逻辑上的必然性/道理。わけだ=理所当然的结果(难怪)。",
+		RelatedIDs: []string{"ja-hazu"}, SortOrder: 39,
+	},
+	{
+		ID: "ja-tari", Language: "ja", Title: "たり〜たり", Level: "intermediate", JLPTLevel: "N3", Topic: "verb-forms",
+		Explanation: "V-た形+り表示列举动作(做...做...)。用于列举代表性动作，暗示还有其他。句尾用します/だった。",
+		Pattern: "V-た + り + V-た + り + する",
+		Examples: []GrammarExample{
+			{Target: "日曜日は本を読んだり、テレビを見たりします", Chinese: "周日读书、看电视等", Pinyin: "nichiyoubi wa hon wo yondari, terebi wo mitari shimasu"},
+			{Target: "泣いたり笑ったりした", Chinese: "又哭又笑", Pinyin: "naitari warattari shita"},
+		},
+		Notes: "たり〜たり至少需要两个动作。只列举代表性动作，暗示还有其他未列举的。",
+		RelatedIDs: []string{"ja-te-form"}, SortOrder: 40,
+	},
+	// ─── N2 Grammar Points ───
+	{
+		ID: "ja-saseareru", Language: "ja", Title: "使役被动形", Level: "advanced", JLPTLevel: "N2", Topic: "verb-forms",
+		Explanation: "使役被动形表示'被迫做/不得不做'。一段: 食べさせられる，五段: 書かされる(口语缩略)，する→させられる，来る→こさせられる。",
+		Pattern: "一段: 食べさせる→食べさせられる\n五段: 書く→書かされる(缩略)\nする→させられる / 来る→こさせられる",
+		Examples: []GrammarExample{
+			{Target: "嫌いな野菜を食べさせられた", Chinese: "被迫吃了讨厌的蔬菜", Pinyin: "kirai na yasai wo tabesaserareta"},
+			{Target: "長時間待たされた", Chinese: "被迫等了很长时间", Pinyin: "jikan matasareta"},
+			{Target: "謝らせられた", Chinese: "被迫道歉", Pinyin: "ayamarasareta"},
+		},
+		Notes: "五段动词使役被动的口语缩略形(行かされる/待たされる)非常常用，表达不满/无奈。",
+		RelatedIDs: []string{"ja-passive", "ja-causative"}, SortOrder: 41,
+	},
+	{
+		ID: "ja-ni-taishite", Language: "ja", Title: "に対して", Level: "advanced", JLPTLevel: "N2", Topic: "particles",
+		Explanation: "に対して表示'对/向/对于'，指示动作对象或对比。名词+に対して，动词辞书形+に対して。",
+		Pattern: "N + に対して\nV-辞书形 + に対して",
+		Examples: []GrammarExample{
+			{Target: "先生に対して敬語を使う", Chinese: "对老师使用敬语", Pinyin: "sensei ni taishite keigo wo tsukau"},
+			{Target: "期待していたのに対して、結果は悪かった", Chinese: "与期待相反，结果很差", Pinyin: "kitai shite ita no ni taishite, kekka wa warukatta"},
+		},
+		Notes: "に対して有两个用法：(1)动作对象(对...) (2)对比(与...相反)。",
+		RelatedIDs: []string{"ja-ni"}, SortOrder: 42,
+	},
+	{
+		ID: "ja-ni-yotte", Language: "ja", Title: "によって/による", Level: "advanced", JLPTLevel: "N2", Topic: "particles",
+		Explanation: "によって表示原因(由于)、手段(通过)、被动句的动作主体(被...)。による作连体修饰。根据不同情况也用による。",
+		Pattern: "N + によって / による",
+		Examples: []GrammarExample{
+			{Target: "地震によって家が壊れた", Chinese: "房子因地震损坏", Pinyin: "jishin ni yotte ie ga kowareta"},
+			{Target: "インターネットによって世界中の情報が手に入る", Chinese: "通过互联网可以获得全世界的信息", Pinyin: "intaanetto ni yotte sekaijuu no jouhou ga te ni hairu"},
+			{Target: "国によって習慣が違う", Chinese: "习惯因国家而异", Pinyin: "kuni ni yotte shuukan ga chigau"},
+		},
+		Notes: "によって是书面语，口语中常用で代替。被动句中によって引出动作主体(特に自然现象/发明)。",
+		RelatedIDs: []string{"ja-de", "ja-ni"}, SortOrder: 43,
+	},
+	{
+		ID: "ja-to-shite", Language: "ja", Title: "として", Level: "advanced", JLPTLevel: "N2", Topic: "particles",
+		Explanation: "として表示'作为...'，表示资格/立场/身份。名词+として。としても=即使作为...也。",
+		Pattern: "N + として / としても",
+		Examples: []GrammarExample{
+			{Target: "学生として勉強するのが仕事だ", Chinese: "作为学生，学习就是工作", Pinyin: "gakusei to shite benkyou suru no ga shigoto da"},
+			{Target: "友達としても許せない", Chinese: "作为朋友也不能原谅", Pinyin: "tomodachi to shite mo yurusenai"},
+		},
+		Notes: "としての作连体修饰(学生としての責任)。とは違う(与...不同)也常用。",
+		RelatedIDs: []string{"ja-de"}, SortOrder: 44,
+	},
+	{
+		ID: "ja-kagiri", Language: "ja", Title: "かぎり/ないかぎり", Level: "advanced", JLPTLevel: "N2", Topic: "conditionals",
+		Explanation: "かぎり表示'只要...就'，ないかぎり表示'只要不...就'。V-辞书形/た形/ない形+かぎり。",
+		Pattern: "V-辞书形/た形 + かぎり\nV-ない + かぎり",
+		Examples: []GrammarExample{
+			{Target: "生きている限り頑張りたい", Chinese: "只要活着就想努力", Pinyin: "ikite iru kagiri ganbaritai"},
+			{Target: "謝らないかぎり許さない", Chinese: "不道歉就不原谅", Pinyin: "ayamaranai kagiri yurusanai"},
+		},
+		Notes: "かぎり强调条件的极限。力限り(竭尽全力)、夢見る限り(只要还有梦想)等固定表达。",
+		RelatedIDs: []string{"ja-conditional"}, SortOrder: 45,
+	},
+	{
+		ID: "ja-kata", Language: "ja", Title: "方/しかた", Level: "intermediate", JLPTLevel: "N3", Topic: "verb-forms",
+		Explanation: "V-ます形+方表示'...的方法'。しかたがない/しようがない=没办法/无可奈何。Vようがない=无法做。",
+		Pattern: "V-ます形 + 方\nV-よう + がない / しようがない",
+		Examples: []GrammarExample{
+			{Target: "お金の使い方がわからない", Chinese: "不知道钱的用法", Pinyin: "okane no tsukaikata ga wakaranai"},
+			{Target: "どうしようもない", Chinese: "无可奈何/没办法", Pinyin: "doushiyou mo nai"},
+			{Target: "確認しようがない", Chinese: "无法确认", Pinyin: "kakunin shiyou ga nai"},
+		},
+		Notes: "方(かた)接在ます形后表示方法。しようがない是固定表达，表示完全没办法。",
+		RelatedIDs: []string{"ja-te-form"}, SortOrder: 46,
+	},
+	{
+		ID: "ja-sugiru", Language: "ja", Title: "すぎる", Level: "intermediate", JLPTLevel: "N3", Topic: "adjectives",
+		Explanation: "すぎる表示'过于.../太...'。い形容词去い+すぎる，な形容词/名词+すぎる，动词+すぎる。",
+		Pattern: "A-い(去い) + すぎる\nA-な(去な)/N + すぎる\nV + すぎる",
+		Examples: []GrammarExample{
+			{Target: "食べすぎた", Chinese: "吃太多了", Pinyin: "tabesugita"},
+			{Target: "心配しすぎる", Chinese: "过于担心", Pinyin: "shinpai shisugiru"},
+			{Target: "静かすぎる", Chinese: "过于安静", Pinyin: "shizukasugiru"},
+		},
+		Notes: "すぎる像一段动词一样变化: すぎた(过去)/すぎない(否定)。表示负面评价居多。",
+		RelatedIDs: []string{"ja-i-adj", "ja-na-adj"}, SortOrder: 47,
+	},
+	{
+		ID: "ja-yasui", Language: "ja", Title: "やすい/にくい", Level: "intermediate", JLPTLevel: "N3", Topic: "adjectives",
+		Explanation: "やすい表示'容易...'，にくい表示'难以...'。动词ます形去ます+やすい/にくい。像い形容词变化。",
+		Pattern: "V-ます形(去ます) + やすい / にくい",
+		Examples: []GrammarExample{
+			{Target: "このペンは書きやすい", Chinese: "这支笔好写", Pinyin: "kono pen wa kakiyasui"},
+			{Target: "彼の言っていることは分かりにくい", Chinese: "他说的话难以理解", Pinyin: "kare no itte iru koto wa wakarinikui"},
+		},
+		Notes: "やすい/にくい像い形容词一样变化。难读汉字时也用にくい: 読みにくい(难读)。",
+		RelatedIDs: []string{"ja-i-adj"}, SortOrder: 48,
+	},
+	{
+		ID: "ja-rashii", Language: "ja", Title: "らしい/みたい", Level: "intermediate", JLPTLevel: "N3", Topic: "opinion",
+		Explanation: "らしい表示'好像/据说'(有依据的推测)，みたい(だ)表示'好像'(比喻/不确定的推测)。名词/动词辞书形直接加。",
+		Pattern: "N/V-辞书形 + らしい\nN/V/A + みたい(だ)",
+		Examples: []GrammarExample{
+			{Target: "彼は日本人らしい", Chinese: "他像日本人(有日本人的特质)", Pinyin: "kare wa nihonjin rashii"},
+			{Target: "雨が降るらしい", Chinese: "好像要下雨(听说的)", Pinyin: "ame ga furu rashii"},
+			{Target: "子供みたい泣いた", Chinese: "像小孩一样哭了", Pinyin: "kodomo mitai naita"},
+		},
+		Notes: "らしい强调有依据的推测或典型特征。みたい更口语化，表示不确定的推测或比喻。",
+		RelatedIDs: []string{"ja-to-omou", "ja-hazu"}, SortOrder: 49,
+	},
+	{
+		ID: "ja-sooda", Language: "ja", Title: "そうだ(样态/传闻)", Level: "intermediate", JLPTLevel: "N3", Topic: "opinion",
+		Explanation: "そうだ有两种用法：(1)样态'看起来...'接い形容词词干/な形容词词干/动词ます形去ます (2)传闻'听说...'接简体句。",
+		Pattern: "A-い(去い)/A-な(去な)/V-ます形 + そうだ (样态)\n简体句 + そうだ (传闻)",
+		Examples: []GrammarExample{
+			{Target: "雨が降りそうだ", Chinese: "看起来要下雨", Pinyin: "ame ga furisou da"},
+			{Target: "このケーキは美味しそうだ", Chinese: "这个蛋糕看起来好吃", Pinyin: "kono keeki wa oishisou da"},
+			{Target: "彼は来週日本に行くそうだ", Chinese: "听说他下周去日本", Pinyin: "kare wa raishuu nihon ni iku sou da"},
+		},
+		Notes: "样态そうだ和传闻そうだ形式相同但接续不同。いい→よさそうだ(样态)，ない→なさそうだ。",
+		RelatedIDs: []string{"ja-to-omou"}, SortOrder: 50,
 	},
 }

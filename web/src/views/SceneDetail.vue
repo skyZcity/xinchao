@@ -51,6 +51,10 @@
               <span class="keyword-text kw-en">{{ kw.en }}</span>
               <button class="keyword-play" @click="play(kw.en, 'en')">▶</button>
             </div>
+            <div class="keyword-row keyword-zh">
+              <span class="keyword-flag">🇨🇳</span>
+              <span class="keyword-text kw-zh">{{ kw.zh }}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -219,6 +223,12 @@ function startPractice() {
 .kw-vi { color: #DC2626; }
 .kw-ja { color: #7C3AED; }
 .kw-en { color: #2563EB; }
+.kw-zh { color: #1F2937; font-weight: 700; }
+.keyword-row.keyword-zh {
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px dashed #F3F4F6;
+}
 .keyword-play {
   width: 28px;
   height: 28px;

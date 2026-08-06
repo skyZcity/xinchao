@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
-import { listDecks } from '@/api/learn'
+import { listDecks, resetFlashcardProgress } from '@/api/learn'
 import type { FlashcardDeck } from '@/api/learn'
 
 const route = useRoute()
@@ -9,6 +10,7 @@ const router = useRouter()
 const lang = ref((route.query.lang as string) || 'vi')
 const decks = ref<FlashcardDeck[]>([])
 const loading = ref(true)
+const resetting = ref(false)
 
 function progressPercent(d: FlashcardDeck) {
   if (!d.total_cards) return 0
@@ -20,6 +22,29 @@ function goReview(deck: FlashcardDeck) {
     path: '/learn/flashcards/review',
     query: { deck_id: String(deck.id), title: deck.title, lang: lang.value },
   })
+}
+
+function goStudy(deck: FlashcardDeck) {
+  router.push({
+    path: '/learn/flashcards/study',
+    query: { deck_id: String(deck.id), title: deck.title, lang: lang.value },
+  })
+}
+
+async function handleReset() {
+  try {
+    await ElMessageBox.confirm('确定要重置所有学习进度吗？所有单词卡的复习记录将被清除。', '重置进度', {
+      confirmButtonText: '确定重置',
+      cancelButtonText: '取消',
+      type: 'warning',
+    })
+    resetting.value = true
+    await resetFlashcardProgress()
+    ElMessage.success('学习进度已重置')
+    loadData()
+  } catch { /* cancelled */ } finally {
+    resetting.value = false
+  }
 }
 
 async function loadData() {
@@ -38,6 +63,9 @@ onMounted(loadData)
     <div class="page-header">
       <h1 class="page-title">🃏 单词卡</h1>
       <p class="page-desc">间隔重复记忆，高效掌握词汇</p>
+      <button class="reset-btn" :loading="resetting" @click="handleReset">
+        🔄 重置进度
+      </button>
     </div>
 
     <!-- Language switcher -->
@@ -75,6 +103,10 @@ onMounted(loadData)
             <div class="progress-fill" :style="{ width: progressPercent(deck) + '%' }"></div>
           </div>
           <div class="progress-text">{{ progressPercent(deck) }}%</div>
+        </div>
+        <div class="deck-actions" @click.stop>
+          <button class="action-btn study-btn" @click="goStudy(deck)" title="学习模式">📖</button>
+          <button class="action-btn review-btn" @click="goReview(deck)" title="复习模式">🔄</button>
         </div>
       </div>
 
@@ -115,6 +147,23 @@ onMounted(loadData)
   font-size: 14px;
   color: var(--color-text-secondary);
   margin: 0;
+}
+
+.reset-btn {
+  margin-top: 12px;
+  padding: 6px 16px;
+  border: 1px solid #F59E0B;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.06);
+  color: #F59E0B;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.reset-btn:hover {
+  background: rgba(245, 158, 11, 0.15);
 }
 
 .lang-tabs {
@@ -162,12 +211,55 @@ onMounted(loadData)
   border: 1px solid var(--color-border);
   cursor: pointer;
   transition: all 0.3s;
+  position: relative;
 }
 
 .deck-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
   border-color: transparent;
+}
+
+.deck-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-start;
+  flex-shrink: 0;
+}
+
+.action-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 10px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.action-btn:hover {
+  transform: scale(1.1);
+}
+
+.study-btn {
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.study-btn:hover {
+  background: rgba(59, 130, 246, 0.18);
+}
+
+.review-btn {
+  background: rgba(255, 107, 69, 0.08);
+}
+
+.review-btn:hover {
+  background: rgba(255, 107, 69, 0.18);
 }
 
 .deck-icon {

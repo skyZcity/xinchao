@@ -150,6 +150,12 @@ func (r *Repository) CreateReviewForCard(userID, cardID, deckID int64) error {
 	return r.db.Create(review).Error
 }
 
+// ResetUserProgress deletes all flashcard review records for a user,
+// resetting their SRS progress to zero across all decks.
+func (r *Repository) ResetUserProgress(userID int64) error {
+	return r.db.Where("user_id = ?", userID).Delete(&Review{}).Error
+}
+
 // EnsureReviewsForDeck ensures every card in a deck has a review entry for the user.
 func (r *Repository) EnsureReviewsForDeck(userID, deckID int64) (int, error) {
 	cards, err := r.ListCardsByDeck(deckID)

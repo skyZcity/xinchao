@@ -11,9 +11,17 @@ const points = ref<GrammarPoint[]>([])
 const loading = ref(true)
 const activeLevel = ref('')
 const activeTopic = ref('')
+const activeJlpt = ref('')
 
 const levels = ['beginner', 'intermediate', 'advanced']
 const levelLabels: Record<string, string> = { beginner: '入门', intermediate: '进阶', advanced: '高级' }
+
+const jlptLevels = ['N5', 'N4', 'N3', 'N2', 'N1']
+
+function jlptColor(jlpt: string) {
+  const map: Record<string, string> = { N5: '#10B981', N4: '#3B82F6', N3: '#F59E0B', N2: '#EF4444', N1: '#7C3AED' }
+  return map[jlpt] || '#9CA3AF'
+}
 
 const topics = computed(() => {
   const set = new Set(points.value.map(p => p.topic))
@@ -38,6 +46,7 @@ const filtered = computed(() => {
   let list = points.value
   if (activeLevel.value) list = list.filter(p => p.level === activeLevel.value)
   if (activeTopic.value) list = list.filter(p => p.topic === activeTopic.value)
+  if (activeJlpt.value) list = list.filter(p => p.jlpt_level === activeJlpt.value)
   return list
 })
 
@@ -78,7 +87,7 @@ onMounted(loadData)
         :key="l.code"
         class="lang-tab"
         :class="{ active: lang === l.code }"
-        @click="lang = l.code; activeLevel = ''; activeTopic = ''; loadData()"
+        @click="lang = l.code; activeLevel = ''; activeTopic = ''; activeJlpt = ''; loadData()"
       >
         {{ l.label }}
       </button>
@@ -120,6 +129,25 @@ onMounted(loadData)
           {{ topicLabels[tp] || tp }}
         </button>
       </div>
+      <!-- JLPT filter (Japanese only) -->
+      <div v-if="lang === 'ja'" class="filter-group">
+        <span class="filter-label">JLPT：</span>
+        <button
+          class="filter-btn"
+          :class="{ active: activeJlpt === '' }"
+          @click="activeJlpt = ''"
+        >全部</button>
+        <button
+          v-for="jl in jlptLevels"
+          :key="jl"
+          class="filter-btn jlpt-filter"
+          :class="{ active: activeJlpt === jl }"
+          :style="activeJlpt === jl ? { borderColor: jlptColor(jl), color: jlptColor(jl), background: jlptColor(jl) + '08' } : {}"
+          @click="activeJlpt = jl"
+        >
+          {{ jl }}
+        </button>
+      </div>
     </div>
 
     <div v-if="loading" class="loading">加载中...</div>
@@ -138,6 +166,9 @@ onMounted(loadData)
             :style="{ background: levelColor(point.level) + '18', color: levelColor(point.level) }"
           >
             {{ levelLabels[point.level] || point.level }}
+          </span>
+          <span v-if="point.jlpt_level" class="jlpt-tag" :style="{ background: jlptColor(point.jlpt_level) + '18', color: jlptColor(point.jlpt_level) }">
+            {{ point.jlpt_level }}
           </span>
           <span class="topic-tag">{{ topicLabels[point.topic] || point.topic }}</span>
         </div>
@@ -247,6 +278,13 @@ onMounted(loadData)
   font-weight: 600;
 }
 
+.jlpt-filter {
+  font-weight: 800;
+  font-size: 11px;
+  padding: 5px 10px;
+  transition: all 0.2s;
+}
+
 .loading {
   text-align: center;
   padding: 40px;
@@ -293,6 +331,13 @@ onMounted(loadData)
   padding: 3px 10px;
   border-radius: 6px;
   background: #F3F4F6;
+}
+
+.jlpt-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
 }
 
 .card-title {

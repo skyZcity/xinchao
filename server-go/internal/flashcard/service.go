@@ -113,6 +113,11 @@ type VocabImport struct {
 	Pronunciation string `json:"pronunciation"`
 }
 
+// ResetUserProgress deletes all review records for a user.
+func (s *Service) ResetUserProgress(userID int64) error {
+	return s.repo.ResetUserProgress(userID)
+}
+
 // SeedPrebuiltDecks inserts all pre-built decks and their cards.
 // Returns the number of decks seeded (skips existing ones).
 func (s *Service) SeedPrebuiltDecks() (int, error) {

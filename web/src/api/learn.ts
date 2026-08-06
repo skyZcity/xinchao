@@ -56,6 +56,7 @@ export interface GrammarPoint {
   language: string
   title: string
   level: string
+  jlpt_level?: string
   topic: string
   explanation: string
   pattern: string
@@ -99,6 +100,16 @@ export interface FlashcardDeck {
   due_cards: number
 }
 
+export interface StudyCard {
+  id: number
+  deck_id: number
+  front_text: string
+  back_text: string
+  pronunciation: string
+  example_sentence: string
+  sort_order: number
+}
+
 export interface ReviewCard {
   id: number
   deck_id: number
@@ -125,6 +136,10 @@ export function listDecks(lang?: string): Promise<FlashcardDeck[]> {
   return request.get('/flashcard/decks', { params: { language: lang } }).then(r => r.data)
 }
 
+export function listCards(deckId: number): Promise<StudyCard[]> {
+  return request.get(`/flashcard/decks/${deckId}/cards`).then(r => r.data)
+}
+
 export function getDueCards(deckId: number, limit = 20): Promise<ReviewCard[]> {
   return request.get('/flashcard/review', { params: { deck_id: deckId, limit } }).then(r => r.data)
 }
@@ -135,4 +150,8 @@ export function submitReview(cardId: number, deckId: number, quality: number): P
 
 export function getDeckStats(deckId: number): Promise<DeckStats> {
   return request.get(`/flashcard/decks/${deckId}/stats`).then(r => r.data)
+}
+
+export function resetFlashcardProgress(): Promise<any> {
+  return request.delete('/flashcard/reset').then(r => r.data)
 }

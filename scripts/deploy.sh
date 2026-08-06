@@ -11,10 +11,10 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m'
 
-info()  { echo -e "${BLUE}[INFO]${NC} $*"; }
-ok()    { echo -e "${GREEN}[OK]${NC} $*"; }
-warn()  { echo -e "${YELLOW}[WARN]${NC} $*"; }
-err()   { echo -e "${RED}[ERROR]${NC} $*"; }
+info()  { printf "${BLUE}[INFO]${NC} %s\n" "$*"; }
+ok()    { printf "${GREEN}[OK]${NC} %s\n" "$*"; }
+warn()  { printf "${YELLOW}[WARN]${NC} %s\n" "$*"; }
+err()   { printf "${RED}[ERROR]${NC} %s\n" "$*"; }
 
 # Parse args
 FORCE_CACHE=false
@@ -109,13 +109,12 @@ build_images() {
 
     # Build each service separately for better error visibility
     for svc in server-go ai-service web; do
-        echo -n "  Building $svc... "
-        if $COMPOSE_CMD build $build_args "$svc" >/dev/null 2>&1; then
-            ok "done"
-        else
+        printf "  Building %s... " "$svc"
+        build_out=$($COMPOSE_CMD build $build_args "$svc" 2>&1) && ok "done" || {
             err "failed to build $svc"
+            echo "$build_out" | tail -20
             exit 1
-        fi
+        }
     done
 
     ok "All images built"
@@ -140,7 +139,7 @@ wait_for_services() {
     local elapsed=0
 
     # Wait for PostgreSQL
-    echo -n "  PostgreSQL: "
+    printf "  PostgreSQL: "
     while [ $elapsed -lt $max_wait ]; do
         if $COMPOSE_CMD exec -T postgres pg_isready -U "${DATABASE_USER:-xinchao}" &>/dev/null; then
             ok "ready"
@@ -148,7 +147,7 @@ wait_for_services() {
         fi
         sleep 2
         elapsed=$((elapsed + 2))
-        echo -n "."
+        printf "."
     done
     if [ $elapsed -ge $max_wait ]; then
         err "PostgreSQL not ready after ${max_wait}s"
@@ -156,7 +155,7 @@ wait_for_services() {
 
     # Wait for Redis
     elapsed=0
-    echo -n "  Redis:      "
+    printf "  Redis:      "
     while [ $elapsed -lt $max_wait ]; do
         if $COMPOSE_CMD exec -T redis redis-cli ping &>/dev/null; then
             ok "ready"
@@ -164,7 +163,7 @@ wait_for_services() {
         fi
         sleep 2
         elapsed=$((elapsed + 2))
-        echo -n "."
+        printf "."
     done
     if [ $elapsed -ge $max_wait ]; then
         err "Redis not ready after ${max_wait}s"
@@ -172,7 +171,7 @@ wait_for_services() {
 
     # Wait for Go backend
     elapsed=0
-    echo -n "  Go API:     "
+    printf "  Go API:     "
     while [ $elapsed -lt $max_wait ]; do
         if curl -sf http://localhost:8080/ &>/dev/null; then
             ok "ready"
@@ -180,7 +179,7 @@ wait_for_services() {
         fi
         sleep 2
         elapsed=$((elapsed + 2))
-        echo -n "."
+        printf "."
     done
     if [ $elapsed -ge $max_wait ]; then
         warn "Go API not responding (may still be starting)"
@@ -188,7 +187,7 @@ wait_for_services() {
 
     # Wait for AI service
     elapsed=0
-    echo -n "  AI Service: "
+    printf "  AI Service: "
     while [ $elapsed -lt $max_wait ]; do
         if curl -sf http://localhost:8000/health &>/dev/null; then
             ok "ready"
@@ -196,7 +195,7 @@ wait_for_services() {
         fi
         sleep 2
         elapsed=$((elapsed + 2))
-        echo -n "."
+        printf "."
     done
     if [ $elapsed -ge $max_wait ]; then
         warn "AI Service not responding (may still be starting)"
@@ -204,7 +203,7 @@ wait_for_services() {
 
     # Wait for Frontend
     elapsed=0
-    echo -n "  Frontend:   "
+    printf "  Frontend:   "
     while [ $elapsed -lt 60 ]; do
         if curl -sf http://localhost:80 &>/dev/null; then
             ok "ready"
@@ -212,7 +211,7 @@ wait_for_services() {
         fi
         sleep 2
         elapsed=$((elapsed + 2))
-        echo -n "."
+        printf "."
     done
     if [ $elapsed -ge 60 ]; then
         warn "Frontend not responding"
@@ -224,9 +223,12 @@ wait_for_services() {
 # ── Print summary ────────────────────────────────────────────
 print_summary() {
     echo ""
-    echo -e "${GREEN}══════════════════════════════════════════════════${NC}"
-    echo -e "${GREEN}  XinChao deployed successfully!${NC}"
-    echo -e "${GREEN}══════════════════════════════════════════════════${NC}"
+    printf "${GREEN}══════════════════════════════════════════════════${NC}
+"
+    printf "${GREEN}  XinChao deployed successfully!${NC}
+"
+    printf "${GREEN}══════════════════════════════════════════════════${NC}
+"
     echo ""
     echo "  Frontend:    http://localhost"
     echo "  Go API:      http://localhost:8080"
@@ -247,9 +249,12 @@ print_summary() {
 # ── Main ─────────────────────────────────────────────────────
 main() {
     echo ""
-    echo -e "${BLUE}╔══════════════════════════════════════════════════╗${NC}"
-    echo -e "${BLUE}║        XinChao — Deployment Script              ║${NC}"
-    echo -e "${BLUE}╚══════════════════════════════════════════════════╝${NC}"
+    printf "${BLUE}╔══════════════════════════════════════════════════╗${NC}
+"
+    printf "${BLUE}║        XinChao — Deployment Script              ║${NC}
+"
+    printf "${BLUE}╚══════════════════════════════════════════════════╝${NC}
+"
     echo ""
 
     check_env
