@@ -2,10 +2,12 @@
  * TTS Engine — Web Speech API + Server-side fallback
  *
  * Strategy:
- *   1. Server TTS (gpt-4o-tts) — best quality, cached as MP3 blob URLs
+ *   1. Server TTS (gpt-4o-mini-tts) — best quality, cached as MP3 blob URLs
  *   2. Browser SpeechSynthesis — free, instant, quality varies by device
  *
- * For language learning: rate=0.8 (slower), pitch=1.0 (natural)
+ * Voice selection: preference-based by name (not first-match), user choice saved to localStorage.
+ * Rate: 0.90 (single word) / 0.95 (short phrase) / 1.0 (long text) — never 0.8.
+ * Pitch: 1.0 (natural, do not distort).
  */
 
 // ─── Voice Management ───────────────────────────────────────
@@ -14,7 +16,6 @@ let voices: SpeechSynthesisVoice[] = []
 let voicesLoaded = false
 let voicesResolve: (() => void) | null = null
 
-/** Load voices (async on some browsers). */
 function loadVoices() {
   voices = speechSynthesis.getVoices()
   if (voices.length > 0) {
@@ -29,16 +30,15 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   speechSynthesis.onvoiceschanged = loadVoices
 }
 
-/** Wait until voices are loaded (max 2s). */
 function waitForVoices(): Promise<void> {
   if (voicesLoaded) return Promise.resolve()
   return new Promise((resolve) => {
     voicesResolve = resolve
-    setTimeout(resolve, 2000) // timeout fallback
+    setTimeout(resolve, 2000)
   })
 }
 
-// ─── Voice Selection ────────────────────────────────────────
+// ─── Language → Locale codes ─────────────────────────────────
 
 const LANG_MAP: Record<string, string[]> = {
   vi: ['vi-VN', 'vi'],
@@ -46,49 +46,214 @@ const LANG_MAP: Record<string, string[]> = {
   en: ['en-US', 'en-GB', 'en-AU', 'en'],
 }
 
-/** Find the best voice for a language. Prefer local/native voices. */
+// ─── Voice Preference (by name, per language) ────────────────
+/**
+ * Ranked list of known-good voice names per language.
+ * Web Speech API has no gender / quality field, so we match by name.
+ * Higher in the list = higher priority.
+ */
+const VOICE_PREFERENCES: Record<string, string[]> = {
+  en: [
+    // Chrome / Google Voices
+    'Google US English',
+    // macOS
+    'Ava',
+    'Samantha',
+    'Allison',
+    'Serena',
+    // Windows
+    'Microsoft Aria',
+    'Microsoft Jenny',
+    'Microsoft Zira',
+  ],
+  vi: [
+    'Google Tiếng Việt',
+  ],
+  ja: [
+    'Google 日本語',
+    'Kyoko',
+  ],
+}
+
+// ─── Voice Selection ─────────────────────────────────────────
+
+/**
+ * Select the best voice for a language using multi-tier preference:
+ *   ① User-saved preference (highest priority)
+ *   ② Known-good voice names (VOICE_PREFERENCES)
+ *   ③ Natural / Premium / Enhanced voices
+ *   ④ Exact locale match (en-US before en-GB)
+ *   ⑤ Any matching voice
+ */
 function selectVoice(lang: string): SpeechSynthesisVoice | null {
   const langCodes = LANG_MAP[lang] || [lang]
 
-  // Exact match first
-  for (const code of langCodes) {
-    const match = voices.find((v) => v.lang === code)
+  const candidates = voices.filter((voice) =>
+    langCodes.some((code) => {
+      const prefix = code.split('-')[0]
+      return (
+        voice.lang === code ||
+        voice.lang.toLowerCase().startsWith(prefix.toLowerCase())
+      )
+    })
+  )
+
+  if (!candidates.length) return null
+
+  // ① User-saved preference
+  const savedVoice = localStorage.getItem(`tts_voice_${lang}`)
+  if (savedVoice) {
+    const match = candidates.find((v) => v.name === savedVoice)
     if (match) return match
   }
 
-  // Prefix match (e.g., "en-US" matches "en")
-  for (const code of langCodes) {
-    const prefix = code.split('-')[0]
-    const match = voices.find((v) => v.lang.startsWith(prefix))
+  // ② Known-good voice names
+  const preferences = VOICE_PREFERENCES[lang] || []
+  for (const preferred of preferences) {
+    const match = candidates.find((v) =>
+      v.name.toLowerCase().includes(preferred.toLowerCase())
+    )
     if (match) return match
   }
 
-  return null
+  // ③ Natural / Premium / Enhanced voices
+  const hq = candidates.find((v) => /natural|premium|enhanced/i.test(v.name))
+  if (hq) return hq
+
+  // ④ en-US preferred for English
+  if (lang === 'en') {
+    const us = candidates.find((v) => v.lang.toLowerCase() === 'en-us')
+    if (us) return us
+  }
+
+  // ⑤ Fallback
+  return candidates[0]
 }
 
-/** Check if a language has any local voice available. */
 function hasVoice(lang: string): boolean {
   return selectVoice(lang) !== null
 }
 
-// ─── Server TTS Cache ───────────────────────────────────────
+// ─── User Voice Preference ────────────────────────────────────
 
-const ttsCache = new Map<string, string>() // key = "text|lang" → blob URL
-
-function cacheKey(text: string, lang: string): string {
-  return `${text}|${lang}`
+export interface TTSVoiceInfo {
+  name: string
+  lang: string
+  local: boolean
+  default: boolean
 }
 
-async function fetchServerTTS(text: string, lang: string): Promise<string | null> {
+export function getVoicesFor(lang: string): TTSVoiceInfo[] {
+  const langCodes = LANG_MAP[lang] || [lang]
+  return voices
+    .filter((v) =>
+      langCodes.some((code) =>
+        v.lang.toLowerCase().startsWith(code.split('-')[0].toLowerCase())
+      )
+    )
+    .map((v) => ({
+      name: v.name,
+      lang: v.lang,
+      local: v.localService,
+      default: v.default,
+    }))
+}
+
+export function setPreferredVoice(lang: string, voiceName: string) {
+  localStorage.setItem(`tts_voice_${lang}`, voiceName)
+}
+
+export function getPreferredVoice(lang: string): string | null {
+  return localStorage.getItem(`tts_voice_${lang}`)
+}
+
+// ─── Server (AI) Voice Preference ─────────────────────────────
+/**
+ * Default AI voice per language for OpenAI-compatible Speech API.
+ * Users can override via setPreferredServerVoice; the choice is saved
+ * to localStorage so cache keys stay consistent with the selected voice.
+ * See: https://platform.openai.com/docs/api-reference/audio/voice-consent-list
+ */
+const SERVER_VOICE_DEFAULTS: Record<string, string> = {
+  en: 'marin',
+  vi: 'marin',
+  ja: 'marin',
+}
+
+/**
+ * Available AI voices for the OpenAI Speech API (gpt-4o-mini-tts).
+ * Used to populate the server-voice selector in the settings UI.
+ */
+export const SERVER_VOICE_OPTIONS: string[] = [
+  'marin',
+  'cedar',
+  'coral',
+  'nova',
+]
+
+export function setPreferredServerVoice(lang: string, voice: string) {
+  localStorage.setItem(`tts_server_voice_${lang}`, voice)
+}
+
+export function getPreferredServerVoice(lang: string): string {
+  return (
+    localStorage.getItem(`tts_server_voice_${lang}`) ||
+    SERVER_VOICE_DEFAULTS[lang] ||
+    'marin'
+  )
+}
+
+// ─── Natural Rate ─────────────────────────────────────────────
+
+/**
+ * Choose a natural speaking rate based on text length.
+ * rate=0.8 makes most voices sound robotic; 0.90–0.95 is much more natural.
+ */
+export function getNaturalRate(
+  text: string,
+  lang: string,
+  savedRate?: number
+): number {
+  if (savedRate !== undefined) return savedRate
+  if (lang === 'en') {
+    const words = text.trim().split(/\s+/).filter(Boolean)
+    if (words.length === 1) return 0.90
+    if (words.length <= 8) return 0.95
+    return 1.0
+  }
+  return 0.95
+}
+
+// ─── Server TTS Cache ────────────────────────────────────────
+/**
+ * Cache key includes voice + rate so that changing voice/settings
+ * does not serve stale audio from a previous configuration.
+ */
+const ttsCache = new Map<string, string>()
+
+function cacheKey(text: string, lang: string, voice = '', rate = 1): string {
+  return [text, lang, voice, rate].join('|')
+}
+
+async function fetchServerTTS(
+  text: string,
+  lang: string,
+  opts?: { voice?: string; speed?: number; style?: string }
+): Promise<string | null> {
   try {
     const token = localStorage.getItem('token')
+    const body: Record<string, unknown> = { text, language: lang }
+    if (opts?.voice) body.voice = opts.voice
+    if (opts?.speed !== undefined) body.speed = opts.speed
+    if (opts?.style) body.style = opts.style
+
     const resp = await fetch('/api/pronunciation/tts', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify({ text, language: lang }),
+      body: JSON.stringify(body),
     })
     if (!resp.ok) return null
     const blob = await resp.blob()
@@ -98,11 +263,10 @@ async function fetchServerTTS(text: string, lang: string): Promise<string | null
   }
 }
 
-// ─── Playback ───────────────────────────────────────────────
+// ─── Playback ────────────────────────────────────────────────
 
 let currentAudio: HTMLAudioElement | null = null
 
-/** Play audio from a blob URL (server TTS). */
 function playBlobUrl(url: string): Promise<void> {
   return new Promise((resolve, reject) => {
     stopAll()
@@ -114,7 +278,6 @@ function playBlobUrl(url: string): Promise<void> {
   })
 }
 
-/** Play text using browser SpeechSynthesis. */
 function playBrowserTTS(text: string, lang: string, rate: number): Promise<void> {
   return new Promise((resolve, reject) => {
     if (!('speechSynthesis' in window)) {
@@ -127,18 +290,26 @@ function playBrowserTTS(text: string, lang: string, rate: number): Promise<void>
     const utter = new SpeechSynthesisUtterance(text)
     const langCodes = LANG_MAP[lang] || [lang]
     utter.lang = langCodes[0]
+
+    // Natural rate — never force 0.8
     utter.rate = rate
     utter.pitch = 1.0
     utter.volume = 1.0
 
-    // Select best voice
     const voice = selectVoice(lang)
-    if (voice) utter.voice = voice
+    if (voice) {
+      utter.voice = voice
+      console.debug('[TTS]', {
+        voice: voice.name,
+        lang: voice.lang,
+        local: voice.localService,
+        rate: utter.rate,
+      })
+    }
 
-    utter.onstart = () => { /* playing */ }
     utter.onend = () => resolve()
     utter.onerror = (e) => {
-      if (e.error === 'canceled') return resolve() // cancel is not an error
+      if (e.error === 'canceled') return resolve()
       reject(new Error(`speech error: ${e.error}`))
     }
 
@@ -146,9 +317,8 @@ function playBrowserTTS(text: string, lang: string, rate: number): Promise<void>
   })
 }
 
-// ─── Public API ─────────────────────────────────────────────
+// ─── Public API ──────────────────────────────────────────────
 
-/** Stop all current playback (both server audio and browser TTS). */
 export function stopAll() {
   if (currentAudio) {
     currentAudio.pause()
@@ -160,12 +330,10 @@ export function stopAll() {
   }
 }
 
-/** Pause browser TTS playback. */
 export function pauseTTS() {
   if ('speechSynthesis' in window) speechSynthesis.pause()
 }
 
-/** Resume browser TTS playback. */
 export function resumeTTS() {
   if ('speechSynthesis' in window) speechSynthesis.resume()
 }
@@ -173,18 +341,22 @@ export function resumeTTS() {
 /**
  * Play text as speech.
  *
- * Reads tts_mode and tts_rate from localStorage (set in Settings page).
- * tts_mode='local': browser SpeechSynthesis only
- * tts_mode='server': server TTS first, fallback to browser
+ * Default mode is 'server' (AI TTS, higher quality), falling back to
+ * browser SpeechSynthesis on network error. Set tts_mode='local' to
+ * use browser-only TTS.
  *
  * @param text - Text to speak
  * @param lang - Language code: 'vi' | 'ja' | 'en'
- * @param rate - Speech rate override (default from settings, fallback 0.8)
+ * @param rate - Speech rate override (auto-computed from text length if omitted)
  */
-export async function playAudio(text: string, lang: 'vi' | 'ja' | 'en' = 'vi', rate?: number): Promise<void> {
-  const mode = (localStorage.getItem('tts_mode') as 'local' | 'server') || 'local'
-  const savedRate = parseFloat(localStorage.getItem('tts_rate') || '0.8')
-  const actualRate = rate ?? savedRate
+export async function playAudio(
+  text: string,
+  lang: 'vi' | 'ja' | 'en' = 'vi',
+  rate?: number
+): Promise<void> {
+  const mode = (localStorage.getItem('tts_mode') as 'local' | 'server') || 'server'
+  const savedRate = parseFloat(localStorage.getItem('tts_rate') || '0.92')
+  const actualRate = rate ?? getNaturalRate(text, lang, savedRate || undefined)
 
   // Local-only mode: skip server TTS
   if (mode === 'local') {
@@ -194,7 +366,8 @@ export async function playAudio(text: string, lang: 'vi' | 'ja' | 'en' = 'vi', r
   }
 
   // Server mode: try server first, fallback to browser
-  const key = cacheKey(text, lang)
+  const serverVoice = getPreferredServerVoice(lang)
+  const key = cacheKey(text, lang, serverVoice, actualRate)
 
   // 1. Try cached server TTS
   if (ttsCache.has(key)) {
@@ -206,8 +379,12 @@ export async function playAudio(text: string, lang: 'vi' | 'ja' | 'en' = 'vi', r
     }
   }
 
-  // 2. Try server TTS (gpt-4o-tts, higher quality)
-  const url = await fetchServerTTS(text, lang)
+  // 2. Try server TTS (gpt-4o-mini-tts, higher quality)
+  const url = await fetchServerTTS(text, lang, {
+    voice: serverVoice,
+    speed: actualRate,
+    style: lang === 'en' ? 'natural_language_tutor' : 'natural',
+  })
   if (url) {
     ttsCache.set(key, url)
     try {
@@ -223,25 +400,19 @@ export async function playAudio(text: string, lang: 'vi' | 'ja' | 'en' = 'vi', r
   await playBrowserTTS(text, lang, actualRate)
 }
 
-/**
- * Check if browser has a voice for the given language.
- * Useful for showing a "voice available" indicator in the UI.
- */
 export function hasVoiceFor(lang: string): boolean {
   return hasVoice(lang)
 }
 
 /**
  * Get all available voice names for a language (for settings UI).
+ * @deprecated Use getVoicesFor(lang) for full voice metadata.
  */
 export function getVoiceNames(lang: string): string[] {
-  const langCodes = LANG_MAP[lang] || [lang]
-  return voices
-    .filter((v) => langCodes.some((code) => v.lang.startsWith(code)))
-    .map((v) => v.name)
+  return getVoicesFor(lang).map((v) => v.name)
 }
 
 /** Play Vietnamese text (backward compatibility). */
-export function playVietnamese(text: string, rate = 0.8): Promise<void> {
+export function playVietnamese(text: string, rate = 0.92): Promise<void> {
   return playAudio(text, 'vi', rate)
 }

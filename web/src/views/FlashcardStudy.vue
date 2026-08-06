@@ -1,0 +1,511 @@
+<script setup lang="ts">
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { listDecks, listCards } from '@/api/learn'
+import type { StudyCard } from '@/api/learn'
+import { playAudio } from '@/utils/audio'
+
+const route = useRoute()
+const router = useRouter()
+const deckId = Number(route.query.deck_id)
+const deckTitle = ref((route.query.title as string) || '单词卡学习')
+const lang = ref((route.query.lang as string) || 'ja')
+
+const cards = ref<StudyCard[]>([])
+const currentIdx = ref(0)
+const isFlipped = ref(false)
+const loading = ref(true)
+const finished = ref(false)
+
+const currentCard = computed(() => cards.value[currentIdx.value] || null)
+const progress = computed(() =>
+  cards.value.length ? `${currentIdx.value + 1} / ${cards.value.length}` : ''
+)
+const progressPercent = computed(() =>
+  cards.value.length ? Math.round((currentIdx.value / cards.value.length) * 100) : 0
+)
+
+function flipCard() {
+  isFlipped.value = !isFlipped.value
+}
+
+function play() {
+  if (currentCard.value) {
+    playAudio(currentCard.value.front_text, lang.value as 'vi' | 'ja' | 'en')
+  }
+}
+
+function nextCard() {
+  if (currentIdx.value < cards.value.length - 1) {
+    currentIdx.value++
+    isFlipped.value = false
+  } else {
+    finished.value = true
+  }
+}
+
+function prevCard() {
+  if (currentIdx.value > 0) {
+    currentIdx.value--
+    isFlipped.value = false
+  }
+}
+
+function goBack() {
+  router.push({ path: '/learn/flashcards', query: { lang: lang.value } })
+}
+
+function handleKey(e: KeyboardEvent) {
+  if (e.key === 'ArrowRight' || e.key === ' ') {
+    e.preventDefault()
+    if (!finished.value && cards.value.length > 0) nextCard()
+  } else if (e.key === 'ArrowLeft') {
+    e.preventDefault()
+    if (cards.value.length > 0) prevCard()
+  } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    e.preventDefault()
+    flipCard()
+  }
+}
+
+async function loadCards() {
+  loading.value = true
+  try {
+    const decks = await listDecks(lang.value)
+    const deck = decks.find(d => d.id === deckId)
+    if (deck) deckTitle.value = deck.title
+    cards.value = await listCards(deckId)
+  } catch {
+    cards.value = []
+  }
+  loading.value = false
+}
+
+onMounted(() => {
+  loadCards()
+  window.addEventListener('keydown', handleKey)
+})
+onUnmounted(() => window.removeEventListener('keydown', handleKey))
+</script>
+
+<template>
+  <div class="study-page">
+    <!-- Header -->
+    <div class="study-header">
+      <button class="back-btn" @click="goBack">← 返回</button>
+      <h1 class="deck-name">{{ deckTitle }}</h1>
+      <span class="progress-text">{{ progress }}</span>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="top-progress">
+      <div class="top-progress-fill" :style="{ width: progressPercent + '%' }"></div>
+    </div>
+
+    <div v-if="loading" class="loading">加载中...</div>
+
+    <!-- Finished -->
+    <div v-else-if="finished" class="finished">
+      <div class="finished-icon">🎉</div>
+      <h2 class="finished-title">学习完成！</h2>
+      <p class="finished-stats">已浏览 {{ cards.length }} 张卡片</p>
+      <div class="finished-actions">
+        <button class="action-btn" @click="goBack">返回卡组列表</button>
+        <button class="action-btn primary" @click="currentIdx = 0; finished = false; isFlipped = false">
+          再来一遍
+        </button>
+      </div>
+    </div>
+
+    <!-- No cards -->
+    <div v-else-if="cards.length === 0" class="empty">
+      <div class="empty-icon">📭</div>
+      <h2 class="empty-title">暂无卡片</h2>
+      <p class="empty-desc">
+        当前卡组还没有卡片，或者需要先进行复习来加载卡片。
+      </p>
+      <button class="action-btn" @click="goBack">返回卡组列表</button>
+    </div>
+
+    <!-- Study session -->
+    <div v-else class="study-body">
+        <div class="card-container" @click="flipCard">
+          <div class="flashcard" :class="{ flipped: isFlipped }">
+            <div class="card-front">
+              <div class="card-text">{{ currentCard?.front_text }}</div>
+              <div v-if="currentCard?.pronunciation" class="card-pronunciation">
+                {{ currentCard.pronunciation }}
+              </div>
+              <button class="play-btn" @click.stop="play">🔊</button>
+              <div class="flip-hint">👆 点击翻转查看释义</div>
+            </div>
+            <div class="card-back">
+              <div class="back-label">释义</div>
+              <div class="back-text">{{ currentCard?.back_text }}</div>
+              <div v-if="currentCard?.example_sentence" class="back-example">
+                <span class="example-label">例句：</span>{{ currentCard.example_sentence }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navigation -->
+        <div class="nav-section">
+          <button
+            class="nav-btn"
+            :disabled="currentIdx === 0"
+            @click="prevCard"
+          >
+            ← 上一张
+          </button>
+          <span class="nav-progress">{{ currentIdx + 1 }} / {{ cards.length }}</span>
+          <button
+            class="nav-btn primary"
+            @click="nextCard"
+          >
+            {{ currentIdx === cards.length - 1 ? '完成 ✓' : '下一张 →' }}
+          </button>
+        </div>
+
+        <!-- Quick info -->
+        <div class="quick-info">
+          <button class="info-btn" @click="play">
+            🔊 听发音
+          </button>
+          <span class="info-hint">键盘 ← → 切换卡片，空格 翻转</span>
+        </div>
+    </div>
+  </div>
+<style scoped>
+.study-page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 40px 20px 80px;
+  min-height: 100vh;
+  animation: fadeInUp 0.6s ease;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Header */
+.study-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.back-btn {
+  background: none;
+  border: none;
+  color: var(--color-primary);
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.deck-name {
+  flex: 1;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--color-text);
+  margin: 0;
+  text-align: center;
+}
+
+.progress-text {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+
+/* Top progress bar */
+.top-progress {
+  height: 4px;
+  background: #E5E7EB;
+  border-radius: 2px;
+  margin-bottom: 32px;
+  overflow: hidden;
+}
+
+.top-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3B82F6, #60A5FA);
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+
+/* Card */
+.card-container {
+  perspective: 1000px;
+  cursor: pointer;
+  margin-bottom: 24px;
+  user-select: none;
+}
+
+.flashcard {
+  position: relative;
+  width: 100%;
+  min-height: 300px;
+  transition: transform 0.5s;
+  transform-style: preserve-3d;
+}
+
+.flashcard.flipped {
+  transform: rotateY(180deg);
+}
+
+.card-front, .card-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.card-front {
+  background: linear-gradient(135deg, #3B82F6, #60A5FA);
+  color: #fff;
+  box-shadow: 0 8px 32px rgba(59, 130, 246, 0.3);
+}
+
+.card-back {
+  background: #fff;
+  border: 2px solid var(--color-border);
+  transform: rotateY(180deg);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+}
+
+.card-text {
+  font-size: 30px;
+  font-weight: 900;
+  margin-bottom: 8px;
+}
+
+.card-pronunciation {
+  font-size: 15px;
+  opacity: 0.8;
+  margin-bottom: 16px;
+  font-family: monospace;
+}
+
+.play-btn {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  font-size: 22px;
+  cursor: pointer;
+  margin-bottom: 16px;
+  transition: all 0.2s;
+}
+
+.play-btn:hover {
+  background: rgba(255, 255, 255, 0.35);
+  transform: scale(1.1);
+}
+
+.flip-hint {
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+.back-label {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  font-weight: 600;
+}
+
+.back-text {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--color-text);
+  margin-bottom: 12px;
+}
+
+.back-example {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  padding: 10px 16px;
+  background: #F9FAFB;
+  border-radius: 10px;
+  margin-top: 4px;
+  line-height: 1.6;
+}
+
+.example-label {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+/* Nav section */
+.nav-section {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.nav-btn {
+  padding: 10px 24px;
+  border: 2px solid var(--color-border);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.nav-btn:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.nav-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.nav-btn.primary {
+  background: var(--color-primary);
+  color: #fff;
+  border-color: var(--color-primary);
+}
+
+.nav-btn.primary:hover:not(:disabled) {
+  opacity: 0.9;
+  color: #fff;
+}
+
+.nav-progress {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  min-width: 60px;
+  text-align: center;
+}
+
+/* Quick info */
+.quick-info {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.info-btn {
+  padding: 8px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: var(--color-text);
+}
+
+.info-btn:hover {
+  border-color: var(--color-primary);
+}
+
+.info-hint {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+/* Loading / Empty / Finished */
+.loading, .empty, .finished {
+  text-align: center;
+  padding: 60px 20px;
+}
+
+.empty-icon, .finished-icon {
+  font-size: 64px;
+  display: block;
+  margin-bottom: 16px;
+}
+
+.empty-title, .finished-title {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--color-text);
+  margin: 0 0 8px;
+}
+
+.empty-desc, .finished-stats {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  margin: 0 0 24px;
+  line-height: 1.6;
+}
+
+.finished-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.action-btn {
+  padding: 12px 28px;
+  border: 2px solid var(--color-border);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: var(--color-text);
+}
+
+.action-btn:hover {
+  border-color: var(--color-primary);
+  transform: translateY(-2px);
+}
+
+.action-btn.primary {
+  background: var(--color-primary);
+  color: #fff;
+  border-color: var(--color-primary);
+}
+
+.action-btn.primary:hover {
+  opacity: 0.9;
+  color: #fff;
+}
+
+@media (max-width: 768px) {
+  .study-page {
+    padding: 20px 16px;
+  }
+  .card-text {
+    font-size: 24px;
+  }
+  .back-text {
+    font-size: 20px;
+  }
+  .nav-section {
+    gap: 8px;
+  }
+  .nav-btn {
+    padding: 8px 16px;
+    font-size: 13px;
+  }
+}
+</style>

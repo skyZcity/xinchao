@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getDueCards, submitReview } from '@/api/learn'
-import type { ReviewCard } from '@/api/learn'
+import { getDueCards, submitReview, listCards, resetFlashcardProgress } from '@/api/learn'
+import type { ReviewCard, StudyCard } from '@/api/learn'
 import { playAudio } from '@/utils/audio'
 
 const route = useRoute()
@@ -19,8 +19,19 @@ const finished = ref(false)
 const sessionReviewed = ref(0)
 const sessionCorrect = ref(0)
 
+// Browse-all fallback: when no cards are due, fall back to browsing all cards in the deck.
+const browseMode = ref(false)
+const browseCards = ref<StudyCard[]>([])
+const browseIdx = ref(0)
+const browseFlipped = ref(false)
+const resetting = ref(false)
+
 const currentCard = computed(() => cards.value[currentIdx.value] || null)
 const progress = computed(() => cards.value.length ? `${currentIdx.value + 1} / ${cards.value.length}` : '')
+const browseCurrent = computed(() => browseCards.value[browseIdx.value] || null)
+const browseProgress = computed(() =>
+  browseCards.value.length ? `${browseIdx.value + 1} / ${browseCards.value.length}` : ''
+)
 
 function flipCard() {
   isFlipped.value = !isFlipped.value
@@ -28,7 +39,7 @@ function flipCard() {
 
 function play() {
   if (currentCard.value) {
-    playAudio(currentCard.value.front_text, lang.value)
+    playAudio(currentCard.value.front_text, lang.value as 'vi' | 'ja' | 'en')
   }
 }
 
@@ -53,11 +64,64 @@ function goBack() {
   router.push({ path: '/learn/flashcards', query: { lang: lang.value } })
 }
 
+function goQuiz() {
+  router.push({ path: '/learn/flashcards/quiz', query: { deck_id: deckId, title: deckTitle.value, lang: lang.value } })
+}
+
 async function loadCards() {
   loading.value = true
   try {
     cards.value = await getDueCards(deckId, 20)
   } catch { cards.value = [] }
+  loading.value = false
+}
+
+async function loadAllCards() {
+  loading.value = true
+  browseMode.value = true
+  try {
+    browseCards.value = await listCards(deckId)
+    browseIdx.value = 0
+    browseFlipped.value = false
+  } catch { browseCards.value = [] }
+  loading.value = false
+}
+
+async function resetProgress() {
+  resetting.value = true
+  try {
+    await resetFlashcardProgress()
+    // Reset local SRS state by reloading due cards (now all will be due again)
+    cards.value = await getDueCards(deckId, 20)
+    browseMode.value = false
+    currentIdx.value = 0
+    isFlipped.value = false
+    finished.value = false
+    sessionReviewed.value = 0
+    sessionCorrect.value = 0
+  } catch { /* ignore */ }
+  resetting.value = false
+}
+
+function browseNext() {
+  if (browseIdx.value < browseCards.value.length - 1) {
+    browseIdx.value++
+    browseFlipped.value = false
+  } else {
+    finished.value = true
+  }
+}
+
+function browsePrev() {
+  if (browseIdx.value > 0) {
+    browseIdx.value--
+    browseFlipped.value = false
+  }
+}
+
+function exitBrowse() {
+  browseMode.value = false
+  browseCards.value = []
   loading.value = false
 }
 
@@ -70,7 +134,10 @@ onMounted(loadCards)
     <div class="review-header">
       <button class="back-btn" @click="goBack">← 返回</button>
       <h1 class="deck-name">{{ deckTitle }}</h1>
-      <span class="progress-text">{{ progress }}</span>
+      <div class="header-actions">
+        <button class="quiz-btn" @click="goQuiz" title="测验模式">📝</button>
+        <span class="progress-text">{{ progress }}</span>
+      </div>
     </div>
 
     <div v-if="loading" class="loading">加载卡片中...</div>
@@ -84,11 +151,49 @@ onMounted(loadCards)
     </div>
 
     <!-- No cards -->
-    <div v-else-if="cards.length === 0" class="empty">
+    <div v-else-if="cards.length === 0 && !browseMode" class="empty">
       <div class="empty-icon">✅</div>
       <h2 class="empty-title">没有待复习的卡片</h2>
-      <p class="empty-desc">所有卡片的复习都已完成，明天再来吧！</p>
-      <button class="back-btn-primary" @click="goBack">返回卡组列表</button>
+      <p class="empty-desc">所有卡片的复习都已完成！你可以浏览全部卡片，或重置进度重新开始。</p>
+      <div class="empty-actions">
+        <button class="action-btn primary" @click="loadAllCards">📖 浏览全部卡片</button>
+        <button class="action-btn" @click="resetProgress" :disabled="resetting">
+          {{ resetting ? '重置中…' : '🔄 重置进度' }}
+        </button>
+      </div>
+      <button class="back-btn" @click="goBack" style="margin-top:8px">返回卡组列表</button>
+    </div>
+
+    <!-- Browse all cards mode -->
+    <div v-else-if="browseMode && browseCards.length > 0" class="review-body">
+      <div class="browse-bar">
+        <span class="browse-label">浏览模式 · {{ browseProgress }}</span>
+        <button class="back-btn" @click="exitBrowse">✕ 退出</button>
+      </div>
+      <div class="card-container" @click="browseFlipped = !browseFlipped">
+        <div class="flashcard" :class="{ flipped: browseFlipped }">
+          <div class="card-front">
+            <div class="card-text">{{ browseCurrent?.front_text }}</div>
+            <div v-if="browseCurrent?.pronunciation" class="card-pronunciation">{{ browseCurrent.pronunciation }}</div>
+            <button class="play-btn" @click.stop="play">🔊</button>
+            <div class="flip-hint">👆 点击翻转</div>
+          </div>
+          <div class="card-back">
+            <div class="back-label">释义</div>
+            <div class="back-text">{{ browseCurrent?.back_text }}</div>
+            <div v-if="browseCurrent?.example_sentence" class="back-example">
+              例句：{{ browseCurrent.example_sentence }}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="nav-section">
+        <button class="nav-btn" :disabled="browseIdx === 0" @click="browsePrev">← 上一张</button>
+        <span class="nav-progress">{{ browseIdx + 1 }} / {{ browseCards.length }}</span>
+        <button class="nav-btn primary" @click="browseNext">
+          {{ browseIdx === browseCards.length - 1 ? '完成 ✓' : '下一张 →' }}
+        </button>
+      </div>
     </div>
 
     <!-- Review session -->
@@ -163,6 +268,24 @@ onMounted(loadCards)
   text-align: center;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quiz-btn {
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.quiz-btn:hover {
+  transform: scale(1.2);
+}
+
 .progress-text {
   font-size: 14px;
   color: var(--color-text-secondary);
@@ -190,6 +313,99 @@ onMounted(loadCards)
   font-size: 14px;
   color: var(--color-text-secondary);
   margin: 0 0 24px;
+}
+
+.empty-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.action-btn {
+  padding: 12px 28px;
+  border: 2px solid var(--color-border);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: var(--color-text);
+}
+
+.action-btn:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  transform: translateY(-2px);
+}
+
+.action-btn.primary {
+  background: var(--color-primary);
+  color: #fff;
+  border-color: var(--color-primary);
+}
+
+.action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Browse bar */
+.browse-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  padding: 8px 16px;
+  background: #F9FAFB;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+}
+
+.browse-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+/* Nav section */
+.nav-section {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.nav-btn {
+  padding: 10px 24px;
+  border: 2px solid var(--color-border);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.nav-btn:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.nav-btn.primary { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
+.nav-btn.primary:hover:not(:disabled) { opacity: 0.9; }
+
+.nav-progress {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  min-width: 60px;
+  text-align: center;
 }
 
 .back-btn-primary {

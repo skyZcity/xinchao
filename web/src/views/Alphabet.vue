@@ -12,6 +12,15 @@ const loading = ref(true)
 const activeTab = ref('')
 const kanaScript = ref<'hiragana' | 'katakana'>('hiragana')
 
+// Quiz mode
+const quizMode = ref(false)
+const quizQuestion = ref<Letter | null>(null)
+const quizOptions = ref<Letter[]>([])
+const quizScore = ref(0)
+const quizTotal = ref(0)
+const quizLastCorrect = ref<boolean | null>(null)
+const quizShowAnswer = ref(false)
+
 const tabs = computed(() => {
   if (lang.value === 'ja') {
     return [
@@ -25,10 +34,17 @@ const tabs = computed(() => {
 const currentItems = computed(() => {
   if (lang.value === 'ja') {
     const cat = categories.value.find(c => c.key === kanaScript.value)
-    return cat?.items || []
+    return (cat?.items || []) as Letter[]
   }
   const cat = categories.value.find(c => c.key === activeTab.value)
-  return cat?.items || []
+  return (cat?.items || []) as Letter[]
+})
+
+const allKanaItems = computed(() => {
+  if (lang.value === 'ja') {
+    return categories.value.flatMap(c => c.items as Letter[])
+  }
+  return currentItems.value
 })
 
 function isTone(item: any): item is Tone {
@@ -41,7 +57,46 @@ function isLetter(item: any): item is Letter {
 
 function play(item: Letter | Tone) {
   const text = isLetter(item) ? item.char : item.example_word
-  playAudio(text, lang.value)
+  playAudio(text, lang.value as 'vi' | 'ja' | 'en')
+}
+
+function toggleQuiz() {
+  quizMode.value = !quizMode.value
+  if (quizMode.value) {
+    generateQuestion()
+  }
+}
+
+function shuffle<T>(arr: T[]): T[] {
+  const a = [...arr]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+
+function generateQuestion() {
+  const items = lang.value === 'ja' ? allKanaItems.value : currentItems.value
+  if (items.length < 4) return
+  const shuffled = shuffle(items)
+  quizQuestion.value = shuffled[0]
+  quizOptions.value = shuffle(shuffled.slice(0, 4))
+  quizShowAnswer.value = false
+  quizLastCorrect.value = null
+}
+
+function selectAnswer(item: Letter) {
+  if (quizShowAnswer.value || !quizQuestion.value) return
+  quizShowAnswer.value = true
+  quizTotal.value++
+  if (item.char === quizQuestion.value.char) {
+    quizScore.value++
+    quizLastCorrect.value = true
+  } else {
+    quizLastCorrect.value = false
+  }
+  setTimeout(() => generateQuestion(), 800)
 }
 
 async function loadData() {
@@ -115,9 +170,47 @@ onMounted(loadData)
       </button>
     </div>
 
+    <!-- Quiz toggle (Japanese only) -->
+    <div v-if="lang === 'ja'" class="quiz-toggle-row">
+      <button class="quiz-toggle-btn" :class="{ active: quizMode }" @click="toggleQuiz">
+        <span class="quiz-toggle-icon">{{ quizMode ? '📝' : '🎯' }}</span>
+        <span>{{ quizMode ? '退出测验' : '假名测验' }}</span>
+        <span v-if="quizMode" class="quiz-score">{{ quizScore }}/{{ quizTotal }}</span>
+      </button>
+      <button class="quiz-toggle-btn game-btn" @click="$router.push('/learn/kana-match')">
+        <span class="quiz-toggle-icon">🎴</span>
+        <span>配对游戏</span>
+      </button>
+    </div>
+
     <div v-if="loading" class="loading">加载中...</div>
 
     <template v-else>
+      <!-- Quiz mode overlay -->
+      <div v-if="quizMode && quizQuestion" class="quiz-panel">
+        <div class="quiz-question">
+          <span class="quiz-question-label">请选择对应的假名：</span>
+          <div class="quiz-romaji">{{ quizQuestion.romanization }}</div>
+        </div>
+        <div class="quiz-options">
+          <button
+            v-for="opt in quizOptions"
+            :key="opt.char"
+            class="quiz-option"
+            :class="{
+              correct: quizShowAnswer && opt.char === quizQuestion.char,
+              wrong: quizShowAnswer && opt.char !== quizQuestion.char && quizLastCorrect === false,
+            }"
+            @click="selectAnswer(opt)"
+          >
+            {{ opt.char }}
+          </button>
+        </div>
+        <div v-if="quizShowAnswer" class="quiz-feedback" :class="{ correct: quizLastCorrect, wrong: !quizLastCorrect }">
+          {{ quizLastCorrect ? '✅ 正确！' : `❌ 正确是「${quizQuestion.char}」` }}
+        </div>
+      </div>
+
       <!-- Letter grid -->
       <div class="letter-grid">
         <div
@@ -219,6 +312,140 @@ onMounted(loadData)
   text-align: center;
   padding: 40px;
   color: var(--color-text-secondary);
+}
+
+/* Quiz toggle */
+.quiz-toggle-row {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.quiz-toggle-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 24px;
+  border: 2px solid var(--color-border);
+  border-radius: 9999px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: #475569;
+  transition: all 0.2s;
+}
+
+.quiz-toggle-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.quiz-toggle-btn.active {
+  border-color: #F59E0B;
+  background: rgba(245, 158, 11, 0.08);
+  color: #F59E0B;
+}
+
+.quiz-toggle-btn.game-btn {
+  border-color: #EC4899;
+  color: #EC4899;
+}
+
+.quiz-toggle-btn.game-btn:hover {
+  background: rgba(236, 72, 153, 0.08);
+}
+
+.quiz-toggle-icon {
+  font-size: 18px;
+}
+
+.quiz-score {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+/* Quiz panel */
+.quiz-panel {
+  padding: 24px;
+  background: linear-gradient(135deg, #FFF7ED, #FEF3C7);
+  border-radius: 20px;
+  border: 2px solid #FCD34D;
+  margin-bottom: 32px;
+  text-align: center;
+  animation: fadeInUp 0.4s ease;
+}
+
+.quiz-question-label {
+  font-size: 14px;
+  color: #92400E;
+  display: block;
+  margin-bottom: 12px;
+}
+
+.quiz-romaji {
+  font-size: 42px;
+  font-weight: 900;
+  color: #EA580C;
+  letter-spacing: 2px;
+  display: block;
+  margin-bottom: 20px;
+}
+
+.quiz-options {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  max-width: 400px;
+  margin: 0 auto 16px;
+}
+
+.quiz-option {
+  padding: 16px 8px;
+  border: 2px solid var(--color-border);
+  border-radius: 14px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 28px;
+  font-weight: 800;
+  color: #1E1915;
+  transition: all 0.2s;
+}
+
+.quiz-option:hover {
+  border-color: var(--color-primary);
+  transform: translateY(-2px);
+}
+
+.quiz-option.correct {
+  border-color: #10B981;
+  background: rgba(16, 185, 129, 0.1);
+  color: #10B981;
+}
+
+.quiz-option.wrong {
+  border-color: #EF4444;
+  background: rgba(239, 68, 68, 0.06);
+  color: #EF4444;
+  opacity: 0.6;
+}
+
+.quiz-feedback {
+  font-size: 16px;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 10px;
+  display: inline-block;
+}
+
+.quiz-feedback.correct {
+  color: #10B981;
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.quiz-feedback.wrong {
+  color: #EF4444;
+  background: rgba(239, 68, 68, 0.06);
 }
 
 .letter-grid {

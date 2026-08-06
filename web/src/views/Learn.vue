@@ -71,6 +71,12 @@ const modules = [
   { key: 'alphabet', title: '字母与发音入门', desc: '掌握字母表、元音辅音与声调发音细节', route: '/learn/alphabet' },
   { key: 'grammar', title: '核心语法导引', desc: '梳理高频使用句型、时态与常用结构', route: '/learn/grammar' },
   { key: 'flashcard', title: '智能卡片复习', desc: '依托记忆曲线高效识记生词', route: '/learn/flashcards' },
+  {
+    key: 'japanese',
+    title: '🇯🇵 日语学习中心',
+    desc: '五十音・JLPT・动词变形・假名配对游戏 — 完整日语学习路径',
+    route: '/learn/japanese',
+  },
 ]
 
 async function loadDueCount() {

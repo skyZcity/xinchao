@@ -35,8 +35,13 @@ function levelColor(level: string) {
   return '#EF4444'
 }
 
+function jlptColor(jlpt: string) {
+  const map: Record<string, string> = { N5: '#10B981', N4: '#3B82F6', N3: '#F59E0B', N2: '#EF4444', N1: '#7C3AED' }
+  return map[jlpt] || '#9CA3AF'
+}
+
 function play(text: string) {
-  playAudio(text, lang.value)
+  playAudio(text, lang.value as 'vi' | 'ja' | 'en')
 }
 
 async function loadDetail() {
@@ -109,6 +114,9 @@ onMounted(loadDetail)
           :style="{ background: levelColor(point.level) + '18', color: levelColor(point.level) }"
         >
           {{ point.level === 'beginner' ? '入门' : point.level === 'intermediate' ? '进阶' : '高级' }}
+        </span>
+        <span v-if="point.jlpt_level" class="jlpt-tag" :style="{ background: jlptColor(point.jlpt_level) + '18', color: jlptColor(point.jlpt_level) }">
+          {{ point.jlpt_level }}
         </span>
         <span class="topic-tag">{{ topicLabels[point.topic] || point.topic }}</span>
       </div>
@@ -270,6 +278,13 @@ onMounted(loadDetail)
   padding: 4px 12px;
   border-radius: 8px;
   background: #F3F4F6;
+}
+
+.jlpt-tag {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 8px;
 }
 
 .section {
