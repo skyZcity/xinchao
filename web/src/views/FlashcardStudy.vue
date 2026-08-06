@@ -176,6 +176,8 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
         </div>
     </div>
   </div>
+</template>
+
 <style scoped>
 .study-page {
   max-width: 640px;
