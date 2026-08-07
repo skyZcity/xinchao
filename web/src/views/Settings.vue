@@ -92,54 +92,95 @@
               <div class="card-header">
                 <span>🔊 语音合成 (TTS)</span>
                 <el-tag :type="ttsMode === 'server' ? 'success' : 'info'" size="small">
-                  {{ ttsMode === 'server' ? '服务端' : '本地浏览器' }}
+                  {{ ttsMode === 'server' ? 'AI 语音' : '浏览器语音' }}
                 </el-tag>
               </div>
             </template>
 
-            <el-form label-width="100px" class="settings-form">
+            <el-form label-width="110px" class="settings-form">
               <el-form-item label="语音引擎">
                 <el-radio-group v-model="ttsMode" @change="saveTtsSettings">
-                  <el-radio value="local">
-                    本地浏览器 (免费)
-                  </el-radio>
-                  <el-radio value="server">
-                    服务端 AI (高质量)
-                  </el-radio>
+                  <el-radio value="server">服务端 AI（高质量，推荐）</el-radio>
+                  <el-radio value="local">本地浏览器（免费，离线可用）</el-radio>
                 </el-radio-group>
                 <div class="form-tip">
-                  本地：使用系统语音，免费但质量因设备而异<br>
-                  服务端：使用 gpt-4o-tts，音质更自然，消耗 API 额度
+                  AI 语音使用 gpt-4o-mini-tts，音质自然；本地语音质量因设备和浏览器而异
+                </div>
+              </el-form-item>
+
+              <el-form-item label="试听语言">
+                <el-radio-group v-model="ttsLang" @change="refreshBrowserVoices">
+                  <el-radio value="vi">越南语</el-radio>
+                  <el-radio value="ja">日语</el-radio>
+                  <el-radio value="en">英语</el-radio>
+                </el-radio-group>
+              </el-form-item>
+
+              <!-- AI Voice selector (server mode) -->
+              <el-form-item v-if="ttsMode === 'server'" label="AI 声音">
+                <el-select
+                  :model-value="getSelectedServerVoice()"
+                  placeholder="选择 AI 声音"
+                  style="width: 220px"
+                  @change="onServerVoiceChange"
+                >
+                  <el-option
+                    v-for="v in SERVER_VOICE_OPTIONS"
+                    :key="v"
+                    :label="v.charAt(0).toUpperCase() + v.slice(1)"
+                    :value="v"
+                  />
+                </el-select>
+              </el-form-item>
+
+              <!-- Browser voice selector (local mode) -->
+              <el-form-item v-else label="浏览器声音">
+                <el-select
+                  :model-value="getPreferredVoice(ttsLang) || (browserVoices[0]?.name ?? '')"
+                  placeholder="选择浏览器声音"
+                  style="width: 280px"
+                  @change="onBrowserVoiceChange"
+                >
+                  <el-option
+                    v-for="v in browserVoices"
+                    :key="v.name"
+                    :label="v.name"
+                    :value="v.name"
+                  >
+                    <span style="float: left">{{ v.name }}</span>
+                    <span style="float: right; color: #8492a6; font-size: 12px; margin-left: 8px">
+                      {{ v.local ? '本地' : '远程' }}
+                    </span>
+                  </el-option>
+                </el-select>
+                <div v-if="browserVoices.length === 0" class="form-tip">
+                  未检测到 {{ ttsLang }} 语音，请等待加载或切换引擎
                 </div>
               </el-form-item>
 
               <el-form-item label="语速">
-                <el-slider
-                  v-model="ttsRate"
-                  :min="0.5"
-                  :max="1.5"
-                  :step="0.05"
-                  :format-tooltip="(v: number) => v.toFixed(2) + 'x'"
-                  @change="saveTtsSettings"
-                />
-                <div class="form-tip">
-                  初学推荐 0.7-0.8，正常对话 1.0
-                </div>
-              </el-form-item>
-
-              <el-form-item v-if="ttsMode === 'local'" label="可用语音">
-                <div class="voice-list">
-                  <div v-if="voiceList.length === 0" class="voice-empty">
-                    未检测到语音，请等待加载或切换至服务端模式
-                  </div>
-                  <el-tag
-                    v-for="v in voiceList"
-                    :key="v"
+                <div class="rate-row">
+                  <el-slider
+                    v-model="ttsRate"
+                    :min="0.5"
+                    :max="1.5"
+                    :step="0.05"
+                    :format-tooltip="(v: number) => v.toFixed(2) + 'x'"
+                    @change="saveTtsSettings"
+                  />
+                  <el-button
+                    type="primary"
                     size="small"
-                    class="voice-tag"
+                    :loading="previewing"
+                    :icon="VideoPlay"
+                    @click="handlePreview"
+                    style="margin-left: 12px; flex-shrink: 0"
                   >
-                    {{ v }}
-                  </el-tag>
+                    试听
+                  </el-button>
+                </div>
+                <div class="form-tip">
+                  单词推荐 0.90，短句 0.95，长文 1.00；过低会让声音拖沓机械
                 </div>
               </el-form-item>
             </el-form>
@@ -173,10 +214,19 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { View, Hide } from '@element-plus/icons-vue'
+import { View, Hide, VideoPlay } from '@element-plus/icons-vue'
 import AppHeader from '@/components/AppHeader.vue'
 import { getLLMSettings, updateLLMSettings, type LLMSettings } from '@/api/settings'
-import { getVoiceNames } from '@/utils/audio'
+import {
+  getVoicesFor,
+  setPreferredVoice,
+  getPreferredVoice,
+  setPreferredServerVoice,
+  getPreferredServerVoice,
+  SERVER_VOICE_OPTIONS,
+  playAudio,
+} from '@/utils/audio'
+import type { TTSVoiceInfo } from '@/utils/audio'
 
 const form = ref<LLMSettings>({
   api_key: '',
@@ -190,27 +240,60 @@ const hasApiKeyStored = ref(false)
 const apiKeyMasked = ref('')
 
 // TTS settings
-const ttsMode = ref<'local' | 'server'>('local')
-const ttsRate = ref(0.8)
-const voiceList = ref<string[]>([])
+const ttsMode = ref<'local' | 'server'>('server')
+const ttsRate = ref(0.92)
+const ttsLang = ref<'vi' | 'ja' | 'en'>('en')
+const browserVoices = ref<TTSVoiceInfo[]>([])
+const previewing = ref(false)
+const previewText: Record<string, string> = {
+  vi: 'Xin chào, rất vui được gặp bạn',
+  ja: 'こんにちは、はじめまして',
+  en: 'Hello, nice to meet you',
+}
 
 function loadTtsSettings() {
-  ttsMode.value = (localStorage.getItem('tts_mode') as 'local' | 'server') || 'local'
-  ttsRate.value = parseFloat(localStorage.getItem('tts_rate') || '0.8')
-  // Load voices for display
+  ttsMode.value = (localStorage.getItem('tts_mode') as 'local' | 'server') || 'server'
+  ttsRate.value = parseFloat(localStorage.getItem('tts_rate') || '0.92')
+  ttsLang.value = (localStorage.getItem('tts_preview_lang') as 'vi' | 'ja' | 'en') || 'en'
+  refreshBrowserVoices()
+}
+
+function refreshBrowserVoices() {
   setTimeout(() => {
-    voiceList.value = [
-      ...getVoiceNames('vi'),
-      ...getVoiceNames('ja'),
-      ...getVoiceNames('en'),
-    ]
-  }, 500)
+    browserVoices.value = getVoicesFor(ttsLang.value)
+  }, 400)
 }
 
 function saveTtsSettings() {
   localStorage.setItem('tts_mode', ttsMode.value)
   localStorage.setItem('tts_rate', String(ttsRate.value))
+  localStorage.setItem('tts_preview_lang', ttsLang.value)
   ElMessage.success('语音设置已保存')
+}
+
+function onBrowserVoiceChange(voiceName: string) {
+  setPreferredVoice(ttsLang.value, voiceName)
+  saveTtsSettings()
+}
+
+function onServerVoiceChange(voice: string) {
+  setPreferredServerVoice(ttsLang.value, voice)
+  saveTtsSettings()
+}
+
+function getSelectedServerVoice(): string {
+  return getPreferredServerVoice(ttsLang.value)
+}
+
+async function handlePreview() {
+  previewing.value = true
+  try {
+    await playAudio(previewText[ttsLang.value], ttsLang.value)
+  } catch {
+    ElMessage.error('试听失败，请检查网络或切换至本地模式')
+  } finally {
+    previewing.value = false
+  }
 }
 
 const hasCustomConfig = computed(() =>
@@ -382,6 +465,16 @@ onMounted(() => {
   color: #909399;
   margin-top: 4px;
   line-height: 1.6;
+}
+.rate-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+}
+.rate-row :deep(.el-slider) {
+  flex: 1;
+  margin-right: 8px;
 }
 .voice-list {
   display: flex;
