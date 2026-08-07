@@ -72,6 +72,43 @@
       </div>
     </section>
 
+    <!-- Learning Hub Section -->
+    <section class="learning">
+      <div class="learning__container">
+        <div class="section-header">
+          <span class="section-tag">LEARNING</span>
+          <h2 class="section-title">系统化学习路径</h2>
+          <p class="section-subtitle">从字母到对话，循序渐进掌握每一门语言</p>
+        </div>
+
+        <!-- Due banner (logged-in users) -->
+        <div v-if="userStore.isLoggedIn() && dueCount > 0" class="due-banner" @click="$router.push('/learn/flashcards')">
+          <span class="due-icon">📚</span>
+          <span>你有 <strong>{{ dueCount }}</strong> 张单词卡待复习</span>
+          <span class="due-arrow">立即复习 →</span>
+        </div>
+
+        <div class="learning__grid">
+          <div
+            v-for="card in learningCards"
+            :key="card.route"
+            class="learn-card hover-card"
+            :style="{ '--learn-color': card.color }"
+            @click="$router.push(card.route)"
+          >
+            <div class="learn-card__accent"></div>
+            <h3>{{ card.title }}</h3>
+            <p>{{ card.desc }}</p>
+            <span class="learn-arrow">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Scenes Section -->
     <section class="scenes">
       <div class="scenes__container">
@@ -127,13 +164,32 @@
 </template>
 
 <script setup lang="ts">
-import { h } from 'vue'
+import { h, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import AppHeader from '@/components/AppHeader.vue'
+import { listDecks } from '@/api/learn'
 
 const router = useRouter()
 const userStore = useUserStore()
+const dueCount = ref(0)
+
+const learningCards = [
+  { title: '🇯🇵 日语学习中心', desc: '五十音 · JLPT · 动词变形 · 假名配对', route: '/learn/japanese', color: '#FF6B45' },
+  { title: '字母与发音', desc: '越南语字母、日语假名、声调系统入门', route: '/learn/alphabet', color: '#10B981' },
+  { title: '核心语法', desc: '高频句型、时态与常用结构梳理', route: '/learn/grammar', color: '#3B82F6' },
+  { title: '单词卡复习', desc: '间隔重复记忆，高效积累词汇', route: '/learn/flashcards', color: '#F59E0B' },
+]
+
+async function loadDueCount() {
+  if (!userStore.isLoggedIn()) return
+  try {
+    const decks = await listDecks()
+    dueCount.value = decks.reduce((sum, d) => sum + (d.due_cards || 0), 0)
+  } catch { /* ignore */ }
+}
+
+onMounted(loadDueCount)
 
 // SVG icons for feature items to replace emojis
 const FeatureIcons = {
@@ -377,6 +433,97 @@ function goScene(_key: string) {
   line-height: 1.6;
 }
 
+/* ── Learning Hub Section ──────────────────────────── */
+.learning {
+  padding: 0 24px 80px;
+}
+.learning__container {
+  max-width: 1140px;
+  margin: 0 auto;
+}
+.due-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 24px;
+  background: #FFF7ED;
+  border: 1px solid #FFEDD5;
+  border-radius: 14px;
+  margin-bottom: 28px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #C2410C;
+  transition: all 0.15s ease;
+}
+.due-banner:hover {
+  background: #FFEDD5;
+}
+.due-banner strong {
+  color: #EA580C;
+}
+.due-icon { font-size: 18px; }
+.due-arrow {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 700;
+  color: #EA580C;
+  white-space: nowrap;
+}
+.learning__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+}
+.learn-card {
+  position: relative;
+  padding: 28px 24px;
+  background: white;
+  border-radius: 16px;
+  border: 1px solid var(--color-border);
+  cursor: pointer;
+  overflow: hidden;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.learn-card__accent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  background: var(--learn-color);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.learn-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+  border-color: transparent;
+}
+.learn-card:hover .learn-card__accent {
+  opacity: 1;
+}
+.learn-card h3 {
+  font-size: 17px;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0 0 8px;
+}
+.learn-card p {
+  font-size: 13px;
+  color: #64748B;
+  margin: 0 0 16px;
+  line-height: 1.6;
+}
+.learn-arrow {
+  color: var(--learn-color);
+  display: inline-flex;
+  align-items: center;
+  transition: transform 0.15s ease;
+}
+.learn-card:hover .learn-arrow {
+  transform: translateX(4px);
+}
+
 /* ── Scenes Section ────────────────────────────────── */
 .scenes {
   padding: 0 24px 80px;
@@ -505,6 +652,15 @@ function goScene(_key: string) {
   .metric-divider {
     width: 40px;
     height: 1px;
+  }
+  .learning__grid {
+    grid-template-columns: 1fr;
+  }
+  .due-banner {
+    flex-wrap: wrap;
+  }
+  .due-arrow {
+    margin-left: 0;
   }
 }
 </style>
