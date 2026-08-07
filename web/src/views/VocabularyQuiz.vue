@@ -32,6 +32,7 @@ const bestStreak = ref(0)
 // Session stats
 const sessionCorrect = ref(0)
 const sessionTotal = ref(0)
+const showExampleTrans = ref(false)
 
 const progress = computed(() =>
   cards.value.length ? `${currentIdx.value + 1} / ${cards.value.length}` : ''
@@ -60,6 +61,7 @@ function nextQuestion() {
   options.value = generateOptions(card)
   selected.value = null
   showAnswer.value = false
+  showExampleTrans.value = false
 }
 
 function selectOption(card: ReviewCard) {
@@ -86,6 +88,12 @@ function selectOption(card: ReviewCard) {
 
 function play(text: string) {
   playAudio(text, lang.value as 'vi' | 'ja' | 'en').catch(() => {})
+}
+
+function playExample() {
+  if (question.value?.example_sentence) {
+    playAudio(question.value.example_sentence, lang.value as 'vi' | 'ja' | 'en').catch(() => {})
+  }
 }
 
 function goBack() {
@@ -219,6 +227,39 @@ onMounted(loadData)
             <span v-if="quizMode === 'meaning' && opt.pronunciation" class="opt-pronunciation">
               {{ opt.pronunciation }}
             </span>
+          </button>
+        </div>
+
+        <!-- Example explanation (shown after answering) -->
+        <div v-if="showAnswer && question?.example_sentence" class="explanation">
+          <div class="explanation-header">
+            <span class="explanation-label">
+              {{ selected?.id === question.id ? '✅ 正确' : '❌ 正确答案' }}
+            </span>
+            <span class="explanation-word">{{ question.front_text }} → {{ question.back_text }}</span>
+          </div>
+          <div class="example-row">
+            <span class="example-label">例句</span>
+            <button class="example-play" @click.stop="playExample" title="播放例句发音">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              </svg>
+            </button>
+          </div>
+          <div class="example-text">{{ question.example_sentence }}</div>
+          <button v-if="question.example_translation" class="example-toggle" @click.stop="showExampleTrans = !showExampleTrans">
+            {{ showExampleTrans ? '隐藏译文 ▲' : '显示译文 ▼' }}
+          </button>
+          <div v-if="showExampleTrans && question.example_translation" class="example-trans">
+            {{ question.example_translation }}
+          </div>
+        </div>
+
+        <!-- Next button -->
+        <div class="next-row" v-if="showAnswer">
+          <button class="next-btn" @click="currentIdx++; nextQuestion()">
+            {{ currentIdx >= cards.length - 1 ? '查看结果' : '下一题 →' }}
           </button>
         </div>
       </div>
@@ -518,6 +559,123 @@ onMounted(loadData)
 .back-btn-primary:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+}
+
+/* Explanation after answering */
+.explanation {
+  margin-top: 20px;
+  padding: 18px 20px;
+  background: #F9FAFB;
+  border-radius: 14px;
+  border: 1px solid #E5E7EB;
+  animation: fadeInUp 0.3s ease;
+}
+
+.explanation-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.explanation-label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.explanation-word {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.example-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.example-label {
+  font-weight: 600;
+  color: var(--color-text);
+  font-size: 12px;
+}
+
+.example-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: rgba(59, 130, 246, 0.1);
+  color: #3B82F6;
+  border-radius: 50%;
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.15s ease;
+}
+
+.example-play:hover {
+  background: rgba(59, 130, 246, 0.2);
+  transform: scale(1.1);
+}
+
+.example-text {
+  font-size: 14px;
+  color: #374151;
+  line-height: 1.6;
+  margin-bottom: 4px;
+}
+
+.example-toggle {
+  display: inline-block;
+  font-size: 12px;
+  color: #9CA3AF;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px 0;
+  transition: color 0.15s ease;
+}
+
+.example-toggle:hover {
+  color: #3B82F6;
+}
+
+.example-trans {
+  font-size: 13px;
+  color: #6B7280;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed #E5E7EB;
+  line-height: 1.5;
+}
+
+/* Next button */
+.next-row {
+  text-align: center;
+  margin-top: 20px;
+}
+
+.next-btn {
+  height: 44px;
+  padding: 0 32px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--color-primary);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.next-btn:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
 }
 
 @media (max-width: 768px) {

@@ -9,8 +9,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 from gen_cards import Deck, Card
 
 
-def c(front, back, pron="", example=""):
-    return Card(front=front, back=back, pron=pron, example=example)
+def c(front, back, pron="", example="", example_zh=""):
+    return Card(front=front, back=back, pron=pron, example=example, example_zh=example_zh)
 
 
 vi_decks: list[Deck] = []
@@ -19,29 +19,29 @@ D = vi_decks
 # ═══════════════════════  A1  FOUNDATIONS  ══════════════════════════════════
 
 D.append(Deck("越南语基础问候", "vi", "日常问候 — A1", 1, [
-    c("Xin chào","你好","sin caw","Xin chào, bạn khỏe không?"),
+    c("Xin chào", "你好", "sin caw", "Xin chào, bạn khỏe không?", example_zh="你好，你好吗？"),
     c("Chào buổi sáng","早上好","caw buoi sang","Chào buổi sáng, hôm nay đẹp trời!"),
     c("Chào buổi chiều","下午好","caw buoi ciew","Chào buổi chiều, anh khỏe không?"),
     c("Chào buổi tối","晚上好","caw buoi toi","Chào buổi tối, chị ăn cơm chưa?"),
     c("Chúc ngủ ngon","晚安","chuc ngu ngon","Chúc ngủ ngon, hẹn gặp lại ngày mai!"),
-    c("Tạm biệt","再见","tam biet","Tạm biệt, hẹn gặp lại!"),
+    c("Tạm biệt", "再见", "tam biet", "Tạm biệt, hẹn gặp lại!", example_zh="再见，回头见！"),
     c("Hẹn gặp lại","回头见","hen gap lai","Hẹn gặp lại tuần sau nhé!"),
-    c("Cảm ơn","谢谢","cam ern","Cảm ơn bạn rất nhiều."),
-    c("Không có gì","不客气","khong co zi","Không có gì đâu bạn."),
-    c("Xin lỗi","对不起","sin loy","Xin lỗi, tôi đến muộn."),
+    c("Cảm ơn", "谢谢", "cam ern", "Cảm ơn bạn rất nhiều.", example_zh="非常感谢你。"),
+    c("Không có gì", "不客气", "khong co zi", "Không có gì đâu bạn.", example_zh="没什么啦。"),
+    c("Xin lỗi", "对不起", "sin loy", "Xin lỗi, tôi đến muộn.", example_zh="对不起，我迟到了。"),
     c("Không sao","没关系","khong sao","Không sao đâu, đừng lo."),
-    c("Làm ơn","请","lam ern","Làm ơn cho tôi hỏi đường."),
-    c("Mời vào","请进","moi vao","Mời vào, nhà tôi hơi bừa."),
-    c("Bạn khỏe không?","你好吗？","ban khoe khong","Chào bạn, bạn khỏe không?"),
-    c("Tôi khỏe","我很好","toi khoe","Cảm ơn, tôi khỏe."),
-    c("Rất vui được gặp bạn","很高兴认识你","ret vui duoc gap ban","Rất vui được gặp bạn lần đầu."),
+    c("Làm ơn", "请", "lam ern", "Làm ơn cho tôi hỏi đường.", example_zh="请问路。"),
+    c("Mời vào", "请进", "moi vao", "Mời vào, nhà tôi hơi bừa.", example_zh="请进，我家有点乱。"),
+    c("Bạn khỏe không?", "你好吗？", "ban khoe khong", "Chào bạn, bạn khỏe không?", example_zh="你好，你好吗？"),
+    c("Tôi khỏe", "我很好", "toi khoe", "Cảm ơn, tôi khỏe.", example_zh="谢谢，我很好。"),
+    c("Rất vui được gặp bạn", "很高兴认识你", "ret vui duoc gap ban", "Rất vui được gặp bạn lần đầu.", example_zh="很高兴第一次见到你。"),
     c("Tôi tên là...","我叫……","toi ten la","Tôi tên là Minh, rất vui được gặp bạn."),
     c("Bạn tên gì?","你叫什么名字？","ban ten zi","Chào bạn, bạn tên gì?"),
     c("Tôi đến từ Trung Quốc","我来自中国","toi den tu Trung Quoc","Tôi đến từ Trung Quốc, đang học tiếng Việt."),
-    c("Chúc mừng","恭喜","chuc mung","Chúc mừng năm mới!"),
-    c("Chúc may mắn","祝你好运","chuc mai man","Chúc may mắn trong kỳ thi!"),
+    c("Chúc mừng", "恭喜", "chuc mung", "Chúc mừng năm mới!", example_zh="新年快乐！"),
+    c("Chúc may mắn", "祝你好运", "chuc mai man", "Chúc may mắn trong kỳ thi!", example_zh="祝你考试顺利！"),
     c("Cẩn thận","小心","can than","Đường trơn, cẩn thận nhé!"),
-    c("Đừng lo","别担心","dung lo","Đừng lo, mọi chuyện sẽ ổn thôi."),
+    c("Đừng lo", "别担心", "dung lo", "Đừng lo, mọi chuyện sẽ ổn thôi.", example_zh="别担心，一切都会好的。"),
     c("Tôi hiểu rồi","我明白了","toi hieu roi","À, tôi hiểu rồi, cảm ơn bạn."),
     c("Tôi không hiểu","我不明白","toi khong hieu","Xin lỗi, tôi không hiểu, bạn nói lại được không?"),
 ]))
@@ -75,8 +75,8 @@ D.append(Deck("越南语数字", "vi", "数字和计数 — A1", 2, [
 ]))
 
 D.append(Deck("越南语时间", "vi", "时间表达 — A1", 3, [
-    c("bây giờ","现在","bay gio","Bây giờ là mấy giờ?"),
-    c("hôm nay","今天","hom nay","Hôm nay là thứ mấy?"),
+    c("bây giờ", "现在", "bay gio", "Bây giờ là mấy giờ?", example_zh="现在几点了？"),
+    c("hôm nay", "今天", "hom nay", "Hôm nay là thứ mấy?", example_zh="今天星期几？"),
     c("hôm qua","昨天","hom qua","Hôm qua tôi đi chơi."),
     c("ngày mai","明天","ngay mai","Ngày mai tôi sẽ đến."),
     c("sáng","早上","sang","Tôi dậy lúc sáu giờ sáng."),
@@ -212,7 +212,7 @@ D.append(Deck("越南语动词基础", "vi", "基础动词 — A1", 7, [
     c("nghe","听","nge","Tôi nghe nhạc mỗi ngày."),
     c("nói","说","noi","Tôi nói tiếng Việt."),
     c("biết","知道","biet","Tôi biết anh ấy."),
-    c("hiểu","明白","hieu","Tôi hiểu rồi."),
+    c("hiểu", "明白", "hieu", "Tôi hiểu rồi.", example_zh="我明白了。"),
     c("thích","喜欢","thik","Tôi thích phở."),
     c("yêu","爱","yeu","Tôi yêu gia đình tôi."),
     c("ghét","讨厌","get","Tôi ghét thời tiết này."),
@@ -234,10 +234,10 @@ D.append(Deck("越南语疑问词", "vi", "疑问词 — A1", 8, [
     c("tại sao","为什么","tai sao","Tại sao bạn đến muộn?"),
     c("như thế nào","怎么样","nhu the nao","Thời tiết như thế nào?"),
     c("bao nhiêu","多少（价格/数量）","bao nhieu","Cái này bao nhiêu tiền?"),
-    c("mấy","几/多少","may","Bây giờ là mấy giờ?"),
+    c("mấy", "几/多少", "may", "Bây giờ là mấy giờ?", example_zh="现在几点了？"),
     c("nào","哪个","nao","Bạn thích màu nào?"),
     c("của ai","谁的","cua ai","Cái bút này của ai?"),
-    c("từ đâu","从哪里","tu dau","Bạn đến từ đâu?"),
+    c("từ đâu", "从哪里", "tu dau", "Bạn đến từ đâu?", example_zh="你来自哪里？"),
     c("đi đâu","去哪里","di dau","Bạn đi đâu vậy?"),
     c("bao lâu","多久","bao lau","Bạn học tiếng Việt bao lâu rồi?"),
     c("bao xa","多远","bao xa","Từ đây đến đó bao xa?"),
@@ -343,7 +343,7 @@ D.append(Deck("越南语购物", "vi", "购物 — A2", 12, [
     c("mét","米（长度）","met","Ba mét vải."),
     c("giảm giá","打折","ziam zia","Hôm nay có giảm giá."),
     c("khuyến mãi","促销","khuyen mai","Chương trình khuyến mãi."),
-    c("hóa đơn","发票/账单","hoa don","Cho tôi hóa đơn."),
+    c("hóa đơn", "发票/账单", "hoa don", "Cho tôi hóa đơn.", example_zh="请给我账单。"),
     c("thẻ","卡","the","Thanh toán bằng thẻ."),
     c("tiền mặt","现金","tien mat","Trả tiền mặt."),
     c("đổi","换（退换）","doi","Đổi cái khác được không?"),
@@ -370,7 +370,7 @@ D.append(Deck("越南语餐厅", "vi", "餐厅 — A2", 13, [
     c("bữa tối","晚餐","bua toi","Bữa tối cả nhà quây quần."),
     c("đói","饿","doi","Tôi đói bụng quá."),
     c("no","饱","no","Ăn no rồi."),
-    c("khát","渴","khat","Tôi khát nước."),
+    c("khát", "渴", "khat", "Tôi khát nước.", example_zh="我渴了。"),
     c("khách","客人","khak","Khách đến nhà."),
     c("chủ","主人","cu","Chủ quán rất vui."),
     c("đồ uống","饮料","do uong","Đồ uống có gì?"),
@@ -386,7 +386,7 @@ D.append(Deck("越南语餐厅", "vi", "餐厅 — A2", 13, [
 ]))
 
 D.append(Deck("越南语健康与医疗", "vi", "健康与医疗 — A2", 14, [
-    c("khỏe","健康","khoe","Bạn có khỏe không?"),
+    c("khỏe", "健康", "khoe", "Bạn có khỏe không?", example_zh="你好吗？"),
     c("ốm","生病","om","Tôi bị ốm rồi."),
     c("bệnh","病","benh","Bệnh này lây không?"),
     c("đau","疼","dau","Tôi đau đầu."),
@@ -474,7 +474,7 @@ D.append(Deck("越南语副词与连接词", "vi", "副词与连接词 — A2", 
     c("quá","太…了","qua","Đẹp quá!"),
     c("cũng","也","cung","Tôi cũng thích."),
     c("vẫn","仍然","van","Vẫn khỏe chứ?"),
-    c("đã","已经","da","Tôi đã ăn rồi."),
+    c("đã", "已经", "da", "Tôi đã ăn rồi.", example_zh="我吃了。"),
     c("đang","正在","dang","Tôi đang ăn."),
     c("sẽ","将","se","Tôi sẽ đi."),
     c("chưa","还没","chua","Tôi chưa ăn."),

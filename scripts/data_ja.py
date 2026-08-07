@@ -9,8 +9,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 from gen_cards import Deck, Card
 
 
-def c(front, back, pron="", example=""):
-    return Card(front=front, back=back, pron=pron, example=example)
+def c(front, back, pron="", example="", example_zh=""):
+    return Card(front=front, back=back, pron=pron, example=example, example_zh=example_zh)
 
 
 ja_decks: list[Deck] = []
@@ -21,7 +21,7 @@ D = ja_decks  # shorthand
 # 1. Greetings
 D.append(Deck("日语基础问候", "ja", "日常挨拶 — N5", 1, [
     c("おはようございます","早上好（敬语）","ohayou gozaimasu","おはようございます、先生。"),
-    c("こんにちは","你好","konnichiwa","こんにちは、お元気ですか？"),
+    c("こんにちは", "你好", "konnichiwa", "こんにちは、お元気ですか？", example_zh="你好，你好吗？"),
     c("こんばんは","晚上好","konbanwa","こんばんは、いい天気ですね。"),
     c("おやすみなさい","晚安","oyasuminasai","おやすみなさい、いい夢を見てね。"),
     c("さようなら","再见","sayounara","さようなら、また会いましょう。"),
@@ -41,7 +41,7 @@ D.append(Deck("日语基础问候", "ja", "日常挨拶 — N5", 1, [
     c("わかりません","不明白","wakarimasen","すみません、わかりません。"),
     c("日本語ができますか","会说日语吗","nihongo ga dekimasu ka","日本語ができますか？"),
     c("少しだけ","只会一点","sukoshi dake","少しだけできます。"),
-    c("中国人です","是中国人","chuugokujin desu","私は中国人です。"),
+    c("中国人です", "是中国人", "chuugokujin desu", "私は中国人です。", example_zh="我是中国人。"),
     c("学生です","是学生","gakusei desu","私は大学の学生です。"),
     c("どうぞ","请（递东西时）","douzo","どうぞ、お座りください。"),
 ]))
@@ -89,7 +89,7 @@ D.append(Deck("日语时间", "ja", "時間表現 — N5", 3, [
     c("けさ","今天早上","kesa","今朝は早く起きました。"),
     c("こんばん","今晚","konban","今晩は友達と食事します。"),
     c("あした","明天","ashita","明日は日曜日です。"),
-    c("きのう","昨天","kinou","昨日は雨でした。"),
+    c("きのう", "昨天", "kinou", "昨日は雨でした。", example_zh="昨天下雨了。"),
     c("きょう","今天","kyou","今日は寒いです。"),
     c("あさって","后天","asatte","明後日テストがあります。"),
     c("おととい","前天","ototoi","一昨日友達に会いました。"),
@@ -169,7 +169,7 @@ D.append(Deck("日语食物", "ja", "食べ物と飲み物 — N5", 5, [
 
 # 6. Body
 D.append(Deck("日语身体", "ja", "体の部分 — N5", 6, [
-    c("あたま","头","atama","頭が痛いです。"),
+    c("あたま", "头", "atama", "頭が痛いです。", example_zh="头痛。"),
     c("かお","脸","kao","顔を洗いました。"),
     c("め","眼睛","me","目が大きいです。"),
     c("みみ","耳朵","mimi","耳で聞きます。"),
@@ -184,7 +184,7 @@ D.append(Deck("日语身体", "ja", "体の部分 — N5", 6, [
     c("かみ","头发","kami","髪を切りました。"),
     c("のど","喉咙","nodo","のどが痛いです。"),
     c("むね","胸","mune","胸がドキドキします。"),
-    c("おなか","肚子","onaka","お腹が空きました。"),
+    c("おなか", "肚子", "onaka", "お腹が空きました。", example_zh="饿了。"),
     c("びょうき","生病","byouki","病気になりました。"),
     c("けんこう","健康","kenkou","健康が一番です。"),
     c("ねつ","发烧","netsu","熱を測ってください。"),
@@ -206,7 +206,7 @@ D.append(Deck("日语形容词", "ja", "颜色与基础形容词 — N5", 7, [
     c("わるい","坏","warui","調子が悪いです。"),
     c("あつい","热（物体）","atsui","お茶が熱いです。"),
     c("さむい","冷（天气）","samui","今日は寒いです。"),
-    c("すずしい","凉爽","suzushii","秋は涼しいです。"),
+    c("すずしい", "凉爽", "suzushii", "秋は涼しいです。", example_zh="秋天凉爽。"),
     c("あぶない","危险","abunai","あぶないから気をつけて。"),
     c("いそがしい","忙","isogashii","今日は忙しいです。"),
     c("おもい","重","omoi","この鞄は重いです。"),
@@ -255,7 +255,7 @@ D.append(Deck("日语动词", "ja", "基础动词 — N5", 8, [
 
 # 9. Particles
 D.append(Deck("日语助词", "ja", "基础助词 — N5", 9, [
-    c("は","主题标记","wa","私は学生です。"),
+    c("は", "主题标记", "wa", "私は学生です。", example_zh="我是学生。"),
     c("が","主语标记","ga","誰が来ましたか？"),
     c("を","宾语标记","o","本を読みます。"),
     c("に","时间/地点/对象","ni","七時に起きます。"),
@@ -270,7 +270,7 @@ D.append(Deck("日语助词", "ja", "基础助词 — N5", 9, [
     c("まで","到…为止","made","五時まで働きます。"),
     c("より","比","yori","東京より大阪が好きです。"),
     c("ね","确认/感叹","ne","いい天気ですね。"),
-    c("よ","强调/告知","yo","大丈夫ですよ。"),
+    c("よ", "强调/告知", "yo", "大丈夫ですよ。", example_zh="没关系的。"),
     c("な","禁止（口语）","na","入るな！"),
     c("って","引用（口语）","tte","何だって？"),
 ]))
@@ -604,9 +604,9 @@ D.append(Deck("日语餐厅场景", "ja", "レストランでの会話 — N5/N4
     c("いらっしゃいませ","欢迎光临","irasshaimase","いらっしゃいませ、何名様ですか？"),
     c("メニューをお願いします","请给我菜单","menyuu wo onegai shimasu","メニューをお願いします。"),
     c("おすすめは何ですか","有什么推荐","osusume wa nan desu ka","おすすめの料理は何ですか？"),
-    c("注文をお願いします","请点餐","chuumon wo onegai shimasu","注文をお願いします。"),
+    c("注文をお願いします", "请点餐", "chuumon wo onegai shimasu", "注文をお願いします。", example_zh="请点餐。"),
     c("お水をください","请给我水","omizu wo kudasai","お水をください。"),
-    c("これをお願いします","请给我这个","kore wo onegai shimasu","これをお願いします。"),
+    c("これをお願いします", "请给我这个", "kore wo onegai shimasu", "これをお願いします。", example_zh="请给我这个。"),
     c("あと一つください","再来一份","ato hitotsu kudasai","同じものをあと一つください。"),
     c("お会計をお願いします","请结账","okaikei wo onegai shimasu","お会計をお願いします。"),
     c("カードは使えますか","可以用卡吗","kaado wa tsukaemasu ka","クレジットカードは使えますか？"),
@@ -625,18 +625,18 @@ D.append(Deck("日语餐厅场景", "ja", "レストランでの会話 — N5/N4
 
 D.append(Deck("日语购物场景", "ja", "買い物 — N5/N4", 23, [
     c("これを見てもいいですか","可以看看这个吗","kore wo mite mo ii desu ka","これを見てもいいですか？"),
-    c("試着してもいいですか","可以试穿吗","shichaku shite mo ii desu ka","試着してもいいですか？"),
+    c("試着してもいいですか", "可以试穿吗", "shichaku shite mo ii desu ka", "試着してもいいですか？", example_zh="可以试穿吗？"),
     c("サイズはありますか","有这个尺寸吗","saizu wa arimasu ka","Mサイズはありますか？"),
     c("もっと大きいのはありますか","有更大号的吗","motto ookii no wa arimasu ka","もっと大きいのはありますか？"),
     c("もっと小さいのはありますか","有更小号的吗","motto chiisai no wa arimasu ka","もっと小さいのはありますか？"),
     c("いくらですか","多少钱","ikura desu ka","これはいくらですか？"),
     c("安くなりますか","可以便宜点吗","yasuku narimasu ka","もう少し安くなりませんか？"),
-    c("これをお願いします","请给我这个","kore wo onegai shimasu","これをください。"),
+    c("これをお願いします", "请给我这个", "kore wo onegai shimasu", "これをください。", example_zh="请给我这个。"),
     c("それをお願いします","请给我那个","sore wo onegai shimasu","それをください。"),
     c("カードは使えますか","可以用卡吗","kaado wa tsukaemasu ka","クレジットカードは使えますか？"),
     c("袋は有料ですか","袋子收费吗","fukuro wa yuuryou desu ka","レジ袋は有料ですか？"),
-    c("レシートをお願いします","请给我收据","reshiito wo onegai shimasu","レシートをお願いします。"),
-    c("返品できますか","可以退货吗","henpin dekimasu ka","返品できますか？"),
+    c("レシートをお願いします", "请给我收据", "reshiito wo onegai shimasu", "レシートをお願いします。", example_zh="请给我小票。"),
+    c("返品できますか", "可以退货吗", "henpin dekimasu ka", "返品できますか？", example_zh="可以退货吗？"),
     c("保証はありますか","有保修吗","hoshou wa arimasu ka","一年の保証はありますか？"),
     c("在庫はありますか","有库存吗","zaiko wa arimasu ka","在庫はありますか？"),
     c("送料はいくらですか","运费多少","souryou wa ikura desu ka","送料はいくらですか？"),
@@ -648,10 +648,10 @@ D.append(Deck("日语购物场景", "ja", "買い物 — N5/N4", 23, [
 
 D.append(Deck("日语问路场景", "ja", "道案内 — N5/N4", 24, [
     c("すみません、駅はどこですか","请问车站在哪","sumimasen eki wa doko desu ka","すみません、駅はどこですか？"),
-    c("トイレはどこですか","请问厕所在哪","toire wa doko desu ka","トイレはどこですか？"),
+    c("トイレはどこですか", "请问厕所在哪", "toire wa doko desu ka", "トイレはどこですか？", example_zh="洗手间在哪里？"),
     c("～へ行きたいです","我想去…","~ e ikitai desu","渋谷へ行きたいです。"),
     c("どうやって行きますか","怎么去","douyatte ikimasu ka","どうやって行きますか？"),
-    c("歩いて行けますか","可以步行去吗","aruite ikemasu ka","歩いて行けますか？"),
+    c("歩いて行けますか", "可以步行去吗", "aruite ikemasu ka", "歩いて行けますか？", example_zh="步行能到吗？"),
     c("バスで行けますか","可以坐巴士吗","basu de ikemasu ka","バスで行けますか？"),
     c("何番のバスですか","坐几路巴士","nanban no basu desu ka","何番のバスですか？"),
     c("ここで乗り換えますか","在这里换乘吗","koko de norikaemasu ka","ここで乗り換えますか？"),
@@ -672,12 +672,12 @@ D.append(Deck("日语问路场景", "ja", "道案内 — N5/N4", 24, [
 D.append(Deck("日语医院场景", "ja", "病院 — N4", 25, [
     c("予約をお願いします","请预约","yoyaku wo onegai shimasu","明日の午前に予約をお願いします。"),
     c("症状を教えてください","请告诉我症状","shoujou wo oshiete kudasai","どんな症状ですか？"),
-    c("熱があります","发烧","netsu ga arimasu","熱があります。"),
-    c("頭が痛いです","头痛","atama ga itai desu","頭が痛いです。"),
+    c("熱があります", "发烧", "netsu ga arimasu", "熱があります。", example_zh="发烧。"),
+    c("頭が痛いです", "头痛", "atama ga itai desu", "頭が痛いです。", example_zh="头痛。"),
     c("喉が痛いです","喉咙痛","nodo ga itai desu","喉が痛いです。"),
-    c("咳が出ます","咳嗽","seki ga demasu","咳が出ます。"),
+    c("咳が出ます", "咳嗽", "seki ga demasu", "咳が出ます。", example_zh="咳嗽。"),
     c("鼻水が出ます","流鼻涕","hanamizu ga demasu","鼻水が出ます。"),
-    c("お腹が痛いです","肚子痛","onaka ga itai desu","お腹が痛いです。"),
+    c("お腹が痛いです", "肚子痛", "onaka ga itai desu", "お腹が痛いです。", example_zh="肚子痛。"),
     c("吐き気がします","恶心","hakike ga shimasu","吐き気がします。"),
     c("アレルギーがあります","有过敏","arerugii ga arimasu","ペニシリンのアレルギーがあります。"),
     c("薬を処方してください","请开药","kusuri wo shohou shite kudasai","薬を処方してください。"),
@@ -695,7 +695,7 @@ D.append(Deck("日语医院场景", "ja", "病院 — N4", 25, [
 D.append(Deck("日语电话场景", "ja", "電話 — N4", 26, [
     c("もしもし","喂","moshi moshi","もしもし、田中ですが。"),
     c("～さんはいますか","…在吗","~ san wa imasu ka","山本さんはいますか？"),
-    c("ちょっと待ってください","请稍等","chotto matte kudasai","ちょっと待ってください。"),
+    c("ちょっと待ってください", "请稍等", "chotto matte kudasai", "ちょっと待ってください。", example_zh="请稍等。"),
     c("折り返し電話します","稍后回电","orikaeshi denwa shimasu","折り返し電話します。"),
     c("伝言を伝えたいです","想留言","dengon wo tsutaetai desu","伝言を伝えてください。"),
     c("もう一度お願いします","请再说一遍","mou ichido onegai shimasu","もう一度お願いします。"),

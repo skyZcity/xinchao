@@ -35,6 +35,7 @@ class Card:
     back: str
     pron: str = ""
     example: str = ""
+    example_zh: str = ""
 
 
 @dataclass
@@ -53,6 +54,9 @@ def card_line(c: Card, indent: str = "\t\t\t\t") -> str:
     b = c.back.replace('"', '\\"')
     p = c.pron.replace('"', '\\"')
     e = c.example.replace('"', '\\"')
+    z = c.example_zh.replace('"', '\\"')
+    if z:
+        return f'{indent}{{FrontText: "{f}", BackText: "{b}", Pronunciation: "{p}", ExampleSentence: "{e}", ExampleTranslation: "{z}"}},\n'
     return f'{indent}{{FrontText: "{f}", BackText: "{b}", Pronunciation: "{p}", ExampleSentence: "{e}"}},\n'
 
 

@@ -31,6 +31,7 @@ type Card struct {
 	BackText        string    `gorm:"size:500;not null" json:"back_text"`
 	Pronunciation   string    `gorm:"size:300;default:''" json:"pronunciation"`
 	ExampleSentence string    `gorm:"size:500;default:''" json:"example_sentence"`
+	ExampleTranslation string `gorm:"size:500;default:''" json:"example_translation"`
 	SortOrder       int       `gorm:"default:0" json:"sort_order"`
 	CreatedAt       time.Time `gorm:"autoCreateTime" json:"created_at"`
 }

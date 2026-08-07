@@ -24,6 +24,7 @@ const progress = computed(() =>
 const progressPercent = computed(() =>
   cards.value.length ? Math.round((currentIdx.value / cards.value.length) * 100) : 0
 )
+const showExampleTrans = ref(false)
 
 function flipCard() {
   isFlipped.value = !isFlipped.value
@@ -35,10 +36,17 @@ function play() {
   }
 }
 
+function playExample() {
+  if (currentCard.value?.example_sentence) {
+    playAudio(currentCard.value.example_sentence, lang.value as 'vi' | 'ja' | 'en')
+  }
+}
+
 function nextCard() {
   if (currentIdx.value < cards.value.length - 1) {
     currentIdx.value++
     isFlipped.value = false
+    showExampleTrans.value = false
   } else {
     finished.value = true
   }
@@ -48,6 +56,7 @@ function prevCard() {
   if (currentIdx.value > 0) {
     currentIdx.value--
     isFlipped.value = false
+    showExampleTrans.value = false
   }
 }
 
@@ -143,7 +152,22 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
               <div class="back-label">释义</div>
               <div class="back-text">{{ currentCard?.back_text }}</div>
               <div v-if="currentCard?.example_sentence" class="back-example">
-                <span class="example-label">例句：</span>{{ currentCard.example_sentence }}
+                <div class="example-row">
+                  <span class="example-label">例句</span>
+                  <button class="example-play" @click.stop="playExample" title="播放例句发音">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                      <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                    </svg>
+                  </button>
+                </div>
+                <div class="example-text">{{ currentCard.example_sentence }}</div>
+                <button class="example-toggle" @click.stop="showExampleTrans = !showExampleTrans">
+                  {{ showExampleTrans ? '隐藏译文 ▲' : '显示译文 ▼' }}
+                </button>
+                <div v-if="showExampleTrans && currentCard.example_translation" class="example-trans">
+                  {{ currentCard.example_translation }}
+                </div>
               </div>
             </div>
           </div>
@@ -347,9 +371,68 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
   line-height: 1.6;
 }
 
+.example-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
 .example-label {
   font-weight: 600;
   color: var(--color-text);
+  font-size: 12px;
+}
+
+.example-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: rgba(59, 130, 246, 0.1);
+  color: #3B82F6;
+  border-radius: 50%;
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.15s ease;
+}
+
+.example-play:hover {
+  background: rgba(59, 130, 246, 0.2);
+  transform: scale(1.1);
+}
+
+.example-text {
+  font-size: 14px;
+  color: #374151;
+  line-height: 1.6;
+  margin-bottom: 4px;
+}
+
+.example-toggle {
+  display: inline-block;
+  font-size: 12px;
+  color: #9CA3AF;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px 0;
+  transition: color 0.15s ease;
+}
+
+.example-toggle:hover {
+  color: #3B82F6;
+}
+
+.example-trans {
+  font-size: 13px;
+  color: #6B7280;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed #E5E7EB;
+  line-height: 1.5;
 }
 
 /* Nav section */

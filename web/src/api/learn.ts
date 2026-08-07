@@ -107,6 +107,7 @@ export interface StudyCard {
   back_text: string
   pronunciation: string
   example_sentence: string
+  example_translation: string
   sort_order: number
 }
 
@@ -117,6 +118,7 @@ export interface ReviewCard {
   back_text: string
   pronunciation: string
   example_sentence: string
+  example_translation: string
   ease_factor: number
   interval: number
   repetitions: number

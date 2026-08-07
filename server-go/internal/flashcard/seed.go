@@ -11,10 +11,11 @@ type PrebuiltDeck struct {
 
 // PrebuiltCard is a single card definition for seeding.
 type PrebuiltCard struct {
-	FrontText       string
-	BackText        string
-	Pronunciation   string
-	ExampleSentence string
+	FrontText        string
+	BackText         string
+	Pronunciation    string
+	ExampleSentence  string
+	ExampleTranslation string
 }
 
 // GetPrebuiltDecks returns all pre-built flashcard decks.

@@ -137,12 +137,13 @@ func (s *Service) SeedPrebuiltDecks() (int, error) {
 		}
 		for i, pc := range pd.Cards {
 			card := &Card{
-				DeckID:        saved.ID,
-				FrontText:     pc.FrontText,
-				BackText:      pc.BackText,
-				Pronunciation: pc.Pronunciation,
-				ExampleSentence: pc.ExampleSentence,
-				SortOrder:     i + 1,
+				DeckID:           saved.ID,
+				FrontText:        pc.FrontText,
+				BackText:         pc.BackText,
+				Pronunciation:    pc.Pronunciation,
+				ExampleSentence:  pc.ExampleSentence,
+				ExampleTranslation: pc.ExampleTranslation,
+				SortOrder:        i + 1,
 			}
 			if err := s.repo.SeedCard(card); err != nil {
 				return seeded, fmt.Errorf("seed card %q: %w", pc.FrontText, err)
