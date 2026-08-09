@@ -13,7 +13,7 @@
       </div>
     </div>
 
-    <!-- AI message - structured trilingual -->
+    <!-- AI message - structured multilingual -->
     <div v-else class="message-card__ai">
       <div class="ai-header">
         <div class="ai-badge">
@@ -21,15 +21,18 @@
             <circle cx="12" cy="12" r="10"/>
             <path d="M12 8v8M8 12h8"/>
           </svg>
-          <span>XinChao AI 导师</span>
+          <span>{{ t('ai.tutor') }}</span>
         </div>
       </div>
 
       <!-- Vietnamese -->
       <div class="lang-row" v-if="aiContent.vietnamese">
         <span class="lang-code-badge vi-badge">VI</span>
-        <span class="lang-text lang-vi">{{ aiContent.vietnamese }}</span>
-        <button class="lang-play" @click="handlePlay('vi', aiContent.vietnamese)" title="播放越南语">
+        <div class="lang-text-wrap">
+          <span class="lang-text lang-vi">{{ aiContent.vietnamese }}</span>
+          <span v-if="aiContent.pronunciation_vi" class="lang-ipa">[{{ aiContent.pronunciation_vi }}]</span>
+        </div>
+        <button class="lang-play" @click="handlePlay('vi', aiContent.vietnamese)" :title="t('play.voice')">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
             <path d="M8 5v14l11-7z"/>
           </svg>
@@ -38,8 +41,11 @@
       <!-- Japanese -->
       <div class="lang-row" v-if="aiContent.japanese">
         <span class="lang-code-badge ja-badge">JA</span>
-        <span class="lang-text lang-ja">{{ aiContent.japanese }}</span>
-        <button class="lang-play" @click="handlePlay('ja', aiContent.japanese)" title="播放日语">
+        <div class="lang-text-wrap">
+          <span class="lang-text lang-ja" v-html="furiganaHTML(aiContent.japanese)"></span>
+          <span v-if="aiContent.pronunciation_ja" class="lang-ipa">[{{ aiContent.pronunciation_ja }}]</span>
+        </div>
+        <button class="lang-play" @click="handlePlay('ja', aiContent.japanese)" :title="t('play.voice')">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
             <path d="M8 5v14l11-7z"/>
           </svg>
@@ -48,47 +54,46 @@
       <!-- English -->
       <div class="lang-row" v-if="aiContent.english">
         <span class="lang-code-badge en-badge">EN</span>
-        <span class="lang-text lang-en">{{ aiContent.english }}</span>
-        <button class="lang-play" @click="handlePlay('en', aiContent.english)" title="播放英语">
+        <div class="lang-text-wrap">
+          <span class="lang-text lang-en">{{ aiContent.english }}</span>
+          <span v-if="aiContent.pronunciation_en" class="lang-ipa">[{{ aiContent.pronunciation_en }}]</span>
+        </div>
+        <button class="lang-play" @click="handlePlay('en', aiContent.english)" :title="t('play.voice')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+        </button>
+      </div>
+      <!-- Chinese -->
+      <div class="lang-row lang-row--zh" v-if="aiContent.chinese">
+        <span class="lang-code-badge zh-badge">ZH</span>
+        <div class="lang-text-wrap">
+          <span class="lang-text lang-zh">{{ aiContent.chinese }}</span>
+          <span v-if="aiContent.pinyin" class="lang-pinyin">{{ aiContent.pinyin }}</span>
+        </div>
+        <button class="lang-play" @click="handlePlay('zh', aiContent.chinese)" :title="t('play.voice')">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
             <path d="M8 5v14l11-7z"/>
           </svg>
         </button>
       </div>
 
-      <!-- Pronunciation -->
-      <div class="pronunciation-row" v-if="hasPronunciation">
-        <span class="pronunciation-tag" v-if="aiContent.pronunciation_vi || aiContent.pronunciation">
-          🇻🇳 {{ aiContent.pronunciation_vi || aiContent.pronunciation }}
-        </span>
-        <span class="pronunciation-tag" v-if="aiContent.pronunciation_ja">
-          🇯🇵 {{ aiContent.pronunciation_ja }}
-        </span>
-        <span class="pronunciation-tag" v-if="aiContent.pronunciation_en">
-          🇬🇧 {{ aiContent.pronunciation_en }}
-        </span>
-      </div>
-
-      <!-- Chinese explanation -->
-      <div class="message-card__chinese" v-if="aiContent.chinese">
-        {{ aiContent.chinese }}
-      </div>
-
+      <!-- Explanation -->
       <div class="message-card__explanation" v-if="aiContent.explanation">
         {{ aiContent.explanation }}
       </div>
       <div class="message-card__grammar" v-if="aiContent.grammar">
-        <span class="grammar-label">语法要点：</span>{{ aiContent.grammar }}
+        <span class="grammar-label">{{ t('grammar.label') }}</span>{{ aiContent.grammar }}
       </div>
 
       <!-- Correction card -->
       <div class="message-card__correction" v-if="aiContent.correction">
         <div class="correction-header">
-          <span class="correction-tag">表达修正建议</span>
+          <span class="correction-tag">{{ t('correction.tag') }}</span>
         </div>
         <div class="correction-body">
-          <div class="correction-original">原句: {{ aiContent.correction.original }}</div>
-          <div class="correction-corrected">推荐表达: {{ aiContent.correction.corrected }}</div>
+          <div class="correction-original">{{ t('correction.original') }}: {{ aiContent.correction.original }}</div>
+          <div class="correction-corrected">{{ t('correction.corrected') }}: {{ aiContent.correction.corrected }}</div>
           <div class="correction-explanation">{{ aiContent.correction.explanation }}</div>
         </div>
       </div>
@@ -98,12 +103,12 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
           </svg>
-          收藏对话
+          {{ t('chat.save') }}
         </button>
       </div>
 
       <div class="message-card__next" v-if="aiContent.next_question">
-        <span class="next-label">推荐回答方向：</span> {{ aiContent.next_question }}
+        <span class="next-label">{{ t('chat.nextLabel') }}</span> {{ aiContent.next_question }}
       </div>
     </div>
   </div>
@@ -113,6 +118,7 @@
 import { computed } from 'vue'
 import type { AIMessage } from '@/api/chat'
 import { playAudio } from '@/utils/audio'
+import { t } from '@/i18n/ui'
 
 const props = defineProps<{
   role: 'user' | 'assistant'
@@ -125,6 +131,31 @@ const emit = defineEmits<{
   play: [text: string]
   save: [item: AIMessage]
 }>()
+
+/**
+ * Convert furigana notation like 漢{かん}字{じ} into HTML <ruby> tags.
+ * Text immediately before {reading} becomes the <rb> base, {reading} becomes <rt>.
+ * Plain text outside braces is emitted as-is.
+ */
+function furiganaHTML(text: string): string {
+  if (!text) return ''
+  const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const parts: string[] = []
+  let remaining = text
+  const re = /^([^{}]*?)\{([^}]+)\}/
+  while (remaining) {
+    const m = remaining.match(re)
+    if (!m) {
+      parts.push(esc(remaining))
+      break
+    }
+    const [, base, reading] = m
+    parts.push(`<ruby>${esc(base)}<rt>${esc(reading)}</rt></ruby>`)
+    remaining = remaining.slice(m[0].length)
+  }
+  return parts.join('')
+}
 
 const aiContent = computed(() => {
   if (typeof props.content === 'string') {
@@ -139,6 +170,8 @@ const aiContent = computed(() => {
         pronunciation_vi: '',
         pronunciation_ja: '',
         pronunciation_en: '',
+        furigana: '',
+        pinyin: '',
         explanation: '',
         grammar: '',
         next_question: '',
@@ -149,13 +182,8 @@ const aiContent = computed(() => {
   return props.content
 })
 
-const hasPronunciation = computed(() => {
-  const c = aiContent.value
-  return c.pronunciation_vi || c.pronunciation || c.pronunciation_ja || c.pronunciation_en
-})
-
-function handlePlay(lang: 'vi' | 'ja' | 'en', text: string) {
-  playAudio(text, lang).catch(() => {})
+function handlePlay(lang: 'vi' | 'ja' | 'en' | 'zh', text: string) {
+  playAudio(text, lang as 'vi' | 'ja' | 'en' | 'zh').catch(() => {})
   emit('play', text)
 }
 
@@ -227,12 +255,17 @@ function handleSave() {
   51%, 100% { opacity: 0; }
 }
 
-/* Trilingual language rows */
+/* Multilingual language rows */
 .lang-row {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 10px;
   padding: 6px 0;
+}
+.lang-row--zh {
+  border-top: 1px dashed #E2E8F0;
+  padding-top: 10px;
+  margin-top: 4px;
 }
 .lang-code-badge {
   font-size: 11px;
@@ -245,15 +278,39 @@ function handleSave() {
 .vi-badge { background: #FFF7ED; color: #EA580C; border: 1px solid #FFEDD5; }
 .ja-badge { background: #EEF2FF; color: #4F46E5; border: 1px solid #E0E7FF; }
 .en-badge { background: #F1F5F9; color: #475569; border: 1px solid #E2E8F0; }
-.lang-text {
-  font-size: 18px;
-  font-weight: 700;
+.zh-badge { background: #FEF2F2; color: #DC2626; border: 1px solid #FEE2E2; }
+.lang-text-wrap {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lang-text {
+  font-size: 17px;
+  font-weight: 700;
   letter-spacing: -0.2px;
+  line-height: 1.5;
 }
 .lang-vi { color: #0F172A; }
 .lang-ja { color: #475569; }
 .lang-en { color: #64748B; }
+.lang-zh { color: #1E293B; }
+.lang-ipa {
+  font-size: 12px;
+  color: #9CA3AF;
+  font-family: 'Lucida Sans Unicode', 'Arial Unicode MS', monospace;
+  letter-spacing: 0.5px;
+}
+.lang-pinyin {
+  font-size: 12px;
+  color: #DC2626;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+ruby {
+  ruby-position: over;
+  font-size: inherit;
+}
 
 .lang-play {
   width: 30px;
@@ -275,32 +332,10 @@ function handleSave() {
   border-color: #F97316;
 }
 
-/* Pronunciation row */
-.pronunciation-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 8px 0;
-}
-.pronunciation-tag {
-  font-size: 12px;
-  color: #475569;
-  background: #F1F5F9;
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-weight: 500;
-}
-
-.message-card__chinese {
-  font-size: 15px;
-  color: #1E293B;
-  margin: 10px 0 6px;
-  font-weight: 500;
-}
 .message-card__explanation {
   font-size: 14px;
   color: #475569;
-  margin-bottom: 10px;
+  margin: 10px 0 6px;
   line-height: 1.5;
 }
 .message-card__grammar {

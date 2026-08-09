@@ -13,9 +13,12 @@ class AIMessageOutput(BaseModel):
     japanese: str = ""
     english: str = ""
     chinese: str
-    pronunciation_vi: str = ""
-    pronunciation_ja: str = ""
-    pronunciation_en: str = ""
+    # Phonetic annotations
+    pronunciation_vi: str = ""  # Vietnamese Latin-script pronunciation
+    pronunciation_ja: str = ""  # Japanese romaji
+    pronunciation_en: str = ""  # English IPA
+    furigana: str = ""          # Japanese furigana in {kanji}reading{okurigana} notation
+    pinyin: str = ""            # Chinese pinyin for the chinese field
     explanation: str
     grammar: str
     next_question: str

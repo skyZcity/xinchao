@@ -11,6 +11,8 @@ export interface VocabularyItem {
   pronunciation: string
   pronunciation_ja?: string
   pronunciation_en?: string
+  furigana?: string
+  pinyin?: string
   created_at: string
 }
 
@@ -23,6 +25,8 @@ export function saveVocabulary(item: AIMessage) {
     pronunciation: item.pronunciation_vi || item.pronunciation || '',
     pronunciation_ja: item.pronunciation_ja || '',
     pronunciation_en: item.pronunciation_en || '',
+    furigana: item.furigana || '',
+    pinyin: item.pinyin || '',
   })
 }
 

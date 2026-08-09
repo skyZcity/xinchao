@@ -59,6 +59,8 @@ type Vocabulary struct {
 	Pronunciation   string    `gorm:"default:''" json:"pronunciation"`
 	PronunciationJA string    `gorm:"column:pronunciation_ja;default:''" json:"pronunciation_ja"`
 	PronunciationEN string    `gorm:"column:pronunciation_en;default:''" json:"pronunciation_en"`
+	Furigana        string    `gorm:"default:''" json:"furigana"`
+	Pinyin          string    `gorm:"default:''" json:"pinyin"`
 	CreatedAt       time.Time `gorm:"autoCreateTime" json:"created_at"`
 }
 

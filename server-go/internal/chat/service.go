@@ -337,8 +337,8 @@ func (s *Service) GetMessages(convID int64, limit int) ([]Message, error) {
 	return s.repo.GetMessagesByConversation(convID, limit)
 }
 
-func (s *Service) SaveVocabulary(userID int64, vietnamese, japanese, english, chineseText, pronunciation, pronunciationJA, pronunciationEN string) (*Vocabulary, error) {
-	vocab, err := s.repo.CreateVocabularyFull(userID, vietnamese, japanese, english, chineseText, pronunciation, pronunciationJA, pronunciationEN)
+func (s *Service) SaveVocabulary(userID int64, vietnamese, japanese, english, chineseText, pronunciation, pronunciationJA, pronunciationEN, furigana, pinyin string) (*Vocabulary, error) {
+	vocab, err := s.repo.CreateVocabularyFull(userID, vietnamese, japanese, english, chineseText, pronunciation, pronunciationJA, pronunciationEN, furigana, pinyin)
 	if err != nil {
 		return nil, err
 	}

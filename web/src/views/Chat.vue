@@ -10,9 +10,9 @@
       <!-- Sidebar -->
       <aside class="chat-sidebar" :class="{ 'sidebar-open': showSidebar }">
         <div class="chat-sidebar__header">
-          <h3>会话历史</h3>
+          <h3>{{ t('chat.historyTitle') }}</h3>
           <el-button type="primary" size="small" @click="$router.push('/scenes')" class="new-chat-btn">
-            + 新建对话
+            {{ t('chat.newChat') }}
           </el-button>
         </div>
         <div class="conversation-list">
@@ -27,7 +27,7 @@
             <span class="conv-title">{{ conv.title || '新对话' }}</span>
           </div>
           <div v-if="conversations.length === 0" class="conv-empty">
-            暂无历史会话
+            {{ t('chat.noHistory') }}
           </div>
         </div>
       </aside>
@@ -44,8 +44,8 @@
         <!-- New conversation prompt -->
         <div v-if="!currentConversationId" class="chat-empty">
           <div class="empty-hero">
-            <h2>选择练习场景</h2>
-            <p>AI 导师将根据您选择的场景角色，提供沉浸式对话与实时辅导</p>
+            <h2>{{ t('chat.emptyTitle') }}</h2>
+            <p>{{ t('chat.emptyDesc') }}</p>
           </div>
           <div class="scene-grid">
             <div
@@ -76,7 +76,7 @@
             <div class="loading-dots">
               <span></span><span></span><span></span>
             </div>
-            <span>AI 正在思考...</span>
+            <span>{{ t('chat.loading') }}</span>
           </div>
         </div>
 
@@ -93,7 +93,7 @@
               @click="showVoiceMode = !showVoiceMode"
               :type="showVoiceMode ? 'primary' : 'default'"
             >
-              {{ showVoiceMode ? '关闭语音模式' : '开启实时语音练习' }}
+              {{ showVoiceMode ? t('chat.voiceModeOn') : t('chat.voiceModeOff') }}
             </el-button>
           </div>
         </div>
@@ -103,7 +103,7 @@
     <!-- Voice mode dialog -->
     <el-dialog
       v-model="showVoiceMode"
-      title="实时语音对话"
+      :title="t('chat.newDialog')"
       width="420px"
       :close-on-click-modal="false"
     >
@@ -130,6 +130,7 @@ import MessageCard from '@/components/MessageCard.vue'
 import ChatInput from '@/components/ChatInput.vue'
 import VoiceChat from '@/components/VoiceChat.vue'
 import { useChat } from '@/hooks/useChat'
+import { t } from '@/i18n/ui'
 
 const {
   messages,

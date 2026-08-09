@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { getAlphabet, getTones, getKana } from '@/api/learn'
 import type { Category, Letter, Tone } from '@/api/learn'
 import { playAudio } from '@/utils/audio'
+import { t } from '@/i18n/ui'
 
 const route = useRoute()
 const lang = ref((route.query.lang as string) || 'vi')
@@ -139,15 +140,15 @@ onMounted(loadData)
   <div class="alphabet-page">
     <div class="page-header">
       <h1 class="page-title">
-        {{ lang === 'vi' ? '🇻🇳 越南语字母表' : lang === 'ja' ? '🇯🇵 日语五十音' : '🇬🇧 英语音标' }}
+        {{ lang === 'vi' ? t('alphabet.viTitle') : lang === 'ja' ? t('alphabet.jaTitle') : t('alphabet.enTitle') }}
       </h1>
-      <p class="page-desc">点击任意字符听取发音</p>
+      <p class="page-desc">{{ t('alphabet.desc') }}</p>
     </div>
 
     <!-- Language switcher -->
     <div class="lang-tabs">
       <button
-        v-for="l in [{code:'vi',label:'越南语'},{code:'ja',label:'日语'},{code:'en',label:'英语'}]"
+        v-for="l in [{code:'vi',label:t('alphabet.vi')},{code:'ja',label:t('alphabet.ja')},{code:'en',label:t('alphabet.en')}]"
         :key="l.code"
         class="lang-tab"
         :class="{ active: lang === l.code }"
@@ -174,22 +175,22 @@ onMounted(loadData)
     <div v-if="lang === 'ja'" class="quiz-toggle-row">
       <button class="quiz-toggle-btn" :class="{ active: quizMode }" @click="toggleQuiz">
         <span class="quiz-toggle-icon">{{ quizMode ? '📝' : '🎯' }}</span>
-        <span>{{ quizMode ? '退出测验' : '假名测验' }}</span>
+        <span>{{ quizMode ? t('alphabet.quizExit') : t('alphabet.quiz') }}</span>
         <span v-if="quizMode" class="quiz-score">{{ quizScore }}/{{ quizTotal }}</span>
       </button>
       <button class="quiz-toggle-btn game-btn" @click="$router.push('/learn/kana-match')">
         <span class="quiz-toggle-icon">🎴</span>
-        <span>配对游戏</span>
+        <span>{{ t('alphabet.game') }}</span>
       </button>
     </div>
 
-    <div v-if="loading" class="loading">加载中...</div>
+    <div v-if="loading" class="loading">{{ t('alphabet.loading') }}</div>
 
     <template v-else>
       <!-- Quiz mode overlay -->
       <div v-if="quizMode && quizQuestion" class="quiz-panel">
         <div class="quiz-question">
-          <span class="quiz-question-label">请选择对应的假名：</span>
+          <span class="quiz-question-label">{{ t('alphabet.quizLabel') }}</span>
           <div class="quiz-romaji">{{ quizQuestion.romanization }}</div>
         </div>
         <div class="quiz-options">
@@ -207,7 +208,7 @@ onMounted(loadData)
           </button>
         </div>
         <div v-if="quizShowAnswer" class="quiz-feedback" :class="{ correct: quizLastCorrect, wrong: !quizLastCorrect }">
-          {{ quizLastCorrect ? '✅ 正确！' : `❌ 正确是「${quizQuestion.char}」` }}
+          {{ quizLastCorrect ? t('alphabet.quizCorrect') : t('alphabet.quizWrong', { char: quizQuestion.char }) }}
         </div>
       </div>
 
@@ -228,7 +229,7 @@ onMounted(loadData)
 
       <!-- Tone section (Vietnamese) -->
       <div v-if="lang === 'vi' && categories.length > 1" class="tones-section">
-        <h2 class="section-title">🗣️ 六声调</h2>
+        <h2 class="section-title">{{ t('alphabet.tonesTitle') }}</h2>
         <div class="tone-grid">
           <div
             v-for="tone in (categories[1]?.items || [])"
@@ -236,7 +237,7 @@ onMounted(loadData)
             class="tone-card"
             @click="play(tone)"
           >
-            <div class="tone-num">第{{ (tone as Tone).number }}声</div>
+            <div class="tone-num">{{ t('alphabet.toneNum', { num: (tone as Tone).number }) }}</div>
             <div class="tone-name">{{ (tone as Tone).name }}</div>
             <div class="tone-diacritic">{{ (tone as Tone).diacritic }}</div>
             <div class="tone-desc">{{ (tone as Tone).description }}</div>

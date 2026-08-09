@@ -83,7 +83,7 @@ func (r *Repository) CreateVocabulary(userID int64, vietnamese, chineseText, pro
 	return vocab, nil
 }
 
-func (r *Repository) CreateVocabularyFull(userID int64, vietnamese, japanese, english, chineseText, pronunciation, pronunciationJA, pronunciationEN string) (*Vocabulary, error) {
+func (r *Repository) CreateVocabularyFull(userID int64, vietnamese, japanese, english, chineseText, pronunciation, pronunciationJA, pronunciationEN, furigana, pinyin string) (*Vocabulary, error) {
 	var existing Vocabulary
 	err := r.db.Where(
 		"user_id = ? AND vietnamese = ? AND japanese = ? AND english = ?",
@@ -104,6 +104,8 @@ func (r *Repository) CreateVocabularyFull(userID int64, vietnamese, japanese, en
 		Pronunciation:   pronunciation,
 		PronunciationJA: pronunciationJA,
 		PronunciationEN: pronunciationEN,
+		Furigana:        furigana,
+		Pinyin:          pinyin,
 	}
 	if err := r.db.Create(vocab).Error; err != nil {
 		return nil, fmt.Errorf("create vocabulary: %w", err)

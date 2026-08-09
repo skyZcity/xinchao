@@ -38,6 +38,8 @@ type SaveVocabularyRequest struct {
 	Pronunciation   string `json:"pronunciation"`
 	PronunciationJA string `json:"pronunciation_ja"`
 	PronunciationEN string `json:"pronunciation_en"`
+	Furigana        string `json:"furigana"`
+	Pinyin          string `json:"pinyin"`
 }
 
 func (h *Handler) CreateConversation(c *gin.Context) {
@@ -197,7 +199,7 @@ func (h *Handler) SaveVocabulary(c *gin.Context) {
 		return
 	}
 
-	vocab, err := h.service.SaveVocabulary(userID, req.Vietnamese, req.Japanese, req.English, req.ChineseText, req.Pronunciation, req.PronunciationJA, req.PronunciationEN)
+	vocab, err := h.service.SaveVocabulary(userID, req.Vietnamese, req.Japanese, req.English, req.ChineseText, req.Pronunciation, req.PronunciationJA, req.PronunciationEN, req.Furigana, req.Pinyin)
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, "save failed")
 		return
@@ -212,6 +214,8 @@ func (h *Handler) SaveVocabulary(c *gin.Context) {
 		"pronunciation":    vocab.Pronunciation,
 		"pronunciation_ja": vocab.PronunciationJA,
 		"pronunciation_en": vocab.PronunciationEN,
+		"furigana":         vocab.Furigana,
+		"pinyin":           vocab.Pinyin,
 	})
 }
 

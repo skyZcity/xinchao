@@ -15,6 +15,8 @@ export interface AIMessage {
   pronunciation_vi?: string
   pronunciation_ja?: string
   pronunciation_en?: string
+  furigana?: string
+  pinyin?: string
   explanation: string
   grammar: string
   next_question: string

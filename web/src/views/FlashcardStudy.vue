@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { listDecks, listCards } from '@/api/learn'
 import type { StudyCard } from '@/api/learn'
 import { playAudio } from '@/utils/audio'
+import { t } from '@/i18n/ui'
 
 /**
  * Convert furigana notation like 漢{かん}字{じ} into HTML <ruby> tags.
@@ -132,7 +133,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
   <div class="study-page">
     <!-- Header -->
     <div class="study-header">
-      <button class="back-btn" @click="goBack">← 返回</button>
+      <button class="back-btn" @click="goBack">← {{ t('alphabet.backDecks') }}</button>
       <h1 class="deck-name">{{ deckTitle }}</h1>
       <span class="progress-text">{{ progress }}</span>
     </div>
@@ -142,17 +143,17 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
       <div class="top-progress-fill" :style="{ width: progressPercent + '%' }"></div>
     </div>
 
-    <div v-if="loading" class="loading">加载中...</div>
+    <div v-if="loading" class="loading">{{ t('alphabet.loading') }}</div>
 
     <!-- Finished -->
     <div v-else-if="finished" class="finished">
       <div class="finished-icon">🎉</div>
-      <h2 class="finished-title">学习完成！</h2>
-      <p class="finished-stats">已浏览 {{ cards.length }} 张卡片</p>
+      <h2 class="finished-title">{{ t('alphabet.finishedTitle') }}</h2>
+      <p class="finished-stats">{{ t('alphabet.finishedStats', { count: cards.length }) }}</p>
       <div class="finished-actions">
-        <button class="action-btn" @click="goBack">返回卡组列表</button>
+        <button class="action-btn" @click="goBack">{{ t('alphabet.backDecks') }}</button>
         <button class="action-btn primary" @click="currentIdx = 0; finished = false; isFlipped = false">
-          再来一遍
+          {{ t('alphabet.playAgain') }}
         </button>
       </div>
     </div>
@@ -160,11 +161,11 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
     <!-- No cards -->
     <div v-else-if="cards.length === 0" class="empty">
       <div class="empty-icon">📭</div>
-      <h2 class="empty-title">暂无卡片</h2>
+      <h2 class="empty-title">{{ t('alphabet.noCards') }}</h2>
       <p class="empty-desc">
-        当前卡组还没有卡片，或者需要先进行复习来加载卡片。
+        {{ t('alphabet.noCardsDesc') }}
       </p>
-      <button class="action-btn" @click="goBack">返回卡组列表</button>
+      <button class="action-btn" @click="goBack">{{ t('alphabet.backDecks') }}</button>
     </div>
 
     <!-- Study session -->
@@ -183,10 +184,10 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
                 {{ currentCard.pronunciation }}
               </div>
               <button class="play-btn" @click.stop="play">🔊</button>
-              <div class="flip-hint">👆 点击翻转查看释义</div>
+              <div class="flip-hint">{{ t('alphabet.cardFlip') }}</div>
             </div>
             <div class="card-back">
-              <div class="back-label">释义</div>
+              <div class="back-label">{{ t('alphabet.backLabel') }}</div>
               <div class="back-text">{{ currentCard?.back_text }}</div>
               <!-- Pinyin for Chinese -->
               <div v-if="currentCard?.pinyin" class="card-pinyin">
@@ -200,8 +201,8 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
               </div>
               <div v-if="currentCard?.example_sentence" class="back-example">
                 <div class="example-row">
-                  <span class="example-label">例句</span>
-                  <button class="example-play" @click.stop="playExample" title="播放例句发音">
+                  <span class="example-label">{{ t('alphabet.exampleLabel') }}</span>
+                  <button class="example-play" @click.stop="playExample" :title="t('play.voice')">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                       <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
                       <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
@@ -210,7 +211,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
                 </div>
                 <div class="example-text">{{ currentCard.example_sentence }}</div>
                 <button class="example-toggle" @click.stop="showExampleTrans = !showExampleTrans">
-                  {{ showExampleTrans ? '隐藏译文 ▲' : '显示译文 ▼' }}
+                  {{ showExampleTrans ? t('alphabet.hideTrans') : t('alphabet.showTrans') }}
                 </button>
                 <div v-if="showExampleTrans && currentCard.example_translation" class="example-trans">
                   {{ currentCard.example_translation }}
@@ -227,23 +228,23 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
             :disabled="currentIdx === 0"
             @click="prevCard"
           >
-            ← 上一张
+            {{ t('alphabet.prev') }}
           </button>
           <span class="nav-progress">{{ currentIdx + 1 }} / {{ cards.length }}</span>
           <button
             class="nav-btn primary"
             @click="nextCard"
           >
-            {{ currentIdx === cards.length - 1 ? '完成 ✓' : '下一张 →' }}
+            {{ currentIdx === cards.length - 1 ? t('alphabet.done') : t('alphabet.next') }}
           </button>
         </div>
 
         <!-- Quick info -->
         <div class="quick-info">
           <button class="info-btn" @click="play">
-            🔊 听发音
+            {{ t('alphabet.listen') }}
           </button>
-          <span class="info-hint">键盘 ← → 切换卡片，空格 翻转</span>
+          <span class="info-hint">{{ t('alphabet.keyboardHint') }}</span>
         </div>
     </div>
   </div>
