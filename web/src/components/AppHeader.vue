@@ -14,62 +14,59 @@
       </router-link>
 
       <nav class="app-header__nav">
+        <!-- Language selector -->
+        <el-select
+          :model-value="currentLang"
+          size="small"
+          style="width: 90px"
+          @change="handleLangChange"
+        >
+          <el-option
+            v-for="l in LANGUAGES"
+            :key="l.code"
+            :label="l.native"
+            :value="l.code"
+          />
+        </el-select>
+
         <template v-if="userStore.isLoggedIn()">
           <router-link to="/learn" class="nav-item" active-class="nav-item--active">
-            入门学习
+            {{ t('nav.learn') }}
           </router-link>
           <router-link to="/scenes" class="nav-item" active-class="nav-item--active">
-            场景对话
+            {{ t('nav.scenes') }}
           </router-link>
-          
+
           <el-dropdown trigger="click" placement="bottom-end">
             <div class="user-trigger">
               <el-avatar :size="32" :src="userStore.userInfo?.avatar" class="user-avatar">
-                {{ (userStore.userInfo?.nickname || '我')[0].toUpperCase() }}
+                {{ (userStore.userInfo?.nickname || t('nav.account'))[0].toUpperCase() }}
               </el-avatar>
-              <span class="user-nickname">{{ userStore.userInfo?.nickname || '我的账号' }}</span>
+              <span class="user-nickname">{{ userStore.userInfo?.nickname || t('nav.account') }}</span>
               <svg class="chevron-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M6 9l6 6 6-6"/>
               </svg>
             </div>
             <template #dropdown>
               <el-dropdown-menu class="header-menu">
-                <el-dropdown-item @click="$router.push('/profile')">
-                  个人中心
-                </el-dropdown-item>
-                <el-dropdown-item @click="$router.push('/settings')">
-                  模型设置
-                </el-dropdown-item>
-                <el-dropdown-item @click="$router.push('/knowledge')">
-                  知识库
-                </el-dropdown-item>
-                <el-dropdown-item @click="$router.push('/daily-tasks')">
-                  每日任务
-                </el-dropdown-item>
-                <el-dropdown-item @click="$router.push('/course')">
-                  AI 课程
-                </el-dropdown-item>
-                <el-dropdown-item @click="$router.push('/learn/japanese')">
-                  🇯🇵 日语学习
-                </el-dropdown-item>
-                <el-dropdown-item @click="$router.push('/vocabulary')">
-                  生词本
-                </el-dropdown-item>
-                <el-dropdown-item @click="$router.push('/stats')">
-                  学习记录
-                </el-dropdown-item>
-                <el-dropdown-item divided @click="handleLogout">
-                  退出登录
-                </el-dropdown-item>
+                <el-dropdown-item @click="$router.push('/profile')">{{ t('nav.profile') }}</el-dropdown-item>
+                <el-dropdown-item @click="$router.push('/settings')">{{ t('nav.settings') }}</el-dropdown-item>
+                <el-dropdown-item @click="$router.push('/knowledge')">{{ t('nav.knowledge') }}</el-dropdown-item>
+                <el-dropdown-item @click="$router.push('/daily-tasks')">{{ t('nav.daily') }}</el-dropdown-item>
+                <el-dropdown-item @click="$router.push('/course')">{{ t('nav.course') }}</el-dropdown-item>
+                <el-dropdown-item @click="$router.push('/learn/japanese')">{{ t('nav.japanese') }}</el-dropdown-item>
+                <el-dropdown-item @click="$router.push('/vocabulary')">{{ t('nav.vocabulary') }}</el-dropdown-item>
+                <el-dropdown-item @click="$router.push('/stats')">{{ t('nav.stats') }}</el-dropdown-item>
+                <el-dropdown-item divided @click="handleLogout">{{ t('nav.logout') }}</el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
         </template>
-        
+
         <template v-else>
-          <button class="btn-text" @click="$router.push('/login')">登录</button>
+          <button class="btn-text" @click="$router.push('/login')">{{ t('nav.login') }}</button>
           <el-button type="primary" size="default" @click="$router.push('/login')">
-            免费体验
+            {{ t('nav.try') }}
           </el-button>
         </template>
       </nav>
@@ -78,15 +75,31 @@
 </template>
 
 <script setup lang="ts">
+import { ref, onMounted } from 'vue'
 import { useUserStore } from '@/stores/user'
 import { useAuth } from '@/hooks/useAuth'
+import { getUILang, setUILang, LANGUAGES, t } from '@/i18n/ui'
+import type { UILang } from '@/i18n/ui'
 
 const userStore = useUserStore()
 const { logout } = useAuth()
 
+const currentLang = ref<UILang>(getUILang())
+
+function handleLangChange(lang: UILang) {
+  currentLang.value = lang
+  setUILang(lang)
+}
+
 function handleLogout() {
   logout()
 }
+
+onMounted(() => {
+  window.addEventListener('ui-lang-change', () => {
+    currentLang.value = getUILang()
+  })
+})
 </script>
 
 <style scoped>

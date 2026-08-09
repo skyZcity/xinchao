@@ -11,10 +11,13 @@ type PrebuiltDeck struct {
 
 // PrebuiltCard is a single card definition for seeding.
 type PrebuiltCard struct {
-	FrontText        string
-	BackText         string
-	Pronunciation    string
-	ExampleSentence  string
+	FrontText          string
+	BackText           string
+	Pronunciation      string
+	IPA                string // IPA phonetic notation (vi/en)
+	Furigana           string // Kana reading for Japanese kanji
+	Pinyin             string // Pinyin for Chinese text
+	ExampleSentence    string
 	ExampleTranslation string
 }
 

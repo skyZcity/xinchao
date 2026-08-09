@@ -36,6 +36,9 @@ class Card:
     pron: str = ""
     example: str = ""
     example_zh: str = ""
+    ipa: str = ""       # IPA phonetic notation (vi/en)
+    furigana: str = ""  # Kana reading for Japanese kanji
+    pinyin: str = ""    # Pinyin for Chinese text
 
 
 @dataclass
@@ -55,9 +58,17 @@ def card_line(c: Card, indent: str = "\t\t\t\t") -> str:
     p = c.pron.replace('"', '\\"')
     e = c.example.replace('"', '\\"')
     z = c.example_zh.replace('"', '\\"')
-    if z:
-        return f'{indent}{{FrontText: "{f}", BackText: "{b}", Pronunciation: "{p}", ExampleSentence: "{e}", ExampleTranslation: "{z}"}},\n'
-    return f'{indent}{{FrontText: "{f}", BackText: "{b}", Pronunciation: "{p}", ExampleSentence: "{e}"}},\n'
+    i = c.ipa.replace('"', '\\"')
+    fg = c.furigana.replace('"', '\\"')
+    py = c.pinyin.replace('"', '\\"')
+    parts = [f'FrontText: "{f}"', f'BackText: "{b}"']
+    if p: parts.append(f'Pronunciation: "{p}"')
+    if i: parts.append(f'IPA: "{i}"')
+    if fg: parts.append(f'Furigana: "{fg}"')
+    if py: parts.append(f'Pinyin: "{py}"')
+    if e: parts.append(f'ExampleSentence: "{e}"')
+    if z: parts.append(f'ExampleTranslation: "{z}"')
+    return indent + '{' + ', '.join(parts) + '},\n'
 
 
 def render_decks(lang: str, decks: list[Deck]) -> str:

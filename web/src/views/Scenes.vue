@@ -5,7 +5,7 @@
       <div class="scenes-header">
         <span class="section-tag">SCENARIOS</span>
         <h1>真实对话练习场景</h1>
-        <p>选择感兴趣的角色情境，体验 AI 导师三语对照辅导与发音纠错</p>
+        <p>选择感兴趣的角色情境，体验 AI 导师四语对照辅导与发音纠错</p>
       </div>
 
       <!-- Group filter tabs -->

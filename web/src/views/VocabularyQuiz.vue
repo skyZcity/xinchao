@@ -5,6 +5,22 @@ import { getDueCards } from '@/api/learn'
 import type { ReviewCard } from '@/api/learn'
 import { playAudio } from '@/utils/audio'
 
+function furiganaHTML(text: string): string {
+  if (!text) return ''
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const parts: string[] = []
+  let remaining = text
+  const re = /^([^{}]*?)\{([^}]+)\}/
+  while (remaining) {
+    const m = remaining.match(re)
+    if (!m) { parts.push(esc(remaining)); break }
+    const [, base, reading] = m
+    parts.push(`<ruby>${esc(base)}<rt>${esc(reading)}</rt></ruby>`)
+    remaining = remaining.slice(m[0].length)
+  }
+  return parts.join('')
+}
+
 const route = useRoute()
 const router = useRouter()
 const deckId = Number(route.query.deck_id)
@@ -87,7 +103,7 @@ function selectOption(card: ReviewCard) {
 }
 
 function play(text: string) {
-  playAudio(text, lang.value as 'vi' | 'ja' | 'en').catch(() => {})
+  playAudio(text, lang.value as 'vi' | 'ja' | 'en' | 'zh').catch(() => {})
 }
 
 function playExample() {
@@ -198,6 +214,8 @@ onMounted(loadData)
         <div class="question-card">
           <div v-if="quizMode === 'meaning'" class="question-content">
             <div class="q-word">{{ question.front_text }}</div>
+            <div v-if="question.ipa" class="q-ipa"><span class="ipa-label">IPA</span> {{ question.ipa }}</div>
+            <div v-if="question.furigana" class="q-furigana" v-html="furiganaHTML(question.furigana)"></div>
             <div v-if="question.pronunciation" class="q-pronunciation">{{ question.pronunciation }}</div>
             <button class="play-btn" @click="play(question.front_text)">🔊</button>
           </div>
@@ -403,6 +421,23 @@ onMounted(loadData)
   font-size: 16px;
   color: rgba(255, 255, 255, 0.8);
 }
+
+.q-ipa {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
+  font-family: 'Lucida Sans Unicode', 'Arial Unicode MS', sans-serif;
+  margin-bottom: 2px;
+}
+
+.q-furigana {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  line-height: 2;
+  color: #fff;
+}
+ruby { ruby-position: over; }
+.q-furigana rt { font-size: 0.45em; color: rgba(255,255,255,0.7); }
 
 .play-btn {
   background: rgba(255, 255, 255, 0.2);

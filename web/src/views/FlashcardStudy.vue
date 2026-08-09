@@ -5,6 +5,31 @@ import { listDecks, listCards } from '@/api/learn'
 import type { StudyCard } from '@/api/learn'
 import { playAudio } from '@/utils/audio'
 
+/**
+ * Convert furigana notation like 漢{かん}字{じ} into HTML <ruby> tags.
+ * Text immediately before {reading} becomes the <rb> base, {reading} becomes <rt>.
+ * Plain text outside braces is emitted as-is.
+ */
+function furiganaHTML(text: string): string {
+  if (!text) return ''
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const parts: string[] = []
+  let remaining = text
+  // Match: optional plain text, then {reading}
+  const re = /^([^{}]*?)\{([^}]+)\}/
+  while (remaining) {
+    const m = remaining.match(re)
+    if (!m) {
+      parts.push(esc(remaining))
+      break
+    }
+    const [, base, reading] = m
+    parts.push(`<ruby>${esc(base)}<rt>${esc(reading)}</rt></ruby>`)
+    remaining = remaining.slice(m[0].length)
+  }
+  return parts.join('')
+}
+
 const route = useRoute()
 const router = useRouter()
 const deckId = Number(route.query.deck_id)
@@ -39,6 +64,12 @@ function play() {
 function playExample() {
   if (currentCard.value?.example_sentence) {
     playAudio(currentCard.value.example_sentence, lang.value as 'vi' | 'ja' | 'en')
+  }
+}
+
+function playChinese() {
+  if (currentCard.value?.back_text) {
+    playAudio(currentCard.value.back_text, 'zh')
   }
 }
 
@@ -142,6 +173,12 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
           <div class="flashcard" :class="{ flipped: isFlipped }">
             <div class="card-front">
               <div class="card-text">{{ currentCard?.front_text }}</div>
+              <!-- IPA phonetic notation (vi/en) -->
+              <div v-if="currentCard?.ipa" class="card-ipa">
+                <span class="ipa-label">IPA</span> {{ currentCard.ipa }}
+              </div>
+              <!-- Furigana reading (ja) -->
+              <div v-if="currentCard?.furigana" class="card-furigana" v-html="furiganaHTML(currentCard.furigana)"></div>
               <div v-if="currentCard?.pronunciation" class="card-pronunciation">
                 {{ currentCard.pronunciation }}
               </div>
@@ -151,6 +188,16 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
             <div class="card-back">
               <div class="back-label">释义</div>
               <div class="back-text">{{ currentCard?.back_text }}</div>
+              <!-- Pinyin for Chinese -->
+              <div v-if="currentCard?.pinyin" class="card-pinyin">
+                <span class="pinyin-label">拼音</span> {{ currentCard.pinyin }}
+                <button class="pinyin-play" @click.stop="playChinese" title="播放中文发音">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                  </svg>
+                </button>
+              </div>
               <div v-if="currentCard?.example_sentence" class="back-example">
                 <div class="example-row">
                   <span class="example-label">例句</span>
@@ -319,8 +366,81 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
 .card-pronunciation {
   font-size: 15px;
   opacity: 0.8;
-  margin-bottom: 16px;
+  margin-bottom: 4px;
   font-family: monospace;
+}
+
+/* IPA phonetic notation */
+.card-ipa {
+  font-size: 14px;
+  color: rgba(255,255,255,0.75);
+  font-family: 'Lucida Sans Unicode', 'Arial Unicode MS', sans-serif;
+  margin-bottom: 2px;
+}
+.ipa-label {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(255,255,255,0.15);
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-right: 4px;
+  letter-spacing: 0.5px;
+}
+
+/* Furigana / ruby */
+.card-furigana {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  line-height: 2;
+}
+ruby {
+  ruby-position: over;
+}
+rt {
+  font-size: 0.45em;
+  color: rgba(255,255,255,0.8);
+}
+
+/* Pinyin for Chinese back text */
+.card-pinyin {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 14px;
+  color: #6B7280;
+}
+.pinyin-label {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  background: #F3F4F6;
+  color: #6B7280;
+  padding: 1px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+.pinyin-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: rgba(59, 130, 246, 0.1);
+  color: #3B82F6;
+  border-radius: 50%;
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+.pinyin-play:hover {
+  background: rgba(59, 130, 246, 0.2);
+  transform: scale(1.1);
 }
 
 .play-btn {

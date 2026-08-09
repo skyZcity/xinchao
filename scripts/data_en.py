@@ -9,8 +9,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 from gen_cards import Deck, Card
 
 
-def c(front, back, pron="", example="", example_zh=""):
-    return Card(front=front, back=back, pron=pron, example=example, example_zh=example_zh)
+def c(front, back, pron="", example="", example_zh="", ipa="", furigana="", pinyin=""):
+    return Card(front=front, back=back, pron=pron, example=example, example_zh=example_zh, ipa=ipa, furigana=furigana, pinyin=pinyin)
 
 
 en_decks: list[Deck] = []

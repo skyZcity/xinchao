@@ -106,6 +106,9 @@ export interface StudyCard {
   front_text: string
   back_text: string
   pronunciation: string
+  ipa: string
+  furigana: string
+  pinyin: string
   example_sentence: string
   example_translation: string
   sort_order: number
@@ -117,6 +120,9 @@ export interface ReviewCard {
   front_text: string
   back_text: string
   pronunciation: string
+  ipa: string
+  furigana: string
+  pinyin: string
   example_sentence: string
   example_translation: string
   ease_factor: number

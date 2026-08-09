@@ -7,41 +7,38 @@
       <div class="hero__container">
         <div class="hero__badge">
           <span class="badge-dot"></span>
-          <span>AI 驱动的多语陪练系统</span>
+          <span>{{ t('home.badge') }}</span>
         </div>
 
-        <h1 class="hero__title">
-          像对话一样<br />
-          <span class="title-highlight">自然掌握越南语</span>
-        </h1>
+        <h1 class="hero__title" v-html="t('home.title')"></h1>
 
         <p class="hero__subtitle">
-          基于大语言模型与 Whisper 智能语音评测，24 小时在线提供即时发音纠错、语法解析与三语对照辅导
+          {{ t('home.subtitle') }}
         </p>
 
         <div class="hero__actions">
           <el-button type="primary" size="large" class="hero-primary-btn" @click="startLearning">
-            免费开始体验
+            {{ t('home.start') }}
           </el-button>
           <button class="hero-secondary-btn" @click="$router.push('/scenes')">
-            浏览练习场景
+            {{ t('home.browse') }}
           </button>
         </div>
 
         <div class="hero__metrics">
           <div class="metric-item">
             <span class="metric-value">6+</span>
-            <span class="metric-label">高频实用场景</span>
+            <span class="metric-label">{{ t('home.metric.scenesLabel') }}</span>
           </div>
           <div class="metric-divider"></div>
           <div class="metric-item">
             <span class="metric-value">24/7</span>
-            <span class="metric-label">AI 实时智能响应</span>
+            <span class="metric-label">{{ t('home.metric.aiLabel') }}</span>
           </div>
           <div class="metric-divider"></div>
           <div class="metric-item">
-            <span class="metric-value">三语</span>
-            <span class="metric-label">越·日·英 对照辅导</span>
+            <span class="metric-value">{{ t('home.metric.langs') }}</span>
+            <span class="metric-label">{{ t('home.metric.langsLabel') }}</span>
           </div>
         </div>
       </div>
@@ -52,21 +49,21 @@
       <div class="features__container">
         <div class="section-header">
           <span class="section-tag">CAPABILITIES</span>
-          <h2 class="section-title">全方位 AI 智能辅导体系</h2>
-          <p class="section-subtitle">打破传统死记硬背，在交互中建立自然语感</p>
+          <h2 class="section-title">{{ t('home.features.title') }}</h2>
+          <p class="section-subtitle">{{ t('home.features.subtitle') }}</p>
         </div>
 
         <div class="features__grid">
           <div
             v-for="f in features"
-            :key="f.title"
+            :key="f.titleKey"
             class="feature-card hover-card"
           >
             <div class="feature-card__icon-wrap">
               <component :is="f.iconComponent" />
             </div>
-            <h3>{{ f.title }}</h3>
-            <p>{{ f.desc }}</p>
+            <h3>{{ t(f.titleKey) }}</h3>
+            <p>{{ t(f.descKey) }}</p>
           </div>
         </div>
       </div>
@@ -77,8 +74,8 @@
       <div class="learning__container">
         <div class="section-header">
           <span class="section-tag">LEARNING</span>
-          <h2 class="section-title">系统化学习路径</h2>
-          <p class="section-subtitle">从字母到对话，循序渐进掌握每一门语言</p>
+          <h2 class="section-title">{{ t('home.learning.title') }}</h2>
+          <p class="section-subtitle">{{ t('home.learning.subtitle') }}</p>
         </div>
 
         <!-- Due banner (logged-in users) -->
@@ -97,8 +94,8 @@
             @click="$router.push(card.route)"
           >
             <div class="learn-card__accent"></div>
-            <h3>{{ card.title }}</h3>
-            <p>{{ card.desc }}</p>
+            <h3>{{ t(card.titleKey) }}</h3>
+            <p>{{ t(card.descKey) }}</p>
             <span class="learn-arrow">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                 <path d="M5 12h14M12 5l7 7-7 7"/>
@@ -147,17 +144,17 @@
     <!-- CTA Section -->
     <section class="cta-section">
       <div class="cta-card">
-        <h2>开启你的越南语高效学习之旅</h2>
-        <p>无需门槛，注册即享每日免费 AI 对话体验额度</p>
+        <h2>{{ t('home.cta.title') }}</h2>
+        <p>{{ t('home.cta.desc') }}</p>
         <el-button type="primary" size="large" class="hero-primary-btn" @click="startLearning">
-          立即免费开始
+          {{ t('home.cta.btn') }}
         </el-button>
       </div>
     </section>
 
     <footer class="footer">
       <div class="footer__container">
-        <p>© 2026 XinChao AI Language Platform. All rights reserved.</p>
+        <p>{{ t('home.footer') }}</p>
       </div>
     </footer>
   </div>
@@ -169,16 +166,19 @@ import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import AppHeader from '@/components/AppHeader.vue'
 import { listDecks } from '@/api/learn'
+import { useUI } from '@/i18n/ui'
+
+const { t } = useUI()
 
 const router = useRouter()
 const userStore = useUserStore()
 const dueCount = ref(0)
 
 const learningCards = [
-  { title: '🇯🇵 日语学习中心', desc: '五十音 · JLPT · 动词变形 · 假名配对', route: '/learn/japanese', color: '#FF6B45' },
-  { title: '字母与发音', desc: '越南语字母、日语假名、声调系统入门', route: '/learn/alphabet', color: '#10B981' },
-  { title: '核心语法', desc: '高频句型、时态与常用结构梳理', route: '/learn/grammar', color: '#3B82F6' },
-  { title: '单词卡复习', desc: '间隔重复记忆，高效积累词汇', route: '/learn/flashcards', color: '#F59E0B' },
+  { titleKey: 'home.learning.ja', descKey: 'home.learning.jaDesc', route: '/learn/japanese', color: '#FF6B45' },
+  { titleKey: 'home.learning.alphabet', descKey: 'home.learning.alphabetDesc', route: '/learn/alphabet', color: '#10B981' },
+  { titleKey: 'home.learning.grammar', descKey: 'home.learning.grammarDesc', route: '/learn/grammar', color: '#3B82F6' },
+  { titleKey: 'home.learning.flashcards', descKey: 'home.learning.flashcardsDesc', route: '/learn/flashcards', color: '#F59E0B' },
 ]
 
 async function loadDueCount() {
@@ -220,12 +220,12 @@ const FeatureIcons = {
 }
 
 const features = [
-  { iconComponent: FeatureIcons.aiChat, title: 'AI 流式实时对话', desc: '毫秒级流式响应，高度模拟自然对话交流环境' },
-  { iconComponent: FeatureIcons.kb, title: '专业知识库增强', desc: '融入严谨教材与高频词库，确保 AI 回答精准地道' },
-  { iconComponent: FeatureIcons.mic, title: 'Whisper 发音纠错', desc: '高准确率语音转写与声调检测，逐字辅导纯正发音' },
-  { iconComponent: FeatureIcons.course, title: 'AI 课程自动生成', desc: '根据学习目标自动设计定制化讲义与专项例句练习' },
-  { iconComponent: FeatureIcons.task, title: '科学任务与打卡', desc: '通过每日目标与打卡机制建立持久的复习习惯' },
-  { iconComponent: FeatureIcons.audio, title: '标准语音示范跟读', desc: '提供清晰示范读音，支持录音对比与评测反馈' },
+  { iconComponent: FeatureIcons.aiChat, titleKey: 'feat.aiChat', descKey: 'feat.aiChatDesc' },
+  { iconComponent: FeatureIcons.kb, titleKey: 'feat.kb', descKey: 'feat.kbDesc' },
+  { iconComponent: FeatureIcons.mic, titleKey: 'feat.mic', descKey: 'feat.micDesc' },
+  { iconComponent: FeatureIcons.course, titleKey: 'feat.course', descKey: 'feat.courseDesc' },
+  { iconComponent: FeatureIcons.task, titleKey: 'feat.task', descKey: 'feat.taskDesc' },
+  { iconComponent: FeatureIcons.audio, titleKey: 'feat.audio', descKey: 'feat.audioDesc' },
 ]
 
 import { scenes as allScenes } from '@/data/scenes'

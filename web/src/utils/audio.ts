@@ -44,6 +44,7 @@ const LANG_MAP: Record<string, string[]> = {
   vi: ['vi-VN', 'vi'],
   ja: ['ja-JP', 'ja'],
   en: ['en-US', 'en-GB', 'en-AU', 'en'],
+  zh: ['zh-CN', 'zh-TW', 'zh-HK', 'zh'],
 }
 
 // ─── Voice Preference (by name, per language) ────────────────
@@ -72,6 +73,12 @@ const VOICE_PREFERENCES: Record<string, string[]> = {
   ja: [
     'Google 日本語',
     'Kyoko',
+  ],
+  zh: [
+    'Google 普通话',
+    'Google 國語',
+    'Microsoft Xiaoxiao',
+    'Sin-ji',
   ],
 }
 
@@ -178,6 +185,7 @@ const SERVER_VOICE_DEFAULTS: Record<string, string> = {
   en: 'marin',
   vi: 'marin',
   ja: 'marin',
+  zh: 'marin',
 }
 
 /**
@@ -351,7 +359,7 @@ export function resumeTTS() {
  */
 export async function playAudio(
   text: string,
-  lang: 'vi' | 'ja' | 'en' = 'vi',
+  lang: 'vi' | 'ja' | 'en' | 'zh' = 'vi',
   rate?: number
 ): Promise<void> {
   const mode = (localStorage.getItem('tts_mode') as 'local' | 'server') || 'server'

@@ -6,7 +6,7 @@
         <div class="login-header">
           <div class="login-emoji">👋</div>
           <h2 class="login-title">欢迎回来</h2>
-          <p class="login-desc">登录后开始你的三语学习之旅</p>
+          <p class="login-desc">登录后开始你的多语学习之旅</p>
         </div>
 
         <!-- Tabs -->
