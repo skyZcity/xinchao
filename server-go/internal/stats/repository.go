@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 type Repository struct {
@@ -17,24 +16,27 @@ func NewRepository(db *gorm.DB) *Repository {
 }
 
 func (r *Repository) UpsertDailyStats(userID int64, date time.Time, field string, increment int) error {
-	stats := &LearningStats{
-		UserID:   userID,
-		StatDate: date,
+	// Whitelist the only valid increment columns to keep the interpolated
+	// identifiers safe. This collapses the former two-step INSERT-then-UPDATE
+	// (which had a race window and an extra round-trip) into a single atomic
+	// UPSERT ... DO UPDATE SET field = field + increment.
+	validFields := map[string]bool{
+		"conversation_count": true,
+		"message_count":      true,
+		"vocabulary_count":   true,
+	}
+	if !validFields[field] {
+		return fmt.Errorf("upsert stats: invalid field %q", field)
 	}
 
-	result := r.db.Clauses(clause.OnConflict{
-		Columns:   []clause.Column{{Name: "user_id"}, {Name: "stat_date"}},
-		DoUpdates: clause.AssignmentColumns([]string{field, "updated_at"}),
-	}).Create(stats)
-
-	if result.Error != nil {
-		return fmt.Errorf("upsert stats: %w", result.Error)
-	}
-
-	// Increment the field
-	return r.db.Model(&LearningStats{}).
-		Where("user_id = ? AND stat_date = ?", userID, date).
-		Update(field, gorm.Expr(field+" + ?", increment)).Error
+	return r.db.Raw(
+		`INSERT INTO learning_stats (user_id, stat_date, `+field+`, updated_at)
+		 VALUES (?, ?, ?, NOW())
+		 ON CONFLICT (user_id, stat_date) DO UPDATE SET
+		   `+field+` = COALESCE(learning_stats.`+field+`, 0) + EXCLUDED.`+field+`,
+		   updated_at = EXCLUDED.updated_at`,
+		userID, date, increment,
+	).Error
 }
 
 func (r *Repository) GetStatsByUser(userID int64, startDate, endDate time.Time) ([]LearningStats, error) {

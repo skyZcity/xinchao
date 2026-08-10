@@ -249,6 +249,12 @@ function goScene(_key: string) {
 </script>
 
 <style scoped>
+/* Staggered card entrance animation */
+@keyframes cardEntrance {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
 .home-page {
   min-height: 100vh;
   background: var(--color-bg);
@@ -409,7 +415,11 @@ function goScene(_key: string) {
   background: white;
   border-radius: 16px;
   border: 1px solid var(--color-border);
+  animation: cardEntrance 0.45s ease both;
 }
+.feature-card:nth-child(1) { animation-delay: 0ms; }
+.feature-card:nth-child(2) { animation-delay: 100ms; }
+.feature-card:nth-child(3) { animation-delay: 200ms; }
 .feature-card__icon-wrap {
   width: 48px;
   height: 48px;
@@ -483,7 +493,12 @@ function goScene(_key: string) {
   cursor: pointer;
   overflow: hidden;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  animation: cardEntrance 0.45s ease both;
 }
+.learn-card:nth-child(1) { animation-delay: 80ms; }
+.learn-card:nth-child(2) { animation-delay: 160ms; }
+.learn-card:nth-child(3) { animation-delay: 240ms; }
+.learn-card:nth-child(4) { animation-delay: 320ms; }
 .learn-card__accent {
   position: absolute;
   top: 0;
@@ -545,7 +560,14 @@ function goScene(_key: string) {
   cursor: pointer;
   display: flex;
   flex-direction: column;
+  animation: cardEntrance 0.45s ease both;
 }
+.scene-card:nth-child(1) { animation-delay: 120ms; }
+.scene-card:nth-child(2) { animation-delay: 200ms; }
+.scene-card:nth-child(3) { animation-delay: 280ms; }
+.scene-card:nth-child(4) { animation-delay: 360ms; }
+.scene-card:nth-child(5) { animation-delay: 440ms; }
+.scene-card:nth-child(6) { animation-delay: 520ms; }
 .scene-card__header {
   display: flex;
   align-items: center;

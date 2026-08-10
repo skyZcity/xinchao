@@ -35,7 +35,8 @@
         </div>
 
         <!-- Email Login -->
-        <el-form v-if="activeTab === 'email'" :model="emailForm" label-position="top">
+        <transition name="cross-fade" mode="out-in">
+          <el-form v-if="activeTab === 'email'" :key="'email'" :model="emailForm" label-position="top">
           <el-form-item label="📧 邮箱">
             <el-input
               v-model="emailForm.email"
@@ -81,7 +82,7 @@
         </el-form>
 
         <!-- Account Login -->
-        <el-form v-if="activeTab === 'account'" :model="accountForm" label-position="top">
+        <el-form v-if="activeTab === 'account'" :key="'account'" :model="accountForm" label-position="top">
           <el-form-item label="👤 用户名">
             <el-input
               v-model="accountForm.username"
@@ -118,7 +119,7 @@
         </el-form>
 
         <!-- Register -->
-        <el-form v-if="activeTab === 'register'" :model="registerForm" label-position="top">
+        <el-form v-if="activeTab === 'register'" :key="'register'" :model="registerForm" label-position="top">
           <el-alert
             type="info"
             :closable="false"
@@ -176,6 +177,7 @@
             </el-button>
           </el-form-item>
         </el-form>
+        </transition>
 
         <div class="login-divider">
           <span>OR</span>
@@ -215,10 +217,6 @@ const loading = ref(false)
 const sendingCode = ref(false)
 const cooldown = ref(0)
 let timer: ReturnType<typeof setInterval> | null = null
-
-const canAccountLogin = computed(() =>
-  accountForm.value.username.length >= 4 && accountForm.value.password.length >= 8
-)
 
 const canRegister = computed(() =>
   registerForm.value.username.length >= 4 &&

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { getAlphabet, getTones, getKana } from '@/api/learn'
 import type { Category, Letter, Tone } from '@/api/learn'
 import { playAudio } from '@/utils/audio'
 import { t } from '@/i18n/ui'
 
 const route = useRoute()
+const router = useRouter()
 const lang = ref((route.query.lang as string) || 'vi')
 const categories = ref<Category[]>([])
 const loading = ref(true)
@@ -47,10 +48,6 @@ const allKanaItems = computed(() => {
   }
   return currentItems.value
 })
-
-function isTone(item: any): item is Tone {
-  return 'number' in item
-}
 
 function isLetter(item: any): item is Letter {
   return 'char' in item && 'romanization' in item
@@ -139,6 +136,7 @@ onMounted(loadData)
 <template>
   <div class="alphabet-page">
     <div class="page-header">
+      <button class="back-btn" @click="router.push({ path: '/learn', query: { lang: lang } })">← 返回学习中心</button>
       <h1 class="page-title">
         {{ lang === 'vi' ? t('alphabet.viTitle') : lang === 'ja' ? t('alphabet.jaTitle') : t('alphabet.enTitle') }}
       </h1>
@@ -212,8 +210,9 @@ onMounted(loadData)
         </div>
       </div>
 
-      <!-- Letter grid -->
-      <div class="letter-grid">
+      <!-- Letter grid — cross-fades when category tab changes -->
+      <transition name="content-fade" mode="out-in">
+      <div :key="lang === 'ja' ? kanaScript : activeTab" class="letter-grid">
         <div
           v-for="(item, i) in currentItems"
           :key="i"
@@ -226,6 +225,7 @@ onMounted(loadData)
           <div class="letter-play">🔊</div>
         </div>
       </div>
+      </transition>
 
       <!-- Tone section (Vietnamese) -->
       <div v-if="lang === 'vi' && categories.length > 1" class="tones-section">
@@ -269,6 +269,23 @@ onMounted(loadData)
 .page-header {
   text-align: center;
   margin-bottom: 24px;
+}
+.back-btn {
+  background: none;
+  border: none;
+  color: var(--color-primary);
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: opacity 0.2s;
+}
+.back-btn:hover {
+  opacity: 0.75;
 }
 
 .page-title {
@@ -467,6 +484,24 @@ onMounted(loadData)
   cursor: pointer;
   transition: all 0.2s;
   position: relative;
+  animation: cardEntrance 0.3s ease both;
+}
+.letter-card:nth-child(1)  { animation-delay: 0ms; }
+.letter-card:nth-child(2)  { animation-delay: 40ms; }
+.letter-card:nth-child(3)  { animation-delay: 80ms; }
+.letter-card:nth-child(4)  { animation-delay: 120ms; }
+.letter-card:nth-child(5)  { animation-delay: 160ms; }
+.letter-card:nth-child(6)  { animation-delay: 200ms; }
+.letter-card:nth-child(7)  { animation-delay: 240ms; }
+.letter-card:nth-child(8)  { animation-delay: 280ms; }
+.letter-card:nth-child(9)  { animation-delay: 320ms; }
+.letter-card:nth-child(10) { animation-delay: 360ms; }
+.letter-card:nth-child(11) { animation-delay: 400ms; }
+.letter-card:nth-child(12) { animation-delay: 440ms; }
+
+@keyframes cardEntrance {
+  from { opacity: 0; transform: scale(0.94); }
+  to   { opacity: 1; transform: scale(1); }
 }
 
 .letter-card:hover {

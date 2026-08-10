@@ -299,12 +299,13 @@ function goBack() {
     </div>
 
     <!-- Conjugation cards -->
-    <div class="conj-list">
-      <div
-        v-for="conj in conjugations[activeGroup]"
-        :key="conj.name"
-        class="conj-card"
-      >
+    <transition name="content-fade" mode="out-in">
+      <div :key="activeGroup" class="conj-list">
+        <div
+          v-for="conj in conjugations[activeGroup]"
+          :key="conj.name"
+          class="conj-card"
+        >
         <div class="conj-header">
           <h3 class="conj-name">{{ conj.name }}</h3>
           <span class="jlpt-tag" :style="{ background: jlptColor(conj.jlpt) + '18', color: jlptColor(conj.jlpt) }">
@@ -335,6 +336,7 @@ function goBack() {
         </div>
       </div>
     </div>
+    </transition>
   </div>
 </template>
 
@@ -410,6 +412,20 @@ function goBack() {
   border-radius: 18px;
   border: 1px solid var(--color-border);
   transition: all 0.2s;
+  animation: cardEntrance 0.35s ease both;
+}
+.conj-card:nth-child(1)  { animation-delay: 0ms; }
+.conj-card:nth-child(2)  { animation-delay: 50ms; }
+.conj-card:nth-child(3)  { animation-delay: 100ms; }
+.conj-card:nth-child(4)  { animation-delay: 150ms; }
+.conj-card:nth-child(5)  { animation-delay: 200ms; }
+.conj-card:nth-child(6)  { animation-delay: 250ms; }
+.conj-card:nth-child(7)  { animation-delay: 300ms; }
+.conj-card:nth-child(8)  { animation-delay: 350ms; }
+
+@keyframes cardEntrance {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 .conj-card:hover {

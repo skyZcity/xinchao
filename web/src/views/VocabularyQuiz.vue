@@ -207,9 +207,10 @@ onMounted(loadData)
       </button>
     </div>
 
-    <!-- Quiz body -->
+    <!-- Quiz body — slide in each new question -->
     <template v-else-if="question">
-      <div class="quiz-body">
+      <transition name="content-fade" mode="out-in">
+      <div :key="currentIdx" class="quiz-body">
         <!-- Question card -->
         <div class="question-card">
           <div v-if="quizMode === 'meaning'" class="question-content">
@@ -281,6 +282,7 @@ onMounted(loadData)
           </button>
         </div>
       </div>
+      </transition>
     </template>
   </div>
 </template>

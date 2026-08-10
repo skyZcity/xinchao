@@ -114,6 +114,8 @@ onMounted(loadData)
 
 <template>
   <div class="jp-page">
+    <button class="back-btn" @click="router.push({ path: '/learn', query: { lang: 'ja' } })">← 返回学习中心</button>
+
     <!-- Hero -->
     <div class="hero">
       <div class="hero-bg">
@@ -229,6 +231,30 @@ onMounted(loadData)
 .jp-page {
   min-height: 100vh;
   background: linear-gradient(180deg, #FFF5F5 0%, #FAF8F5 40%, #F0F9FF 100%);
+}
+
+.back-btn {
+  background: none;
+  border: none;
+  color: var(--color-primary);
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0;
+  margin: 0 0 16px 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: opacity 0.2s;
+}
+.back-btn:hover {
+  opacity: 0.75;
+}
+
+/* Staggered card entrance animation */
+@keyframes cardEntrance {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* Hero */
@@ -362,7 +388,13 @@ onMounted(loadData)
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   overflow: hidden;
+  animation: cardEntrance 0.4s ease both;
 }
+.path-card:nth-child(1) { animation-delay: 0ms; }
+.path-card:nth-child(2) { animation-delay: 80ms; }
+.path-card:nth-child(3) { animation-delay: 160ms; }
+.path-card:nth-child(4) { animation-delay: 240ms; }
+.path-card:nth-child(5) { animation-delay: 320ms; }
 
 .path-card::before {
   content: '';
@@ -483,7 +515,13 @@ onMounted(loadData)
   border: 1px solid #EFE7E1;
   border-left: 4px solid;
   transition: all 0.2s;
+  animation: cardEntrance 0.4s ease both;
 }
+.jlpt-card:nth-child(1) { animation-delay: 0ms; }
+.jlpt-card:nth-child(2) { animation-delay: 60ms; }
+.jlpt-card:nth-child(3) { animation-delay: 120ms; }
+.jlpt-card:nth-child(4) { animation-delay: 180ms; }
+.jlpt-card:nth-child(5) { animation-delay: 240ms; }
 
 .jlpt-card:hover {
   transform: translateY(-2px);
@@ -531,7 +569,14 @@ onMounted(loadData)
   border: 1px solid #EFE7E1;
   cursor: pointer;
   transition: all 0.3s;
+  animation: cardEntrance 0.4s ease both;
 }
+.deck-card:nth-child(1) { animation-delay: 0ms; }
+.deck-card:nth-child(2) { animation-delay: 70ms; }
+.deck-card:nth-child(3) { animation-delay: 140ms; }
+.deck-card:nth-child(4) { animation-delay: 210ms; }
+.deck-card:nth-child(5) { animation-delay: 280ms; }
+.deck-card:nth-child(6) { animation-delay: 350ms; }
 
 .deck-card:hover {
   transform: translateY(-4px);

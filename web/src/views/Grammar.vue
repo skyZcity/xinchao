@@ -74,6 +74,7 @@ onMounted(loadData)
 <template>
   <div class="grammar-page">
     <div class="page-header">
+      <button class="back-btn" @click="router.push({ path: '/learn', query: { lang: lang } })">← 返回学习中心</button>
       <h1 class="page-title">
         {{ lang === 'vi' ? '🇻🇳 越南语语法' : lang === 'ja' ? '🇯🇵 日语语法' : '🇬🇧 英语语法' }}
       </h1>
@@ -206,6 +207,24 @@ onMounted(loadData)
   margin-bottom: 24px;
 }
 
+.back-btn {
+  background: none;
+  border: none;
+  color: var(--color-primary);
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: opacity 0.2s;
+}
+.back-btn:hover {
+  opacity: 0.75;
+}
+
 .page-title {
   font-size: 28px;
   font-weight: 800;
@@ -304,6 +323,22 @@ onMounted(loadData)
   border: 1px solid var(--color-border);
   cursor: pointer;
   transition: all 0.3s;
+  animation: cardEntrance 0.35s ease both;
+}
+.grammar-card:nth-child(1)  { animation-delay: 0ms; }
+.grammar-card:nth-child(2)  { animation-delay: 50ms; }
+.grammar-card:nth-child(3)  { animation-delay: 100ms; }
+.grammar-card:nth-child(4)  { animation-delay: 150ms; }
+.grammar-card:nth-child(5)  { animation-delay: 200ms; }
+.grammar-card:nth-child(6)  { animation-delay: 250ms; }
+.grammar-card:nth-child(7)  { animation-delay: 300ms; }
+.grammar-card:nth-child(8)  { animation-delay: 350ms; }
+.grammar-card:nth-child(9)  { animation-delay: 400ms; }
+.grammar-card:nth-child(10) { animation-delay: 450ms; }
+
+@keyframes cardEntrance {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 .grammar-card:hover {

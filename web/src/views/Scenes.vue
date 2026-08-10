@@ -22,13 +22,14 @@
       </div>
 
       <!-- Scene grid -->
-      <div class="scenes-grid">
-        <div
-          v-for="scene in filteredScenes"
-          :key="scene.key"
-          class="scene-card hover-card"
-          @click="selectScene(scene.key)"
-        >
+      <transition name="content-fade" mode="out-in">
+        <div :key="activeGroup" class="scenes-grid">
+          <div
+            v-for="scene in filteredScenes"
+            :key="scene.key"
+            class="scene-card hover-card"
+            @click="selectScene(scene.key)"
+          >
           <div class="scene-card__top">
             <span class="scene-icon">{{ scene.icon }}</span>
             <span class="scene-level">L{{ scene.difficulty }} · 级</span>
@@ -45,6 +46,7 @@
           </div>
         </div>
       </div>
+      </transition>
     </div>
   </div>
 </template>
@@ -143,6 +145,21 @@ function selectScene(key: string) {
   cursor: pointer;
   display: flex;
   flex-direction: column;
+  animation: cardEntrance 0.35s ease both;
+}
+/* Staggered entrance: each card fades in slightly after the previous */
+.scene-card:nth-child(1) { animation-delay: 0ms; }
+.scene-card:nth-child(2) { animation-delay: 60ms; }
+.scene-card:nth-child(3) { animation-delay: 120ms; }
+.scene-card:nth-child(4) { animation-delay: 180ms; }
+.scene-card:nth-child(5) { animation-delay: 240ms; }
+.scene-card:nth-child(6) { animation-delay: 300ms; }
+.scene-card:nth-child(7) { animation-delay: 360ms; }
+.scene-card:nth-child(8) { animation-delay: 420ms; }
+
+@keyframes cardEntrance {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 .scene-card__top {
   display: flex;

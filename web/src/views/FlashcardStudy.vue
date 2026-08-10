@@ -170,7 +170,8 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
 
     <!-- Study session -->
     <div v-else class="study-body">
-        <div class="card-container" @click="flipCard">
+        <transition name="card-slide" mode="out-in">
+        <div :key="currentIdx" class="card-container" @click="flipCard">
           <div class="flashcard" :class="{ flipped: isFlipped }">
             <div class="card-front">
               <div class="card-text">{{ currentCard?.front_text }}</div>
@@ -220,6 +221,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
             </div>
           </div>
         </div>
+        </transition>
 
         <!-- Navigation -->
         <div class="nav-section">
@@ -251,6 +253,22 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
 </template>
 
 <style scoped>
+/* Card slide transition — smooth horizontal slide when advancing cards */
+.card-slide-enter-active {
+  animation: slideInRight 0.35s ease;
+}
+.card-slide-leave-active {
+  animation: slideOutLeft 0.25s ease;
+}
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(30px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes slideOutLeft {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(-30px); }
+}
+
 .study-page {
   max-width: 640px;
   margin: 0 auto;

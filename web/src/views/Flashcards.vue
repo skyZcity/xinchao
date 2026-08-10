@@ -61,6 +61,7 @@ onMounted(loadData)
 <template>
   <div class="flashcards-page">
     <div class="page-header">
+      <button class="back-btn" @click="router.push({ path: '/learn', query: { lang: lang } })">← 返回学习中心</button>
       <h1 class="page-title">🃏 单词卡</h1>
       <p class="page-desc">间隔重复记忆，高效掌握词汇</p>
       <button class="reset-btn" :loading="resetting" @click="handleReset">
@@ -134,6 +135,24 @@ onMounted(loadData)
 .page-header {
   text-align: center;
   margin-bottom: 24px;
+}
+
+.back-btn {
+  background: none;
+  border: none;
+  color: var(--color-primary);
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: opacity 0.2s;
+}
+.back-btn:hover {
+  opacity: 0.75;
 }
 
 .page-title {

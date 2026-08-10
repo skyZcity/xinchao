@@ -60,8 +60,9 @@
           </div>
         </div>
 
-        <!-- Message list -->
+        <!-- Message list — new messages fade in -->
         <div v-else class="chat-messages" ref="messagesContainer">
+          <transition-group name="list-stagger">
           <MessageCard
             v-for="(msg, idx) in messages"
             :key="idx"
@@ -72,6 +73,7 @@
             @play="handlePlayAudio"
             @save="handleSaveVocabulary"
           />
+          </transition-group>
           <div v-if="loading" class="loading-indicator">
             <div class="loading-dots">
               <span></span><span></span><span></span>
@@ -108,7 +110,6 @@
       :close-on-click-modal="false"
     >
       <VoiceChat
-        ref="voiceChatRef"
         @transcript="handleVoiceTranscript"
         @speak-end="handleSpeakEnd"
       />
@@ -149,7 +150,6 @@ const {
 const showSidebar = ref(false)
 const messagesContainer = ref<HTMLElement | null>(null)
 const showVoiceMode = ref(false)
-const voiceChatRef = ref<InstanceType<typeof VoiceChat> | null>(null)
 const voiceHistory = ref<Array<{ role: 'user' | 'assistant'; text: string }>>([])
 
 import { scenes as allScenes } from '@/data/scenes'
@@ -329,6 +329,18 @@ watch(error, (err) => {
   border-radius: 12px;
   cursor: pointer;
   border: 1px solid var(--color-border);
+  animation: cardEntrance 0.35s ease both;
+}
+.scene-card:nth-child(1) { animation-delay: 0ms; }
+.scene-card:nth-child(2) { animation-delay: 60ms; }
+.scene-card:nth-child(3) { animation-delay: 120ms; }
+.scene-card:nth-child(4) { animation-delay: 180ms; }
+.scene-card:nth-child(5) { animation-delay: 240ms; }
+.scene-card:nth-child(6) { animation-delay: 300ms; }
+
+@keyframes cardEntrance {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 .scene-icon {
   font-size: 32px;
@@ -344,6 +356,14 @@ watch(error, (err) => {
   overflow-y: auto;
   padding: 32px 12% 24px;
   scroll-behavior: smooth;
+}
+/* New messages fade in smoothly */
+.chat-messages .list-stagger-enter-active {
+  animation: msgEntrance 0.3s ease both;
+}
+@keyframes msgEntrance {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 .loading-indicator {
   display: flex;

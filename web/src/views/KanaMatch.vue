@@ -430,6 +430,24 @@ onMounted(() => {
   aspect-ratio: 1;
   perspective: 800px;
   cursor: pointer;
+  animation: cardEntrance 0.4s ease both;
+}
+.match-card:nth-child(1)  { animation-delay: 0ms; }
+.match-card:nth-child(2)  { animation-delay: 60ms; }
+.match-card:nth-child(3)  { animation-delay: 120ms; }
+.match-card:nth-child(4)  { animation-delay: 180ms; }
+.match-card:nth-child(5)  { animation-delay: 240ms; }
+.match-card:nth-child(6)  { animation-delay: 300ms; }
+.match-card:nth-child(7)  { animation-delay: 360ms; }
+.match-card:nth-child(8)  { animation-delay: 420ms; }
+.match-card:nth-child(9)  { animation-delay: 480ms; }
+.match-card:nth-child(10) { animation-delay: 540ms; }
+.match-card:nth-child(11) { animation-delay: 600ms; }
+.match-card:nth-child(12) { animation-delay: 660ms; }
+
+@keyframes cardEntrance {
+  from { opacity: 0; transform: scale(0.85) rotateY(60deg); }
+  to   { opacity: 1; transform: scale(1) rotateY(0); }
 }
 
 .match-card-inner {

@@ -219,6 +219,16 @@ onMounted(loadDueCount)
   border-radius: 14px;
   border: 1px solid var(--color-border);
   cursor: pointer;
+  animation: cardEntrance 0.4s ease both;
+}
+.module-card:nth-child(1) { animation-delay: 0ms; }
+.module-card:nth-child(2) { animation-delay: 80ms; }
+.module-card:nth-child(3) { animation-delay: 160ms; }
+.module-card:nth-child(4) { animation-delay: 240ms; }
+
+@keyframes cardEntrance {
+  from { opacity: 0; transform: translateX(-12px); }
+  to   { opacity: 1; transform: translateX(0); }
 }
 .mod-main {
   flex: 1;

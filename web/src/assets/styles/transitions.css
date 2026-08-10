@@ -1,0 +1,128 @@
+/* ===================================================================
+   Global Transition Utilities
+   Reusable transition classes for consistent click/switch interactions
+   across the entire app. Import once in main.ts.
+   =================================================================== */
+
+/* ------------------------------------------------------------------
+   1. Content fade — for tab panel / filter content swaps
+   Usage: wrap the switching content in <transition name="content-fade">
+   ------------------------------------------------------------------ */
+.content-fade-enter-active,
+.content-fade-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.content-fade-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.content-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+/* ------------------------------------------------------------------
+   2. List stagger — for grid/list items entering on filter change
+   Usage: wrap v-for list in <transition-group name="list-stagger">
+   ------------------------------------------------------------------ */
+.list-stagger-enter-active {
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.list-stagger-leave-active {
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.list-stagger-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.list-stagger-leave-to {
+  opacity: 0;
+  transform: translateX(-10px);
+}
+/* Stagger delay via nth-child — apply .stagger-item to each item if
+   you want cascading entrance (max 12 items staggered). */
+.list-stagger-enter-active:nth-child(1)  { transition-delay: 0ms; }
+.list-stagger-enter-active:nth-child(2)  { transition-delay: 40ms; }
+.list-stagger-enter-active:nth-child(3)  { transition-delay: 80ms; }
+.list-stagger-enter-active:nth-child(4)  { transition-delay: 120ms; }
+.list-stagger-enter-active:nth-child(5)  { transition-delay: 160ms; }
+.list-stagger-enter-active:nth-child(6)  { transition-delay: 200ms; }
+.list-stagger-enter-active:nth-child(7)  { transition-delay: 240ms; }
+.list-stagger-enter-active:nth-child(8)  { transition-delay: 280ms; }
+.list-stagger-enter-active:nth-child(9)  { transition-delay: 320ms; }
+.list-stagger-enter-active:nth-child(10) { transition-delay: 360ms; }
+.list-stagger-enter-active:nth-child(11) { transition-delay: 400ms; }
+.list-stagger-enter-active:nth-child(12) { transition-delay: 440ms; }
+
+/* ------------------------------------------------------------------
+   3. Slide right — for sidebar / drawer open
+   Usage: <transition name="slide-right">
+   ------------------------------------------------------------------ */
+.slide-right-enter-active,
+.slide-right-leave-active {
+  transition: transform 0.28s ease, opacity 0.28s ease;
+}
+.slide-right-enter-from {
+  transform: translateX(-24px);
+  opacity: 0;
+}
+.slide-right-leave-to {
+  transform: translateX(-24px);
+  opacity: 0;
+}
+
+/* ------------------------------------------------------------------
+   4. Fade (generic) — lightweight opacity-only transition
+   Usage: <transition name="fade">
+   ------------------------------------------------------------------ */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.22s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+/* ------------------------------------------------------------------
+   5. Scale pop — for modals / dialogs / popovers appearing
+   Usage: <transition name="scale-pop">
+   ------------------------------------------------------------------ */
+.scale-pop-enter-active,
+.scale-pop-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.scale-pop-enter-from {
+  opacity: 0;
+  transform: scale(0.95) translateY(4px);
+}
+.scale-pop-leave-to {
+  opacity: 0;
+  transform: scale(0.95) translateY(4px);
+}
+
+/* ------------------------------------------------------------------
+   6. Card flip — 3D Y-axis flip for flashcards
+   Usage: add class "card-flip" + "flipped" to the card element;
+          front/back faces need backface-visibility: hidden.
+   ------------------------------------------------------------------ */
+.card-flip {
+  transition: transform 0.5s ease;
+  transform-style: preserve-3d;
+}
+.card-flip.flipped {
+  transform: rotateY(180deg);
+}
+
+/* ------------------------------------------------------------------
+   7. Cross-fade — absolute-positioned panel swap (login tabs, etc.)
+   Usage: wrap each panel in <transition name="cross-fade" mode="out-in">
+   ------------------------------------------------------------------ */
+.cross-fade-enter-active,
+.cross-fade-leave-active {
+  transition: opacity 0.22s ease;
+}
+.cross-fade-enter-from,
+.cross-fade-leave-to {
+  opacity: 0;
+}

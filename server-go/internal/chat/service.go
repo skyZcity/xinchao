@@ -87,7 +87,22 @@ func (s *Service) ListConversations(userID int64, limit int) ([]Conversation, er
 	return s.repo.ListConversationsByUser(userID, limit)
 }
 
-func (s *Service) SendMessage(userID int64, convID int64, message string) (*AIMessageOutput, error) {
+// sendContext holds everything SendMessage/SendMessageStream have in common
+// except the actual AI invocation.
+type sendContext struct {
+	userID   int64
+	convID   int64
+	message  string
+	conv     *Conversation
+	history  []Message
+	aiReq    *AIRequest
+	output   *AIMessageOutput
+}
+
+// validateAndPrepare checks membership limits, ownership, saves the user message,
+// fetches history, and builds the AI request. It returns a sendContext ready
+// for either a streaming or non-streaming AI call.
+func (s *Service) validateAndPrepare(userID int64, convID int64, message string) (*sendContext, error) {
 	// Check message limit
 	if s.membership != nil {
 		canSend, err := s.membership.CheckMessageLimit(userID)
@@ -119,7 +134,6 @@ func (s *Service) SendMessage(userID int64, convID int64, message string) (*AIMe
 		return nil, fmt.Errorf("get history: %w", err)
 	}
 
-	// Build AI request
 	aiHistory := make([]AIMsg, len(history))
 	for i, msg := range history {
 		aiHistory[i] = AIMsg{Role: msg.Role, Content: msg.Content}
@@ -163,122 +177,84 @@ func (s *Service) SendMessage(userID int64, convID int64, message string) (*AIMe
 		}
 	}
 
-	// Call AI service
-	output, err := s.aiClient.Chat(aiReq)
-	if err != nil {
-		return nil, fmt.Errorf("ai service: %w", err)
-	}
+	return &sendContext{
+		userID:  userID,
+		convID:  convID,
+		message: message,
+		conv:    conv,
+		history: history,
+		aiReq:   aiReq,
+	}, nil
+}
 
-	// Save assistant message (store as JSON)
+// recordSideEffects persists the assistant response and updates stats,
+// vocabulary, conversation title, and learning memory. Called after a
+// successful AI response in both send paths.
+func (s *Service) recordSideEffects(ctx *sendContext) error {
+	output := ctx.output
+
 	contentBytes, _ := json.Marshal(output)
-	if _, err := s.repo.CreateMessage(convID, "assistant", string(contentBytes)); err != nil {
-		return nil, fmt.Errorf("save assistant message: %w", err)
+	if _, err := s.repo.CreateMessage(ctx.convID, "assistant", string(contentBytes)); err != nil {
+		return fmt.Errorf("save assistant message: %w", err)
 	}
 
 	// Update conversation title if first message
-	if len(history) == 0 {
-		title := message
+	if len(ctx.history) == 0 {
+		title := ctx.message
 		if len(title) > 50 {
 			title = title[:50]
 		}
-		_ = s.repo.UpdateConversationTitle(convID, title)
+		_ = s.repo.UpdateConversationTitle(ctx.convID, title)
 	}
 
 	// Record stats and membership usage
-	_ = s.statsSvc.RecordMessage(userID)
+	_ = s.statsSvc.RecordMessage(ctx.userID)
 	if s.membership != nil {
-		_ = s.membership.RecordMessage(userID)
+		_ = s.membership.RecordMessage(ctx.userID)
 	}
 
 	// Auto-save correction to vocabulary
 	if output.Correction != nil {
-		_, _ = s.repo.CreateVocabulary(userID, output.Correction.Corrected, output.Correction.Original, "")
-		_ = s.statsSvc.RecordVocabulary(userID)
+		_, _ = s.repo.CreateVocabulary(ctx.userID, output.Correction.Corrected, output.Correction.Original, "")
+		_ = s.statsSvc.RecordVocabulary(ctx.userID)
 	}
 
 	// Periodic memory update
 	if s.memorySvc != nil {
-		totalMsgs, _ := s.statsSvc.GetTotalMessageCount(userID)
+		totalMsgs, _ := s.statsSvc.GetTotalMessageCount(ctx.userID)
 		if totalMsgs > 0 && totalMsgs%20 == 0 {
-			go s.memorySvc.TriggerUpdate(userID, convID)
+			go s.memorySvc.TriggerUpdate(ctx.userID, ctx.convID)
 		}
 	}
 
+	return nil
+}
+
+func (s *Service) SendMessage(userID int64, convID int64, message string) (*AIMessageOutput, error) {
+	ctx, err := s.validateAndPrepare(userID, convID, message)
+	if err != nil {
+		return nil, err
+	}
+
+	output, err := s.aiClient.Chat(ctx.aiReq)
+	if err != nil {
+		return nil, fmt.Errorf("ai service: %w", err)
+	}
+	ctx.output = output
+
+	if err := s.recordSideEffects(ctx); err != nil {
+		return nil, err
+	}
 	return output, nil
 }
 
 func (s *Service) SendMessageStream(userID int64, convID int64, message string, onChunk func(StreamChunk)) (*AIMessageOutput, error) {
-	if s.membership != nil {
-		canSend, err := s.membership.CheckMessageLimit(userID)
-		if err != nil {
-			return nil, fmt.Errorf("check message limit: %w", err)
-		}
-		if !canSend {
-			return nil, ErrMessageLimitExceeded
-		}
-	}
-
-	conv, err := s.repo.GetConversationByID(convID)
+	ctx, err := s.validateAndPrepare(userID, convID, message)
 	if err != nil {
-		return nil, fmt.Errorf("get conversation: %w", err)
-	}
-	if conv.UserID != userID {
-		return nil, fmt.Errorf("conversation not found")
+		return nil, err
 	}
 
-	if _, err := s.repo.CreateMessage(convID, "user", message); err != nil {
-		return nil, fmt.Errorf("save user message: %w", err)
-	}
-
-	history, err := s.repo.GetMessagesByConversation(convID, 10)
-	if err != nil {
-		return nil, fmt.Errorf("get history: %w", err)
-	}
-
-	aiHistory := make([]AIMsg, len(history))
-	for i, msg := range history {
-		aiHistory[i] = AIMsg{Role: msg.Role, Content: msg.Content}
-	}
-
-	aiReq := &AIRequest{
-		UserID:         userID,
-		ConversationID: convID,
-		Scene:          conv.Scene,
-		TargetLanguage: conv.TargetLanguage,
-		Message:        message,
-		History:        aiHistory,
-	}
-
-	// Inject learning profile
-	if s.memorySvc != nil {
-		profile, _ := s.memorySvc.GetProfile(userID)
-		if profile != nil && (profile.Summary != "" || profile.Weaknesses != "") {
-			aiReq.LearningProfile = &LearningProfile{
-				Summary:    profile.Summary,
-				Strengths:  profile.Strengths,
-				Weaknesses: profile.Weaknesses,
-			}
-		}
-	}
-
-	// Inject user LLM settings
-	if llmCfg := s.buildLLMConfig(userID); llmCfg != nil {
-		aiReq.LLMConfig = llmCfg
-	}
-
-	// Inject RAG context from knowledge base
-	if s.knowledgeSvc != nil {
-		results, err := s.knowledgeSvc.Search(message, userID, 3)
-		if err == nil && len(results) > 0 {
-			ragChunks := make([]RAGChunk, len(results))
-			for i, r := range results {
-				ragChunks[i] = RAGChunk{Content: r.Content, Score: r.Score, SourceID: r.SourceID}
-			}
-			aiReq.RAGContext = ragChunks
-		}
-	}
-
-	ch, err := s.aiClient.ChatStream(aiReq)
+	ch, err := s.aiClient.ChatStream(ctx.aiReq)
 	if err != nil {
 		return nil, fmt.Errorf("ai stream: %w", err)
 	}
@@ -290,43 +266,14 @@ func (s *Service) SendMessageStream(userID int64, convID int64, message string, 
 			output = chunk.FullResponse
 		}
 	}
-
 	if output == nil {
 		return nil, fmt.Errorf("no response from AI")
 	}
+	ctx.output = output
 
-	contentBytes, _ := json.Marshal(output)
-	if _, err := s.repo.CreateMessage(convID, "assistant", string(contentBytes)); err != nil {
-		return nil, fmt.Errorf("save assistant message: %w", err)
+	if err := s.recordSideEffects(ctx); err != nil {
+		return nil, err
 	}
-
-	if len(history) == 0 {
-		title := message
-		if len(title) > 50 {
-			title = title[:50]
-		}
-		_ = s.repo.UpdateConversationTitle(convID, title)
-	}
-
-	_ = s.statsSvc.RecordMessage(userID)
-	if s.membership != nil {
-		_ = s.membership.RecordMessage(userID)
-	}
-
-	// Auto-save correction to vocabulary
-	if output.Correction != nil {
-		_, _ = s.repo.CreateVocabulary(userID, output.Correction.Corrected, output.Correction.Original, "")
-		_ = s.statsSvc.RecordVocabulary(userID)
-	}
-
-	// Periodic memory update
-	if s.memorySvc != nil {
-		totalMsgs, _ := s.statsSvc.GetTotalMessageCount(userID)
-		if totalMsgs > 0 && totalMsgs%20 == 0 {
-			go s.memorySvc.TriggerUpdate(userID, convID)
-		}
-	}
-
 	return output, nil
 }
 
