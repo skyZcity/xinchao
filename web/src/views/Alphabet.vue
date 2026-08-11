@@ -214,8 +214,8 @@ onMounted(loadData)
       <transition name="content-fade" mode="out-in">
       <div :key="lang === 'ja' ? kanaScript : activeTab" class="letter-grid">
         <div
-          v-for="(item, i) in currentItems"
-          :key="i"
+          v-for="item in currentItems"
+          :key="item.char"
           class="letter-card"
           @click="play(item)"
         >
