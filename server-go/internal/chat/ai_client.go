@@ -20,7 +20,15 @@ func NewAIClient(baseURL string) *AIClient {
 	return &AIClient{
 		baseURL: baseURL,
 		httpClient: &http.Client{
-			Timeout: 60 * time.Second,
+			Timeout: 120 * time.Second,
+			Transport: &http.Transport{
+				// Reuse connections to the AI service across requests instead of
+				// paying a TCP+TLS handshake on every chat call.
+				MaxIdleConns:        100,
+				MaxIdleConnsPerHost: 10,
+				IdleConnTimeout:     90 * time.Second,
+				TLSHandshakeTimeout: 10 * time.Second,
+			},
 		},
 	}
 }

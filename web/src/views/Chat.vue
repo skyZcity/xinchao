@@ -61,11 +61,11 @@
         </div>
 
         <!-- Message list — new messages fade in -->
-        <div v-else class="chat-messages" ref="messagesContainer">
+        <div v-else class="chat-messages" ref="_messagesContainer">
           <transition-group name="list-stagger">
           <MessageCard
-            v-for="(msg, idx) in messages"
-            :key="idx"
+            v-for="msg in messages"
+            :key="msg._key"
             :role="msg.role"
             :content="msg.content"
             :streaming="msg.streaming"
@@ -124,7 +124,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, nextTick } from 'vue'
+import { ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import AppHeader from '@/components/AppHeader.vue'
 import MessageCard from '@/components/MessageCard.vue'
@@ -140,6 +140,7 @@ const {
   currentConversationId,
   conversations,
   streamingText,
+  messagesContainer: _messagesContainer,
   startConversation,
   sendMessage,
   handleSaveVocabulary,
@@ -148,7 +149,6 @@ const {
 } = useChat()
 
 const showSidebar = ref(false)
-const messagesContainer = ref<HTMLElement | null>(null)
 const showVoiceMode = ref(false)
 const voiceHistory = ref<Array<{ role: 'user' | 'assistant'; text: string }>>([])
 
@@ -164,16 +164,6 @@ function startNewConversation(sceneKey: string) {
   startConversation(sceneKey)
 }
 
-function scrollToBottom() {
-  nextTick(() => {
-    if (messagesContainer.value) {
-      messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
-    }
-  })
-}
-
-watch(messages, () => scrollToBottom(), { deep: true })
-watch(streamingText, () => scrollToBottom())
 
 function handleVoiceTranscript(text: string) {
   voiceHistory.value.push({ role: 'user', text })

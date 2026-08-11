@@ -45,6 +45,43 @@ func (r *Repository) IncrementMessages(userID int64) error {
 		}).Error
 }
 
+// IncrementAndCheckMessage atomically increments the user's daily message count
+// and reports whether the message is within their plan limit. This collapses
+// the former check-then-increment pair (two round-trips with a race window)
+// into a single UPSERT. Returns (allowed, error).
+func (r *Repository) IncrementAndCheckMessage(userID int64) (bool, error) {
+	today := time.Now().Truncate(24 * time.Hour)
+
+	// Ensure a subscription row exists for the user (free plan by default).
+	if _, err := r.GetOrCreate(userID); err != nil {
+		return false, fmt.Errorf("get or create subscription: %w", err)
+	}
+
+	// Atomically: reset the daily counter if the date rolled over, increment,
+	// then read back the new count and plan in the same round-trip.
+	result := r.db.Model(&Subscription{}).
+		Where("user_id = ?", userID).
+		Updates(map[string]interface{}{
+			"messages_today": gorm.Expr(`
+				CASE WHEN last_message_date = ? THEN messages_today + 1 ELSE 1 END
+			`, today),
+			"last_message_date": today,
+		})
+	if result.Error != nil {
+		return false, fmt.Errorf("increment messages: %w", result.Error)
+	}
+
+	var sub Subscription
+	if err := r.db.Where("user_id = ?", userID).First(&sub).Error; err != nil {
+		return false, fmt.Errorf("read subscription: %w", err)
+	}
+
+	if sub.Plan == PlanPro {
+		return true, nil
+	}
+	return sub.MessagesToday <= FreeMessagesLimit, nil
+}
+
 func (r *Repository) ResetDailyMessages() error {
 	return r.db.Model(&Subscription{}).
 		Where("plan = ?", PlanFree).

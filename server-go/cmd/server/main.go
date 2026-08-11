@@ -43,6 +43,14 @@ func main() {
 		log.Fatalf("connect database: %v", err)
 	}
 
+	// Tune the underlying sql.DB connection pool so the server reuses
+	// Postgres connections instead of churning them under concurrent load.
+	if sqlDB, err := db.DB(); err == nil {
+		sqlDB.SetMaxOpenConns(25)
+		sqlDB.SetMaxIdleConns(5)
+		sqlDB.SetConnMaxLifetime(5 * time.Minute)
+	}
+
 	rdb := redis.NewClient(&redis.Options{
 		Addr:     cfg.Redis.Addr(),
 		Password: cfg.Redis.Password,

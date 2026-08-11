@@ -19,12 +19,16 @@ export function useChat() {
   const router = useRouter()
   const userStore = useUserStore()
 
-  const messages = ref<Array<{ role: 'user' | 'assistant'; content: string | AIMessage; streaming?: boolean }>>([])
+  const messages = ref<Array<{ role: 'user' | 'assistant'; content: string | AIMessage; streaming?: boolean; _key: number }>>([])
   const loading = ref(false)
   const error = ref<string | null>(null)
   const currentConversationId = ref<number | null>(null)
   const conversations = ref<Conversation[]>([])
   const streamingText = ref('')
+  // Monotonic key generator so each message has a stable identity independent
+  // of its array index — required for correct transition-group behaviour.
+  let nextKey = 0
+  const mk = () => ++nextKey
 
   let socket: Socket | null = null
 
@@ -46,10 +50,12 @@ export function useChat() {
 
     socket.on('chat:done', (data: AIMessage) => {
       streamingText.value = ''
-      // Replace the streaming placeholder with the final message
+      // Replace the streaming placeholder with the final message, preserving
+      // its key so the DOM element is updated in place rather than recreated.
       const lastIdx = messages.value.length - 1
       if (lastIdx >= 0 && messages.value[lastIdx].streaming) {
-        messages.value[lastIdx] = { role: 'assistant', content: data, streaming: false }
+        const key = messages.value[lastIdx]._key
+        messages.value[lastIdx] = { role: 'assistant' as const, content: data, streaming: false, _key: key }
       }
       nextTick(() => scrollToBottom())
     })
@@ -84,12 +90,12 @@ export function useChat() {
         messages.value = res.data.messages.map(m => {
           if (m.role === 'assistant') {
             try {
-              return { role: 'assistant' as const, content: JSON.parse(m.content) as AIMessage, streaming: false }
+              return { role: 'assistant' as const, content: JSON.parse(m.content) as AIMessage, streaming: false, _key: mk() }
             } catch {
-              return { role: 'assistant' as const, content: m.content as unknown as AIMessage, streaming: false }
+              return { role: 'assistant' as const, content: m.content as unknown as AIMessage, streaming: false, _key: mk() }
             }
           }
-          return { role: m.role as 'user', content: m.content, streaming: false }
+          return { role: m.role as 'user', content: m.content, streaming: false, _key: mk() }
         })
         nextTick(() => scrollToBottom())
       }
@@ -131,13 +137,13 @@ export function useChat() {
   async function sendMessage(text: string) {
     if (!currentConversationId.value || !text.trim()) return
 
-    messages.value.push({ role: 'user', content: text, streaming: false })
+    messages.value.push({ role: 'user', content: text, streaming: false, _key: mk() })
     loading.value = true
 
     // Try Socket.IO first
     if (socket?.connected) {
       streamingText.value = ''
-      messages.value.push({ role: 'assistant', content: '' as any, streaming: true })
+      messages.value.push({ role: 'assistant' as const, content: '' as unknown as AIMessage, streaming: true, _key: mk() })
       socket.emit('chat:message', JSON.stringify({
         conversation_id: currentConversationId.value,
         message: text,
@@ -150,7 +156,7 @@ export function useChat() {
     try {
       const res = await apiSendMessage(currentConversationId.value!, text)
       if (res.code === 0) {
-        messages.value.push({ role: 'assistant', content: res.data, streaming: false })
+        messages.value.push({ role: 'assistant' as const, content: res.data, streaming: false, _key: mk() })
         nextTick(() => scrollToBottom())
       }
     } catch (e: any) {
@@ -181,8 +187,16 @@ export function useChat() {
     playAudio(text, 'vi')
   }
 
+  const messagesContainer = ref<HTMLElement | null>(null)
+
   function scrollToBottom() {
-    // Handled by Chat.vue template ref watcher
+    const el = messagesContainer.value
+    if (!el) return
+    // requestAnimationFrame defers past the current paint cycle so the DOM
+    // has finished laying out the newly appended message before we scroll.
+    requestAnimationFrame(() => {
+      el.scrollTop = el.scrollHeight
+    })
   }
 
   function selectConversation(id: number) {
@@ -226,6 +240,7 @@ export function useChat() {
     currentConversationId,
     conversations,
     streamingText,
+    messagesContainer,
     startConversation,
     sendMessage,
     handleSaveVocabulary,

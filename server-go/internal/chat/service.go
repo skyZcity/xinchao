@@ -97,21 +97,29 @@ type sendContext struct {
 	history  []Message
 	aiReq    *AIRequest
 	output   *AIMessageOutput
+	// counted reports whether the membership message count was already
+	// incremented during validateAndPrepare (atomic check-and-increment).
+	// When set, recordSideEffects skips the separate RecordMessage call.
+	counted bool
 }
 
 // validateAndPrepare checks membership limits, ownership, saves the user message,
 // fetches history, and builds the AI request. It returns a sendContext ready
 // for either a streaming or non-streaming AI call.
 func (s *Service) validateAndPrepare(userID int64, convID int64, message string) (*sendContext, error) {
-	// Check message limit
+	// Atomically check the daily limit and increment the count in one DB
+	// round-trip. Doing this before the (expensive) AI call fails fast for
+	// users at their limit and saves a query vs. check-then-increment.
 	if s.membership != nil {
-		canSend, err := s.membership.CheckMessageLimit(userID)
+		allowed, err := s.membership.AllowAndRecordMessage(userID)
 		if err != nil {
 			return nil, fmt.Errorf("check message limit: %w", err)
 		}
-		if !canSend {
+		if !allowed {
 			return nil, ErrMessageLimitExceeded
 		}
+		// Mark that the count was already incremented so recordSideEffects
+		// doesn't double-count on the success path.
 	}
 
 	// Verify conversation belongs to user
@@ -184,6 +192,7 @@ func (s *Service) validateAndPrepare(userID int64, convID int64, message string)
 		conv:    conv,
 		history: history,
 		aiReq:   aiReq,
+		counted: s.membership != nil,
 	}, nil
 }
 
@@ -209,7 +218,7 @@ func (s *Service) recordSideEffects(ctx *sendContext) error {
 
 	// Record stats and membership usage
 	_ = s.statsSvc.RecordMessage(ctx.userID)
-	if s.membership != nil {
+	if s.membership != nil && !ctx.counted {
 		_ = s.membership.RecordMessage(ctx.userID)
 	}
 

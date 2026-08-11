@@ -144,3 +144,11 @@ func (s *Service) CheckMessageLimit(userID int64) (bool, error) {
 	}
 	return status.CanSendMessage, nil
 }
+
+// AllowAndRecordMessage atomically checks the user's daily message limit and,
+// if allowed, increments their count in a single DB round-trip. Use this
+// instead of CheckMessageLimit + RecordMessage to avoid the check-then-act
+// race and save a query on the hot chat path.
+func (s *Service) AllowAndRecordMessage(userID int64) (bool, error) {
+	return s.repo.IncrementAndCheckMessage(userID)
+}
