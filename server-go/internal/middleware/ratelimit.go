@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"hash/fnv"
 	"net/http"
 	"sync"
 	"time"
@@ -9,63 +10,79 @@ import (
 	"github.com/xinchao/server-go/pkg/response"
 )
 
+// numLockShards is the number of mutex stripes for the visitor map. Sharding
+// spreads contention across independent locks so requests from different IPs
+// (hashed to different shards) don't block each other.
+const numLockShards = 16
+
 type visitor struct {
 	count  int
 	expiry time.Time
 }
 
 type RateLimiter struct {
-	mu       sync.Mutex
-	visitors map[string]*visitor
-	limit    int
-	window   time.Duration
+	mu      []sync.Mutex
+	visitors  map[string]*visitor
+	limit     int
+	window    time.Duration
 }
 
 func NewRateLimiter(limit int, window time.Duration) *RateLimiter {
-	rl := &RateLimiter{
+	mu := make([]sync.Mutex, numLockShards)
+	return &RateLimiter{
+		mu:       mu,
 		visitors: make(map[string]*visitor),
 		limit:    limit,
 		window:   window,
 	}
-	go rl.cleanup()
-	return rl
+}
+
+// shard returns the lock stripe index for an IP, spreading contention across
+// numLockShards independent mutexes.
+func (rl *RateLimiter) shard(ip string) uint64 {
+	h := fnv.New32a()
+	_, _ = h.Write([]byte(ip))
+	return uint64(h.Sum32()) % numLockShards
 }
 
 func (rl *RateLimiter) cleanup() {
 	for {
 		time.Sleep(time.Minute)
-		rl.mu.Lock()
-		for ip, v := range rl.visitors {
-			if time.Now().After(v.expiry) {
-				delete(rl.visitors, ip)
+		for i := range rl.mu {
+			rl.mu[i].Lock()
+			for ip, v := range rl.visitors {
+				if time.Now().After(v.expiry) {
+					delete(rl.visitors, ip)
+				}
 			}
+			rl.mu[i].Unlock()
 		}
-		rl.mu.Unlock()
 	}
 }
 
 func (rl *RateLimiter) Middleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		ip := c.ClientIP()
-		rl.mu.Lock()
+		shard := rl.shard(ip)
+		rl.mu[shard].Lock()
 		v, exists := rl.visitors[ip]
 		if !exists || time.Now().After(v.expiry) {
 			rl.visitors[ip] = &visitor{
 				count:  1,
 				expiry: time.Now().Add(rl.window),
 			}
-			rl.mu.Unlock()
+			rl.mu[shard].Unlock()
 			c.Next()
 			return
 		}
 		v.count++
 		if v.count > rl.limit {
-			rl.mu.Unlock()
+			rl.mu[shard].Unlock()
 			response.Error(c, http.StatusTooManyRequests, "rate limit exceeded")
 			c.Abort()
 			return
 		}
-		rl.mu.Unlock()
+		rl.mu[shard].Unlock()
 		c.Next()
 	}
 }

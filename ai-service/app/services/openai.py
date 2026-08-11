@@ -96,14 +96,15 @@ def chat_stream_with_ai(request: dict) -> Generator:
         data = json.loads(full_text)
         yield AIMessageOutput(**data)
     except json.JSONDecodeError:
-        import re
-        json_match = re.search(r'\{[^{}]*\}', full_text, re.DOTALL)
-        if json_match:
+        # The LLM may wrap its JSON in markdown fences or add trailing text.
+        # Use a brace-counting extractor so nested objects (e.g. `correction`)
+        # are captured — a flat regex like r'{[^{}]*}' cannot match nested braces.
+        extracted = _extract_json(full_text)
+        if extracted is not None:
             try:
-                data = json.loads(json_match.group())
-                yield AIMessageOutput(**data)
+                yield AIMessageOutput(**json.loads(extracted))
                 return
-            except (json.JSONDecodeError, Exception):
+            except (json.JSONDecodeError, ValueError):
                 pass
         yield AIMessageOutput(
             vietnamese=full_text[:200] if full_text else "(no response)",
@@ -112,3 +113,37 @@ def chat_stream_with_ai(request: dict) -> Generator:
             grammar="",
             next_question="请继续练习",
         )
+
+
+def _extract_json(text: str) -> str | None:
+    """Return the largest balanced-brace JSON substring, or None if absent.
+
+    Scans for the first `{` and extends to the matching `}` by brace depth,
+    tolerating braces inside quoted strings. Handles LLM output wrapped in
+    markdown code fences or padded with explanatory prose.
+    """
+    i = text.find("{")
+    if i == -1:
+        return None
+    depth = 0
+    in_string = False
+    escape = False
+    for j, ch in enumerate(text[i:], i):
+        if escape:
+            escape = False
+            continue
+        if ch == "\\" and in_string:
+            escape = True
+            continue
+        if ch == '"' :
+            in_string = not in_string
+            continue
+        if in_string:
+            continue
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i : j + 1]
+    return None
