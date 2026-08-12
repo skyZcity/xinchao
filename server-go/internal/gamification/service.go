@@ -52,6 +52,13 @@ func (s *Service) GetAchievements(userID int64) ([]Achievement, error) {
 func (s *Service) CheckAchievements(userID int64, stats AchievementStats) ([]Achievement, error) {
 	var newBadges []Achievement
 
+	// Fetch all already-earned badge types in a single query instead of one
+	// HasAchievement query per candidate badge (up to 17 round-trips).
+	have, err := s.repo.ListBadgeTypes(userID)
+	if err != nil {
+		return nil, err
+	}
+
 	checks := []struct {
 		badgeType string
 		name      string
@@ -82,8 +89,7 @@ func (s *Service) CheckAchievements(userID int64, stats AchievementStats) ([]Ach
 		if !check.condition {
 			continue
 		}
-		has, _ := s.repo.HasAchievement(userID, check.badgeType)
-		if has {
+		if _, exists := have[check.badgeType]; exists {
 			continue
 		}
 		if err := s.repo.AwardAchievement(userID, check.badgeType, check.name, check.desc); err != nil {

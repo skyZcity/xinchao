@@ -84,6 +84,23 @@ func (r *Repository) HasAchievement(userID int64, badgeType string) (bool, error
 	return count > 0, nil
 }
 
+// ListBadgeTypes returns the set of badge_type strings the user has already
+// earned, in a single query. Use this instead of N x HasAchievement calls
+// when checking many candidate badges (e.g. CheckAchievements).
+func (r *Repository) ListBadgeTypes(userID int64) (map[string]struct{}, error) {
+	var rows []string
+	if err := r.db.Model(&Achievement{}).
+		Where("user_id = ?", userID).
+		Pluck("badge_type", &rows).Error; err != nil {
+		return nil, fmt.Errorf("list badge types: %w", err)
+	}
+	have := make(map[string]struct{}, len(rows))
+	for _, t := range rows {
+		have[t] = struct{}{}
+	}
+	return have, nil
+}
+
 func (r *Repository) AwardAchievement(userID int64, badgeType, badgeName, description string) error {
 	achievement := Achievement{
 		UserID:      userID,

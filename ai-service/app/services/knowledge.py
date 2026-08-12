@@ -3,6 +3,7 @@
 import io
 import ipaddress
 import re
+from functools import lru_cache
 from urllib.parse import urlparse
 
 import requests
@@ -16,15 +17,28 @@ MAX_PDF_SIZE = 10 * 1024 * 1024  # 10MB
 MAX_URL_RESPONSE_SIZE = 5 * 1024 * 1024  # 5MB
 MAX_PDF_PAGES = 200
 
+# Cached embedding client — constructing OpenAIEmbeddings on every call wastes
+# a fresh HTTP session per batch. The config is process-wide and static, so a
+# single cached instance is safe.
+_EMBEDDING_CACHE_MAX = 4
+
+
+@lru_cache(maxsize=_EMBEDDING_CACHE_MAX)
+def _new_embedding(api_key: str, base_url: str) -> OpenAIEmbeddings:
+    kwargs: dict = {}
+    if api_key:
+        kwargs["openai_api_key"] = api_key
+    if base_url:
+        kwargs["openai_api_base"] = base_url
+    return OpenAIEmbeddings(**kwargs)
+
 
 def get_embedding_model() -> OpenAIEmbeddings:
-    """Get the embedding model instance."""
-    kwargs: dict = {}
-    if settings.openai_api_key:
-        kwargs["openai_api_key"] = settings.openai_api_key
-    if settings.openai_base_url:
-        kwargs["openai_api_base"] = settings.openai_base_url
-    return OpenAIEmbeddings(**kwargs)
+    """Get a cached OpenAIEmbeddings instance, keyed by resolved config."""
+    return _new_embedding(
+        api_key=settings.openai_api_key or "",
+        base_url=settings.openai_base_url or "",
+    )
 
 
 def generate_embeddings(texts: list[str]) -> list[list[float]]:
