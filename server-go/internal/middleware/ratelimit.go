@@ -29,12 +29,16 @@ type RateLimiter struct {
 
 func NewRateLimiter(limit int, window time.Duration) *RateLimiter {
 	mu := make([]sync.Mutex, numLockShards)
-	return &RateLimiter{
+	rl := &RateLimiter{
 		mu:       mu,
 		visitors: make(map[string]*visitor),
 		limit:    limit,
 		window:   window,
 	}
+	// Background goroutine that periodically evicts expired visitors so the
+	// map doesn't grow unbounded with stale IPs.
+	go rl.cleanup()
+	return rl
 }
 
 // shard returns the lock stripe index for an IP, spreading contention across

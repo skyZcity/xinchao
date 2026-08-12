@@ -24,6 +24,8 @@ type KnowledgeChunk struct {
 	ID        int64     `gorm:"primaryKey;autoIncrement" json:"id"`
 	SourceID  int64     `gorm:"not null;index" json:"source_id"`
 	Content   string    `gorm:"type:text;not null" json:"content"`
+	Embedding string    `gorm:"type:vector(1536)" json:"-"` // pgvector stores the serialized embedding
+	Metadata  string    `gorm:"type:jsonb;default:'{}'" json:"-"`
 	CreatedAt time.Time `gorm:"autoCreateTime" json:"created_at"`
 }
 

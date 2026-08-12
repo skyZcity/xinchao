@@ -122,32 +122,26 @@ func (r *Repository) GetReview(userID, cardID int64) (*Review, error) {
 	return &review, nil
 }
 
+// UpsertReview updates an existing review or inserts a new one in a single
+// atomic round-trip, keyed by the UNIQUE(user_id, card_id) constraint.
+// Prefer this over GetReview + Save, which costs two round-trips and races
+// with concurrent reviews of the same card.
 func (r *Repository) UpsertReview(review *Review) error {
-	existing, err := r.GetReview(review.UserID, review.CardID)
-	if err != nil && err != gorm.ErrRecordNotFound {
-		return fmt.Errorf("upsert review: %w", err)
-	}
-	if existing != nil {
-		review.ID = existing.ID
-	}
-	if err := r.db.Save(review).Error; err != nil {
-		return fmt.Errorf("upsert review save: %w", err)
-	}
-	return nil
-}
-
-// CreateReviewForCard creates an initial review entry for a new card.
-func (r *Repository) CreateReviewForCard(userID, cardID, deckID int64) error {
-	review := &Review{
-		UserID:     userID,
-		CardID:     cardID,
-		DeckID:     deckID,
-		EaseFactor: 2.5,
-		Interval:   0,
-		Repetitions: 0,
-		NextReview: time.Now().Truncate(24 * time.Hour),
-	}
-	return r.db.Create(review).Error
+	return r.db.Raw(
+		`INSERT INTO flashcard_reviews
+			(user_id, card_id, deck_id, ease_factor, interval, repetitions, next_review, last_review)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (user_id, card_id) DO UPDATE SET
+			ease_factor  = EXCLUDED.ease_factor,
+			interval     = EXCLUDED.interval,
+			repetitions  = EXCLUDED.repetitions,
+			next_review  = EXCLUDED.next_review,
+			last_review  = EXCLUDED.last_review`,
+		review.UserID, review.CardID, review.DeckID,
+		review.EaseFactor, review.Interval, review.Repetitions,
+		review.NextReview.Truncate(24*time.Hour),
+		review.LastReview,
+	).Error
 }
 
 // ResetUserProgress deletes all flashcard review records for a user,
@@ -156,26 +150,45 @@ func (r *Repository) ResetUserProgress(userID int64) error {
 	return r.db.Where("user_id = ?", userID).Delete(&Review{}).Error
 }
 
-// EnsureReviewsForDeck ensures every card in a deck has a review entry for the user.
+// EnsureReviewsForDeck creates review rows for every card in the deck that the
+// user has not yet reviewed. It does this in two round-trips (find missing
+// card_ids via LEFT JOIN, then bulk insert) instead of one SELECT + one INSERT
+// per card (N*2 round-trips for an N-card deck).
 func (r *Repository) EnsureReviewsForDeck(userID, deckID int64) (int, error) {
-	cards, err := r.ListCardsByDeck(deckID)
-	if err != nil {
-		return 0, err
+	// Find cards in this deck that have no review row for this user.
+	var missing []int64
+	if err := r.db.Table("flashcard_cards").
+		Select("flashcard_cards.id").
+		Joins("LEFT JOIN flashcard_reviews ON flashcard_reviews.card_id = flashcard_cards.id AND flashcard_reviews.user_id = ?", userID).
+		Where("flashcard_cards.deck_id = ? AND flashcard_reviews.id IS NULL", deckID).
+		Pluck("id", &missing).Error; err != nil {
+		return 0, fmt.Errorf("find missing reviews: %w", err)
 	}
-	created := 0
-	for _, card := range cards {
-		_, err := r.GetReview(userID, card.ID)
-		if err == gorm.ErrRecordNotFound {
-			if createErr := r.CreateReviewForCard(userID, card.ID, deckID); createErr != nil {
-				return created, createErr
-			}
-			created++
+	if len(missing) == 0 {
+		return 0, nil
+	}
+
+	today := time.Now().Truncate(24 * time.Hour)
+	// Build a single multi-row INSERT.
+	query := "INSERT INTO flashcard_reviews (user_id, card_id, deck_id, ease_factor, interval, repetitions, next_review) VALUES "
+	args := make([]interface{}, 0, len(missing)*6)
+	for i, cardID := range missing {
+		if i > 0 {
+			query += ", "
 		}
+		query += "(?, ?, ?, 2.5, 0, 0, ?)"
+		args = append(args, userID, cardID, deckID, today)
 	}
-	return created, nil
+
+	if err := r.db.Exec(query, args...).Error; err != nil {
+		return 0, fmt.Errorf("bulk create reviews: %w", err)
+	}
+	return len(missing), nil
 }
 
-// GetDeckStats returns review statistics for a user's deck.
+// GetDeckStats returns review statistics for a user's deck. Total cards comes
+// from the cards table; learned/due/new are aggregated from reviews in a
+// single query instead of three separate COUNT round-trips.
 func (r *Repository) GetDeckStats(userID, deckID int64) (*DeckStats, error) {
 	var stats DeckStats
 	stats.DeckID = deckID
@@ -186,15 +199,24 @@ func (r *Repository) GetDeckStats(userID, deckID int64) (*DeckStats, error) {
 	}
 	stats.TotalCards = int(total)
 
-	var learned int64
-	r.db.Model(&Review{}).Where("user_id = ? AND deck_id = ? AND repetitions > 0", userID, deckID).Count(&learned)
-	stats.LearnedCards = int(learned)
-
-	var due int64
-	r.db.Model(&Review{}).Where("user_id = ? AND deck_id = ? AND next_review <= ?", userID, deckID, time.Now().Format("2006-01-02")).Count(&due)
-	stats.DueCards = int(due)
-
-	stats.NewCards = stats.TotalCards - int(learned)
+	// Single-row aggregate: learned = reviewed at least once, due = next_review
+	// has passed, new = never reviewed (derived).
+	type counts struct {
+		Learned int
+		Due     int
+	}
+	var c counts
+	row := r.db.Model(&Review{}).
+		Where("user_id = ? AND deck_id = ?", userID, deckID).
+		Select("COUNT(*) FILTER (WHERE repetitions > 0) AS learned, COUNT(*) FILTER (WHERE next_review <= ?) AS due", time.Now().Format("2006-01-02")).
+		Row()
+	if err := row.Scan(&c.Learned, &c.Due); err != nil {
+		// Fallback to zero on scan error rather than failing the whole stats call.
+		c = counts{}
+	}
+	stats.LearnedCards = c.Learned
+	stats.DueCards = c.Due
+	stats.NewCards = stats.TotalCards - c.Learned
 
 	return &stats, nil
 }

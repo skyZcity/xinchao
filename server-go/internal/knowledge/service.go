@@ -84,10 +84,10 @@ func (s *Service) ImportContent(sourceID, userID int64, content string) error {
 	knowledgeChunks := make([]KnowledgeChunk, len(chunks))
 	for i, chunk := range chunks {
 		knowledgeChunks[i] = KnowledgeChunk{
-			SourceID: sourceID,
-			Content:  chunk,
+			SourceID:  sourceID,
+			Content:   chunk,
+			Embedding: formatEmbedding(embeddings[i]),
 		}
-		_ = embeddings[i]
 	}
 
 	if err := s.repo.CreateChunks(knowledgeChunks); err != nil {
@@ -151,6 +151,13 @@ func (s *Service) generateEmbeddings(texts []string) ([][]float32, error) {
 	}
 
 	return embResp.Embeddings, nil
+}
+
+// formatEmbedding serializes a float32 vector into the bracket notation
+// pgvector expects (e.g. "[0.1,0.2,...]"). Reuses the repository's serializer
+// so the stored format matches the query-side format used in vector search.
+func formatEmbedding(e []float32) string {
+	return fmt.Sprintf("[%s]", float32SliceToString(e))
 }
 
 func splitIntoChunks(text string, maxLen int) []string {

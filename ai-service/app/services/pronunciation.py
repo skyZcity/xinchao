@@ -3,6 +3,7 @@
 import difflib
 import re
 import unicodedata
+from functools import lru_cache
 
 from openai import OpenAI
 
@@ -23,6 +24,16 @@ TONE_MARKS = {
     "hỏi": "?",
     "nặng": ".",
 }
+
+
+@lru_cache(maxsize=1)
+def _openai_client() -> OpenAI:
+    """Return a cached OpenAI client so transcription/synthesis calls reuse
+    the same HTTP connection pool instead of rebuilding it per request."""
+    return OpenAI(
+        api_key=settings.openai_api_key,
+        base_url=settings.openai_base_url if settings.openai_base_url else None,
+    )
 
 
 def normalize_vietnamese(text: str) -> str:
@@ -260,10 +271,7 @@ def transcribe_audio(
     content_type: str = "audio/wav",
 ) -> str:
     """Transcribe audio using OpenAI Whisper API."""
-    client = OpenAI(
-        api_key=settings.openai_api_key,
-        base_url=settings.openai_base_url if settings.openai_base_url else None,
-    )
+    client = _openai_client()
 
     response = client.audio.transcriptions.create(
         model="whisper-1",
@@ -275,10 +283,7 @@ def transcribe_audio(
 
 def synthesize_speech(text: str, language: str = "vi") -> bytes:
     """Synthesize a short learning phrase with the configured OpenAI-compatible API."""
-    client = OpenAI(
-        api_key=settings.openai_api_key,
-        base_url=settings.openai_base_url if settings.openai_base_url else None,
-    )
+    client = _openai_client()
     voice_by_language = {
         "vi": "nova",
         "ja": "shimmer",
