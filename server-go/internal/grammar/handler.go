@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/xinchao/server-go/pkg/response"
@@ -18,8 +19,10 @@ type Handler struct {
 
 func NewHandler(aiBaseURL string) *Handler {
 	return &Handler{
-		aiBaseURL:  aiBaseURL,
-		httpClient: &http.Client{Timeout: 60},
+		aiBaseURL: aiBaseURL,
+		httpClient: &http.Client{
+			Timeout: 60 * time.Second,
+		},
 	}
 }
 

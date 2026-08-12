@@ -8,18 +8,31 @@ import (
 	"mime/multipart"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/xinchao/server-go/pkg/response"
 )
 
+// maxImportBodyBytes caps the size of an uploaded PDF before we forward it to
+// the AI service. The AI service enforces its own (lower) limit, but capping
+// here avoids buffering a multi-hundred-megabyte file into Go process memory.
+const maxImportBodyBytes = 20 << 20 // 20 MB
+
 type Handler struct {
-	service   *Service
-	aiBaseURL string
+	service    *Service
+	aiBaseURL  string
+	httpClient *http.Client
 }
 
 func NewHandler(service *Service, aiBaseURL string) *Handler {
-	return &Handler{service: service, aiBaseURL: aiBaseURL}
+	return &Handler{
+		service:   service,
+		aiBaseURL: aiBaseURL,
+		httpClient: &http.Client{
+			Timeout: 120 * time.Second,
+		},
+	}
 }
 
 type CreateSourceRequest struct {
@@ -97,7 +110,7 @@ func (h *Handler) DeleteSource(c *gin.Context) {
 
 type ImportContentRequest struct {
 	SourceID int64  `json:"source_id" binding:"required"`
-	Content  string `json:"content" binding:"required"`
+	Content  string `json:"content" binding:"required,max=100000"`
 }
 
 func (h *Handler) ImportContent(c *gin.Context) {
@@ -153,12 +166,17 @@ func (h *Handler) ImportFromPDF(c *gin.Context) {
 		return
 	}
 
-	file, _, err := c.Request.FormFile("file")
+	file, header, err := c.Request.FormFile("file")
 	if err != nil {
 		response.BadRequest(c, "PDF file required")
 		return
 	}
 	defer file.Close()
+
+	if header.Size > maxImportBodyBytes {
+		response.BadRequest(c, fmt.Sprintf("PDF file too large (max %d MB)", maxImportBodyBytes>>20))
+		return
+	}
 
 	var buf bytes.Buffer
 	writer := multipart.NewWriter(&buf)
@@ -167,13 +185,13 @@ func (h *Handler) ImportFromPDF(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "create form failed")
 		return
 	}
-	if _, err := io.Copy(part, file); err != nil {
+	if _, err := io.CopyN(part, file, maxImportBodyBytes+1); err != nil {
 		response.Error(c, http.StatusInternalServerError, "copy file failed")
 		return
 	}
 	writer.Close()
 
-	resp, err := http.Post(
+	resp, err := h.httpClient.Post(
 		h.aiBaseURL+"/api/knowledge/parse-pdf",
 		writer.FormDataContentType(),
 		&buf,
@@ -235,7 +253,7 @@ func (h *Handler) ImportFromURL(c *gin.Context) {
 	writer.WriteField("url", url)
 	writer.Close()
 
-	resp, err := http.Post(
+	resp, err := h.httpClient.Post(
 		h.aiBaseURL+"/api/knowledge/parse-url",
 		writer.FormDataContentType(),
 		&buf,

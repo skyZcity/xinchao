@@ -5,17 +5,24 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/xinchao/server-go/pkg/response"
 )
 
 type Handler struct {
-	aiBaseURL string
+	aiBaseURL  string
+	httpClient *http.Client
 }
 
 func NewHandler(aiBaseURL string) *Handler {
-	return &Handler{aiBaseURL: aiBaseURL}
+	return &Handler{
+		aiBaseURL: aiBaseURL,
+		httpClient: &http.Client{
+			Timeout: 120 * time.Second,
+		},
+	}
 }
 
 type GenerateRequest struct {
@@ -42,7 +49,7 @@ func (h *Handler) Generate(c *gin.Context) {
 	}
 
 	body, _ := json.Marshal(req)
-	resp, err := http.Post(h.aiBaseURL+"/api/course/generate", "application/json", bytes.NewReader(body))
+	resp, err := h.httpClient.Post(h.aiBaseURL+"/api/course/generate", "application/json", bytes.NewReader(body))
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, "ai service error")
 		return

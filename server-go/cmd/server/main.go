@@ -1,9 +1,14 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -52,9 +57,14 @@ func main() {
 	}
 
 	rdb := redis.NewClient(&redis.Options{
-		Addr:     cfg.Redis.Addr(),
-		Password: cfg.Redis.Password,
-		DB:       cfg.Redis.DB,
+		Addr:         cfg.Redis.Addr(),
+		Password:     cfg.Redis.Password,
+		DB:           cfg.Redis.DB,
+		DialTimeout:  5 * time.Second,
+		ReadTimeout:  3 * time.Second,
+		WriteTimeout: 3 * time.Second,
+		PoolSize:     10,
+		PoolTimeout:  4 * time.Second,
 	})
 
 	if cfg.Server.Mode == "release" {
@@ -264,10 +274,36 @@ func main() {
 	r.POST(cfg.Socket.Path, ws.GinAdapter(socketServer))
 
 	addr := fmt.Sprintf(":%d", cfg.Server.Port)
-	log.Printf("Server starting on %s", addr)
-	if err := r.Run(addr); err != nil {
-		log.Fatalf("start server: %v", err)
+	srv := &http.Server{Addr: addr, Handler: r.Handler()}
+
+	// Start server in a goroutine so we can block on OS signals in main.
+	go func() {
+		log.Printf("Server starting on %s", addr)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("start server: %v", err)
+		}
+	}()
+
+	// Graceful shutdown: on SIGINT/SIGTERM, stop accepting new connections,
+	// close the DB and Redis pools, then give in-flight requests a window to
+	// finish before forcing everything down.
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+
+	log.Println("Shutting down server...")
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(ctx); err != nil {
+		log.Fatalf("server forced to shutdown: %v", err)
 	}
+	if err := rdb.Close(); err != nil {
+		log.Printf("close redis: %v", err)
+	}
+	if sqlDB, err := db.DB(); err == nil {
+		_ = sqlDB.Close()
+	}
+	log.Println("Server stopped")
 }
 
 type knowledgeAdapter struct {
