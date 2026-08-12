@@ -175,7 +175,12 @@ function handleSpeakEnd() {
 }
 
 watch(error, (err) => {
-  if (err) {
+  if (!err) return
+  // The useChat hook prefixes limit errors with "LIMIT:" so the centralized
+  // toast dispatcher can show them as a warning instead of an error.
+  if (err.startsWith('LIMIT:')) {
+    ElMessage.warning(err.slice('LIMIT:'.length))
+  } else {
     ElMessage.error(err)
   }
 })

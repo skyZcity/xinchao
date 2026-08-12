@@ -7,15 +7,24 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 )
 
 type Service struct {
-	repo     *Repository
-	aiBaseURL string
+	repo       *Repository
+	aiBaseURL  string
+	httpClient *http.Client
 }
 
 func NewService(repo *Repository, aiBaseURL string) *Service {
-	return &Service{repo: repo, aiBaseURL: aiBaseURL}
+	return &Service{
+		repo:      repo,
+		aiBaseURL: aiBaseURL,
+		// Embedding generation can be slow for large batches; a dedicated
+		// client with a timeout and connection pool avoids blocking on the
+		// global default client and reuses TCP connections across imports.
+		httpClient: &http.Client{Timeout: 60 * time.Second},
+	}
 }
 
 type EmbeddingRequest struct {
@@ -134,7 +143,7 @@ func (s *Service) generateEmbeddings(texts []string) ([][]float32, error) {
 		return nil, fmt.Errorf("marshal request: %w", err)
 	}
 
-	resp, err := http.Post(s.aiBaseURL+"/api/embeddings", "application/json", bytes.NewReader(body))
+	resp, err := s.httpClient.Post(s.aiBaseURL+"/api/embeddings", "application/json", bytes.NewReader(body))
 	if err != nil {
 		return nil, fmt.Errorf("call ai service: %w", err)
 	}

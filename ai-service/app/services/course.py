@@ -4,6 +4,7 @@ import json
 
 from app.core.llm import create_llm
 from app.schemas.course import Course, Lesson
+from app.services.openai import _extract_json as _extract_json_braces
 
 COURSE_SYSTEM_PROMPT = """你是一位专业的越南语课程设计师。请根据用户指定的主题和水平，生成一套结构化的越南语学习课程。
 
@@ -54,9 +55,11 @@ def generate_course(topic: str, level: str = "beginner", lesson_count: int = 5) 
         data = json.loads(content)
         return Course(**data)
     except json.JSONDecodeError:
-        start = content.find("{")
-        end = content.rfind("}") + 1
-        if start >= 0 and end > start:
-            data = json.loads(content[start:end])
-            return Course(**data)
+        # The LLM may wrap its JSON in markdown fences or add trailing text.
+        # Use a brace-counting extractor so nested objects (lessons with
+        # example_sentences / practice_questions) are captured correctly — a
+        # flat rfind("}") would over-extend if trailing prose contains braces.
+        raw = _extract_json_braces(content)
+        if raw is not None:
+            return Course(**json.loads(raw))
         raise

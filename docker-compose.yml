@@ -117,6 +117,7 @@ services:
       - ./server-go/migrations/012_vocabulary_phonetics.sql:/docker-entrypoint-initdb.d/012_vocabulary_phonetics.sql
       - ./server-go/migrations/013_cumulative_stats.sql:/docker-entrypoint-initdb.d/013_cumulative_stats.sql
       - ./server-go/migrations/014_vocabulary_dedup_index.sql:/docker-entrypoint-initdb.d/014_vocabulary_dedup_index.sql
+      - ./server-go/migrations/015_subscription_user_unique.sql:/docker-entrypoint-initdb.d/015_subscription_user_unique.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER:-xinchao}"]
       interval: 5s

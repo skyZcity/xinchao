@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type Repository struct {
@@ -121,21 +122,18 @@ func (r *Repository) GetCumulativeTotals(userID int64) (msgs, convs, vocab int64
 }
 
 func (r *Repository) GetOrCreate(userID int64) (*Subscription, error) {
-	sub, err := r.GetByUserID(userID)
-	if err != nil {
-		return nil, err
-	}
-	if sub != nil {
-		return sub, nil
-	}
-
-	sub = &Subscription{
-		UserID:        userID,
-		Plan:          PlanFree,
-		MessagesToday: 0,
-	}
-	if err := r.Create(sub); err != nil {
+	// Atomic UPSERT: insert a free-plan row, or do nothing if a concurrent
+	// request already created one. The unique index on user_id (0015) makes
+	// this safe — previously a racy SELECT-then-INSERT could create duplicates
+	// or fail the caller on the hot chat path.
+	sub := &Subscription{UserID: userID, Plan: PlanFree}
+	if err := r.db.Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "user_id"}},
+		DoNothing: true,
+	}).Create(sub).Error; err != nil {
 		return nil, fmt.Errorf("create subscription: %w", err)
 	}
-	return sub, nil
+	// On conflict the returned row may not reflect the persisted values, so
+	// always re-read to get the canonical row (plan, messages_today, etc.).
+	return r.GetByUserID(userID)
 }

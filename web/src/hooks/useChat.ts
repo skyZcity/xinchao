@@ -67,9 +67,10 @@ export function useChat() {
       if (lastIdx >= 0 && messages.value[lastIdx].streaming) {
         messages.value.pop()
       }
+      // Set error.value and let the centralized watcher display the toast —
+      // calling ElMessage here as well would produce a duplicate notification.
       if (data.message?.includes('limit') || data.message?.includes('上限')) {
-        error.value = '今日消息已达上限，升级 Pro 解锁无限对话'
-        ElMessage.warning('今日消息已达上限，升级 Pro 解锁无限对话')
+        error.value = 'LIMIT:' + '今日消息已达上限，升级 Pro 解锁无限对话'
       } else {
         error.value = data.message || 'AI 回复失败'
       }
@@ -161,12 +162,13 @@ export function useChat() {
       }
     } catch (e: any) {
       if (e.response?.status === 403) {
-        error.value = '今日消息已达上限，升级 Pro 解锁无限对话'
-        ElMessage.warning('今日消息已达上限，升级 Pro 解锁无限对话')
+        error.value = 'LIMIT:' + '今日消息已达上限，升级 Pro 解锁无限对话'
       } else {
         error.value = e.response?.data?.message || '发送消息失败'
       }
-      messages.value.pop()
+      // Keep the user's own message visible on send failure — consistent with
+      // the Socket.IO path, which only removes the streaming placeholder, not
+      // the user message, when an error arrives.
     } finally {
       loading.value = false
     }

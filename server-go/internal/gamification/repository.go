@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type Repository struct {
@@ -112,29 +113,55 @@ func (r *Repository) AwardAchievement(userID int64, badgeType, badgeName, descri
 }
 
 func (r *Repository) AddPoints(userID int64, points int) (int, int, error) {
+	// Wrap the read-modify-write in a transaction with a row-level lock so
+	// concurrent task completions (e.g. finishing multiple daily tasks at once)
+	// can't both read the same total_points and overwrite each other's update.
+	tx := r.db.Begin()
+
 	var up UserPoints
-	err := r.db.Where("user_id = ?", userID).First(&up).Error
+	err := tx.Where("user_id = ?", userID).
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		First(&up).Error
+
 	if err == gorm.ErrRecordNotFound {
-		up = UserPoints{UserID: userID, TotalPoints: points, Level: 1}
-		if err := r.db.Create(&up).Error; err != nil {
-			return 0, 0, fmt.Errorf("create points: %w", err)
+		// No row yet — insert a placeholder. Use ON CONFLICT DO NOTHING so a
+		// concurrent transaction that wins the race to insert doesn't fail us;
+		// we just re-read under the lock below.
+		if err := tx.Clauses(clause.OnConflict{DoNothing: true}).
+			Create(&UserPoints{UserID: userID, TotalPoints: 0, Level: 1}).Error; err != nil {
+			tx.Rollback()
+			return 0, 0, fmt.Errorf("init points row: %w", err)
 		}
-		return up.TotalPoints, up.Level, nil
-	}
-	if err != nil {
+		if err := tx.Where("user_id = ?", userID).
+			Clauses(clause.Locking{Strength: "UPDATE"}).
+			First(&up).Error; err != nil {
+			tx.Rollback()
+			return 0, 0, fmt.Errorf("read points: %w", err)
+		}
+	} else if err != nil {
+		tx.Rollback()
 		return 0, 0, fmt.Errorf("get points: %w", err)
 	}
 
-	up.TotalPoints += points
+	// Increment under the row lock so no concurrent AddPoints can read a
+	// stale total_points and lose this update.
+	newTotal := up.TotalPoints + points
+	if err := tx.Model(&up).Update("total_points", newTotal).Error; err != nil {
+		tx.Rollback()
+		return 0, 0, fmt.Errorf("update points: %w", err)
+	}
+	up.TotalPoints = newTotal
+
 	newLevel := calculateLevel(up.TotalPoints)
 	if newLevel > up.Level {
+		if err := tx.Model(&up).Update("level", newLevel).Error; err != nil {
+			tx.Rollback()
+			return 0, 0, fmt.Errorf("update level: %w", err)
+		}
 		up.Level = newLevel
 	}
 
-	if err := r.db.Save(&up).Error; err != nil {
-		return 0, 0, fmt.Errorf("update points: %w", err)
-	}
-
+	tx.Commit()
 	return up.TotalPoints, up.Level, nil
 }
 
