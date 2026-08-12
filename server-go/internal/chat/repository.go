@@ -71,6 +71,18 @@ func (r *Repository) UpdateConversationTitle(convID int64, title string) error {
 }
 
 func (r *Repository) CreateVocabulary(userID int64, vietnamese, chineseText, pronunciation string) (*Vocabulary, error) {
+	// Deduplicate: the auto-save-from-correction path fires on every chat
+	// message that contains a correction, so the same word can be presented
+	// many times. Skip the insert if the user already has this entry.
+	var existing Vocabulary
+	err := r.db.Where("user_id = ? AND vietnamese = ? AND chinese_text = ?", userID, vietnamese, chineseText).First(&existing).Error
+	if err == nil {
+		return &existing, nil
+	}
+	if err != gorm.ErrRecordNotFound {
+		return nil, fmt.Errorf("find vocabulary: %w", err)
+	}
+
 	vocab := &Vocabulary{
 		UserID:        userID,
 		Vietnamese:    vietnamese,
