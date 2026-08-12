@@ -245,13 +245,13 @@ func (s *Service) recordSideEffects(ctx *sendContext) error {
 	return nil
 }
 
-func (s *Service) SendMessage(userID int64, convID int64, message string) (*AIMessageOutput, error) {
+func (s *Service) SendMessage(userID int64, convID int64, message string, reqCtx context.Context) (*AIMessageOutput, error) {
 	ctx, err := s.validateAndPrepare(userID, convID, message)
 	if err != nil {
 		return nil, err
 	}
 
-	output, err := s.aiClient.Chat(ctx.aiReq)
+	output, err := s.aiClient.Chat(ctx.aiReq, reqCtx)
 	if err != nil {
 		return nil, fmt.Errorf("ai service: %w", err)
 	}

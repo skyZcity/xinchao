@@ -130,7 +130,7 @@ func (h *Handler) SendMessage(c *gin.Context) {
 		return
 	}
 
-	output, err := h.service.SendMessage(userID, req.ConversationID, req.Message)
+	output, err := h.service.SendMessage(userID, req.ConversationID, req.Message, c.Request.Context())
 	if err != nil {
 		if errors.Is(err, ErrMessageLimitExceeded) {
 			response.Error(c, http.StatusForbidden, "daily message limit exceeded, please upgrade to pro")

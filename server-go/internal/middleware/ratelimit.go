@@ -53,13 +53,23 @@ func (rl *RateLimiter) cleanup() {
 	for {
 		time.Sleep(time.Minute)
 		for i := range rl.mu {
+			// Collect expired keys under the lock, then delete outside it so
+			// we don't block concurrent requests to this shard while walking
+			// a potentially large map.
 			rl.mu[i].Lock()
+			var expired []string
+			now := time.Now()
 			for ip, v := range rl.visitors {
-				if time.Now().After(v.expiry) {
-					delete(rl.visitors, ip)
+				if now.After(v.expiry) {
+					expired = append(expired, ip)
 				}
 			}
 			rl.mu[i].Unlock()
+			for _, ip := range expired {
+				rl.mu[i].Lock()
+				delete(rl.visitors, ip)
+				rl.mu[i].Unlock()
+			}
 		}
 	}
 }

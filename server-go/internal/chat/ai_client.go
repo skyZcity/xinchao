@@ -73,13 +73,19 @@ type AIResponse struct {
 	Output AIMessageOutput `json:"output"`
 }
 
-func (c *AIClient) Chat(req *AIRequest) (*AIMessageOutput, error) {
+func (c *AIClient) Chat(req *AIRequest, ctx context.Context) (*AIMessageOutput, error) {
 	body, err := json.Marshal(req)
 	if err != nil {
 		return nil, fmt.Errorf("marshal request: %w", err)
 	}
 
-	resp, err := c.httpClient.Post(c.baseURL+"/api/chat", "application/json", bytes.NewReader(body))
+	reqHTTP, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+"/api/chat", bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("build request: %w", err)
+	}
+	reqHTTP.Header.Set("Content-Type", "application/json")
+
+	resp, err := c.httpClient.Do(reqHTTP)
 	if err != nil {
 		return nil, fmt.Errorf("call ai service: %w", err)
 	}
