@@ -1,5 +1,4 @@
 import json
-import re
 
 from app.core.llm import create_llm
 from app.schemas.grammar_exercise import (
@@ -8,6 +7,7 @@ from app.schemas.grammar_exercise import (
     GrammarExerciseRequest,
     GrammarExerciseResponse,
 )
+from app.services.openai import _extract_json as _extract_json_braces
 
 SYSTEM_PROMPT = """你是一个语言教学专家。根据给定的语法点，生成练习题。
 
@@ -54,30 +54,23 @@ SYSTEM_PROMPT = """你是一个语言教学专家。根据给定的语法点，�
 
 
 def _extract_json(text: str) -> dict | None:
-    """Try to extract JSON from LLM response."""
-    # Try direct parse
+    """Extract a JSON object from LLM output, falling back to brace-counting
+    when the response is wrapped in markdown fences or padded with prose."""
+    # Try direct parse first (fast path for well-behaved responses).
     try:
         return json.loads(text)
     except json.JSONDecodeError:
         pass
 
-    # Try to find JSON block in markdown
-    match = re.search(r"```(?:json)?\s*\n?(.*?)\n?```", text, re.DOTALL)
-    if match:
-        try:
-            return json.loads(match.group(1))
-        except json.JSONDecodeError:
-            pass
-
-    # Try to find JSON object
-    match = re.search(r"\{[\s\S]*\}", text)
-    if match:
-        try:
-            return json.loads(match.group(0))
-        except json.JSONDecodeError:
-            pass
-
-    return None
+    # Reuse the robust brace-counting extractor from the chat service so
+    # nested objects (e.g. exercises with options/explanation) are captured.
+    raw = _extract_json_braces(text)
+    if raw is None:
+        return None
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError:
+        return None
 
 
 def generate_exercises(req: GrammarExerciseRequest) -> GrammarExerciseResponse:
