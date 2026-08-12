@@ -9,9 +9,10 @@ import (
 )
 
 type Service struct {
-	repo      *Repository
-	aiBaseURL string
-	chatRepo  ChatMessageProvider
+	repo       *Repository
+	aiBaseURL  string
+	httpClient *http.Client
+	chatRepo   ChatMessageProvider
 }
 
 type ChatMessageProvider interface {
@@ -24,7 +25,13 @@ type ChatMessage struct {
 }
 
 func NewService(repo *Repository, aiBaseURL string) *Service {
-	return &Service{repo: repo, aiBaseURL: aiBaseURL}
+	return &Service{
+		repo:      repo,
+		aiBaseURL: aiBaseURL,
+		// Reuse the HTTP client (and its connection pool) across memory
+		// updates instead of constructing one per TriggerUpdate call.
+		httpClient: &http.Client{Timeout: 30 * time.Second},
+	}
 }
 
 func (s *Service) SetChatProvider(provider ChatMessageProvider) {
@@ -78,8 +85,7 @@ func (s *Service) TriggerUpdate(userID, conversationID int64) error {
 	}
 	body, _ := json.Marshal(reqBody)
 
-	client := &http.Client{Timeout: 30 * time.Second}
-	resp, err := client.Post(s.aiBaseURL+"/api/memory/update", "application/json", bytes.NewReader(body))
+	resp, err := s.httpClient.Post(s.aiBaseURL+"/api/memory/update", "application/json", bytes.NewReader(body))
 	if err != nil {
 		return fmt.Errorf("call memory update: %w", err)
 	}

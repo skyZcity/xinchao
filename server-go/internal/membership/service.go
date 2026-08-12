@@ -137,6 +137,13 @@ func (s *Service) RecordMessage(userID int64) error {
 	return s.repo.IncrementMessages(userID)
 }
 
+// IncrementCumulative bumps an all-time counter (total_messages_all /
+// total_convs_all / total_vocab_all) by one. Maintained alongside the daily
+// counters so total-stats lookups are O(1) reads off the subscription row.
+func (s *Service) IncrementCumulative(userID int64, field string) error {
+	return s.repo.IncrementCumulative(userID, field)
+}
+
 func (s *Service) CheckMessageLimit(userID int64) (bool, error) {
 	status, err := s.GetStatus(userID)
 	if err != nil {

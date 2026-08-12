@@ -66,6 +66,9 @@ func (s *Service) CreateConversation(userID int64, scene, targetLanguage string)
 		return nil, err
 	}
 	_ = s.statsSvc.RecordConversation(userID)
+	// Maintain the all-time cumulative counter on the subscription row so
+	// total-stats lookups stay O(1) instead of SUM over learning_stats.
+	_ = s.membership.IncrementCumulative(userID, "total_convs_all")
 	return conv, nil
 }
 
@@ -226,6 +229,8 @@ func (s *Service) recordSideEffects(ctx *sendContext) error {
 	if output.Correction != nil {
 		_, _ = s.repo.CreateVocabulary(ctx.userID, output.Correction.Corrected, output.Correction.Original, "")
 		_ = s.statsSvc.RecordVocabulary(ctx.userID)
+		// Maintain the all-time cumulative counter on the subscription row.
+		_ = s.membership.IncrementCumulative(ctx.userID, "total_vocab_all")
 	}
 
 	// Periodic memory update

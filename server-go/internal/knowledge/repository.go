@@ -2,6 +2,7 @@ package knowledge
 
 import (
 	"fmt"
+	"strings"
 
 	"gorm.io/gorm"
 )
@@ -94,12 +95,17 @@ func (r *Repository) SearchSimilarChunksByUser(userID int64, embedding []float32
 }
 
 func float32SliceToString(f []float32) string {
-	s := ""
+	// Use a strings.Builder instead of repeated += concatenation. The latter is
+	// O(n^2) in the slice length because each += may copy the entire
+	// accumulated string. Embeddings are typically 1536 dimensions, so this
+	// matters on the hot RAG-search path (every chat message).
+	var b strings.Builder
+	b.Grow(len(f) * 12) // heuristic: ~10 chars per float plus commas
 	for i, v := range f {
 		if i > 0 {
-			s += ","
+			b.WriteByte(',')
 		}
-		s += fmt.Sprintf("%f", v)
+		fmt.Fprintf(&b, "%f", v)
 	}
-	return s
+	return b.String()
 }

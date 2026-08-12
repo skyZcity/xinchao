@@ -80,7 +80,7 @@ func main() {
 	// Services
 	authService := auth.NewService(userRepo, cfg.JWT.Secret, cfg.Google.ClientID, cfg.Wechat.AppID, cfg.Wechat.Secret)
 	aiClient := chat.NewAIClient(cfg.AI.BaseURL)
-	statsService := stats.NewService(statsRepo)
+	statsService := stats.NewService(statsRepo, membershipRepo)
 	membershipService := membership.NewService(
 		membershipRepo,
 		cfg.Stripe.SecretKey,

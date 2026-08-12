@@ -40,9 +40,28 @@ func (r *Repository) IncrementMessages(userID int64) error {
 	return r.db.Model(&Subscription{}).
 		Where("user_id = ?", userID).
 		Updates(map[string]interface{}{
-			"messages_today":   gorm.Expr("messages_today + 1"),
-			"last_message_date": today,
+			"messages_today":     gorm.Expr("messages_today + 1"),
+			"last_message_date":  today,
+			"total_messages_all": gorm.Expr("total_messages_all + 1"),
 		}).Error
+}
+
+// IncrementCumulative bumps one of the all-time cumulative counters
+// (total_messages_all / total_convs_all / total_vocab_all) by one. These are
+// maintained alongside the daily counters so total-stats lookups are O(1)
+// reads off the subscription row instead of SUM(...) over learning_stats.
+func (r *Repository) IncrementCumulative(userID int64, field string) error {
+	valid := map[string]bool{
+		"total_messages_all": true,
+		"total_convs_all":    true,
+		"total_vocab_all":    true,
+	}
+	if !valid[field] {
+		return fmt.Errorf("invalid cumulative field %q", field)
+	}
+	return r.db.Model(&Subscription{}).
+		Where("user_id = ?", userID).
+		Update(field, gorm.Expr(field+" + 1")).Error
 }
 
 // IncrementAndCheckMessage atomically increments the user's daily message count
@@ -86,6 +105,19 @@ func (r *Repository) ResetDailyMessages() error {
 	return r.db.Model(&Subscription{}).
 		Where("plan = ?", PlanFree).
 		Update("messages_today", 0).Error
+}
+
+// GetCumulativeTotals returns the all-time cumulative counters maintained on
+// the subscription row. Falls back to zero values if no row exists.
+func (r *Repository) GetCumulativeTotals(userID int64) (msgs, convs, vocab int64, err error) {
+	sub, err := r.GetByUserID(userID)
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	if sub == nil {
+		return 0, 0, 0, nil
+	}
+	return sub.TotalMessagesAll, sub.TotalConvsAll, sub.TotalVocabAll, nil
 }
 
 func (r *Repository) GetOrCreate(userID int64) (*Subscription, error) {
