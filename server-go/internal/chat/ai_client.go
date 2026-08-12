@@ -2,6 +2,7 @@ package chat
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -104,7 +105,7 @@ type StreamChunk struct {
 	Message      string           `json:"message,omitempty"`
 }
 
-func (c *AIClient) ChatStream(req *AIRequest) (<-chan StreamChunk, error) {
+func (c *AIClient) ChatStream(req *AIRequest, ctx context.Context) (<-chan StreamChunk, error) {
 	body, err := json.Marshal(req)
 	if err != nil {
 		return nil, fmt.Errorf("marshal request: %w", err)
@@ -126,6 +127,14 @@ func (c *AIClient) ChatStream(req *AIRequest) (<-chan StreamChunk, error) {
 	go func() {
 		defer close(ch)
 		defer resp.Body.Close()
+
+		// When the caller's context is cancelled (e.g. the client disconnected),
+		// close the response body so the blocking Read below returns immediately
+		// instead of waiting for the AI service to finish the whole stream.
+		go func() {
+			<-ctx.Done()
+			resp.Body.Close()
+		}()
 
 		buf := make([]byte, 4096)
 		var pending string
@@ -154,7 +163,13 @@ func (c *AIClient) ChatStream(req *AIRequest) (<-chan StreamChunk, error) {
 					log.Printf("stream chunk parse error: %v, line: %s", jsonErr, line[:min(len(line), 100)])
 					continue
 				}
-				ch <- chunk
+				// Non-blocking send: if the caller has stopped reading (context
+				// cancelled), exit instead of buffering forever.
+				select {
+				case ch <- chunk:
+				case <-ctx.Done():
+					return
+				}
 				if chunk.Type == "done" || chunk.Type == "error" {
 					return
 				}
@@ -170,7 +185,11 @@ func (c *AIClient) ChatStream(req *AIRequest) (<-chan StreamChunk, error) {
 			line := strings.TrimPrefix(pending, "data: ")
 			var chunk StreamChunk
 			if jsonErr := json.Unmarshal([]byte(line), &chunk); jsonErr == nil {
-				ch <- chunk
+				select {
+				case ch <- chunk:
+				case <-ctx.Done():
+					return
+				}
 				if chunk.Type == "done" || chunk.Type == "error" {
 					return
 				}
@@ -178,7 +197,10 @@ func (c *AIClient) ChatStream(req *AIRequest) (<-chan StreamChunk, error) {
 		}
 
 		// Stream ended without done/error - send error
-		ch <- StreamChunk{Type: "error", Message: "stream ended unexpectedly"}
+		select {
+		case ch <- StreamChunk{Type: "error", Message: "stream ended unexpectedly"}:
+		case <-ctx.Done():
+		}
 	}()
 
 	return ch, nil

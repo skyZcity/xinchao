@@ -1,6 +1,7 @@
 package ws
 
 import (
+	"context"
 	"encoding/json"
 	"log"
 	"sync"
@@ -15,6 +16,9 @@ type Handler struct {
 	jwtSecret   string
 	mu          sync.RWMutex
 	userIDs     map[socketio.SocketId]int64
+	// cancelFuncs tracks the context cancel function for each socket's in-flight
+	// stream so a disconnect can abort the AI request and free resources.
+	cancelFuncs map[socketio.SocketId]context.CancelFunc
 }
 
 func NewHandler(chatService *chat.Service, jwtSecret string) *Handler {
@@ -22,6 +26,7 @@ func NewHandler(chatService *chat.Service, jwtSecret string) *Handler {
 		chatService: chatService,
 		jwtSecret:   jwtSecret,
 		userIDs:     make(map[socketio.SocketId]int64),
+		cancelFuncs: make(map[socketio.SocketId]context.CancelFunc),
 	}
 }
 
@@ -79,7 +84,17 @@ func (h *Handler) Register(server *socketio.Server) {
 				return
 			}
 
-			go h.handleStream(socket, userID, req.ConversationID, req.Message)
+			// One cancellable context per socket so a disconnect aborts the
+			// in-flight AI stream instead of letting it run to completion.
+			streamCtx, cancel := context.WithCancel(context.Background())
+			h.mu.Lock()
+			h.cancelFuncs[socket.Id()] = cancel
+			h.mu.Unlock()
+
+			go func() {
+				defer cancel()
+				h.handleStream(socket, userID, req.ConversationID, req.Message, streamCtx)
+			}()
 		})
 
 		socket.On("disconnect", func(args ...any) {
@@ -89,6 +104,10 @@ func (h *Handler) Register(server *socketio.Server) {
 			}
 			h.mu.Lock()
 			delete(h.userIDs, socket.Id())
+			if cancel, ok := h.cancelFuncs[socket.Id()]; ok {
+				cancel()
+				delete(h.cancelFuncs, socket.Id())
+			}
 			h.mu.Unlock()
 			log.Printf("socket disconnected: %s", reason)
 		})
@@ -101,7 +120,7 @@ func (h *Handler) getUserID(id socketio.SocketId) int64 {
 	return h.userIDs[id]
 }
 
-func (h *Handler) handleStream(socket *socketio.Socket, userID, convID int64, message string) {
+func (h *Handler) handleStream(socket *socketio.Socket, userID, convID int64, message string, streamCtx context.Context) {
 	_, err := h.chatService.SendMessageStream(userID, convID, message, func(chunk chat.StreamChunk) {
 		switch chunk.Type {
 		case "token":
@@ -113,7 +132,7 @@ func (h *Handler) handleStream(socket *socketio.Socket, userID, convID int64, me
 		case "error":
 			socket.Emit("chat:error", map[string]string{"message": chunk.Message})
 		}
-	})
+	}, streamCtx)
 
 	if err != nil {
 		socket.Emit("chat:error", map[string]string{"message": err.Error()})

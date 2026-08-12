@@ -108,7 +108,7 @@ func (h *Handler) StreamMessage(c *gin.Context) {
 		if flusher != nil {
 			flusher.Flush()
 		}
-	})
+	}, c.Request.Context())
 	if err != nil {
 		code := "AI_UNAVAILABLE"
 		if errors.Is(err, ErrMessageLimitExceeded) {

@@ -1,6 +1,7 @@
 package chat
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -262,13 +263,13 @@ func (s *Service) SendMessage(userID int64, convID int64, message string) (*AIMe
 	return output, nil
 }
 
-func (s *Service) SendMessageStream(userID int64, convID int64, message string, onChunk func(StreamChunk)) (*AIMessageOutput, error) {
+func (s *Service) SendMessageStream(userID int64, convID int64, message string, onChunk func(StreamChunk), streamCtx context.Context) (*AIMessageOutput, error) {
 	ctx, err := s.validateAndPrepare(userID, convID, message)
 	if err != nil {
 		return nil, err
 	}
 
-	ch, err := s.aiClient.ChatStream(ctx.aiReq)
+	ch, err := s.aiClient.ChatStream(ctx.aiReq, streamCtx)
 	if err != nil {
 		return nil, fmt.Errorf("ai stream: %w", err)
 	}
