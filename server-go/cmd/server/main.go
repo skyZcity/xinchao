@@ -48,6 +48,14 @@ func main() {
 		log.Fatalf("connect database: %v", err)
 	}
 
+	// Verify connectivity before proceeding so a misconfigured DSN or
+	// unreachable Postgres fails fast at startup rather than on the first query.
+	if sqlDB, err := db.DB(); err == nil {
+		if err := sqlDB.Ping(); err != nil {
+			log.Fatalf("ping database: %v", err)
+		}
+	}
+
 	// Tune the underlying sql.DB connection pool so the server reuses
 	// Postgres connections instead of churning them under concurrent load.
 	if sqlDB, err := db.DB(); err == nil {
@@ -66,6 +74,9 @@ func main() {
 		PoolSize:     10,
 		PoolTimeout:  4 * time.Second,
 	})
+	if err := rdb.Ping(context.Background()).Err(); err != nil {
+		log.Fatalf("ping redis: %v", err)
+	}
 
 	if cfg.Server.Mode == "release" {
 		gin.SetMode(gin.ReleaseMode)
