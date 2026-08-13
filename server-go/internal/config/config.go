@@ -100,7 +100,29 @@ func Load(path string) (*Config, error) {
 		return nil, fmt.Errorf("parse config file: %w", err)
 	}
 	envOverride(&cfg)
+	if err := validate(&cfg); err != nil {
+		return nil, err
+	}
 	return &cfg, nil
+}
+
+// validate checks the fields that the server cannot run without. Failing early
+// here — before any DB/Redis connection or HTTP listener is set up — keeps a
+// misconfigured deployment from starting and only crashing on the first request.
+func validate(cfg *Config) error {
+	if cfg.JWT.Secret == "" {
+		return fmt.Errorf("config: JWT_SECRET is required")
+	}
+	if cfg.Database.Host == "" {
+		return fmt.Errorf("config: DATABASE_HOST is required")
+	}
+	if cfg.Redis.Host == "" {
+		return fmt.Errorf("config: REDIS_HOST is required")
+	}
+	if cfg.Server.Port <= 0 {
+		return fmt.Errorf("config: SERVER_PORT must be a positive integer")
+	}
+	return nil
 }
 
 func envOverride(cfg *Config) {

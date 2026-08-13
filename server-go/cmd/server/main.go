@@ -285,7 +285,14 @@ func main() {
 	r.POST(cfg.Socket.Path, ws.GinAdapter(socketServer))
 
 	addr := fmt.Sprintf(":%d", cfg.Server.Port)
-	srv := &http.Server{Addr: addr, Handler: r.Handler()}
+	srv := &http.Server{
+		Addr:              addr,
+		Handler:           r.Handler(),
+		ReadHeaderTimeout: 5 * time.Second, // mitigate Slowloris: require headers within 5s
+		ReadTimeout:       30 * time.Second, // cap time reading the request body
+		WriteTimeout:      120 * time.Second, // long enough for non-streaming AI calls
+		IdleTimeout:       65 * time.Second,  // keep-alive drain; slightly above nginx default
+	}
 
 	// Start server in a goroutine so we can block on OS signals in main.
 	go func() {

@@ -140,6 +140,7 @@ const {
   currentConversationId,
   conversations,
   streamingText,
+  voiceHistory,
   messagesContainer: _messagesContainer,
   startConversation,
   sendMessage,
@@ -150,7 +151,6 @@ const {
 
 const showSidebar = ref(false)
 const showVoiceMode = ref(false)
-const voiceHistory = ref<Array<{ role: 'user' | 'assistant'; text: string }>>([])
 
 import { scenes as allScenes } from '@/data/scenes'
 const scenes = allScenes.slice(0, 9)

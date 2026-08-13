@@ -93,6 +93,11 @@ func (h *Handler) Register(server *socketio.Server) {
 
 			go func() {
 				defer cancel()
+				defer func() {
+					if r := recover(); r != nil {
+						log.Printf("stream handler panic (userID=%d, conv=%d): %v", userID, req.ConversationID, r)
+					}
+				}()
 				h.handleStream(socket, userID, req.ConversationID, req.Message, streamCtx)
 			}()
 		})

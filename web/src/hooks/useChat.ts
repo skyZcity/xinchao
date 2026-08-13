@@ -25,6 +25,9 @@ export function useChat() {
   const currentConversationId = ref<number | null>(null)
   const conversations = ref<Conversation[]>([])
   const streamingText = ref('')
+  // Per-conversation log of voice transcripts, cleared whenever the active
+  // conversation changes so transcripts don't bleed across conversations.
+  const voiceHistory = ref<Array<{ role: 'user' | 'assistant'; text: string }>>([])
   // Monotonic key generator so each message has a stable identity independent
   // of its array index — required for correct transition-group behaviour.
   let nextKey = 0
@@ -125,6 +128,7 @@ export function useChat() {
       if (res.code === 0) {
         currentConversationId.value = res.data.id
         messages.value = []
+        voiceHistory.value = []
         router.push({ name: 'Chat', params: { id: res.data.id } })
         await loadConversations()
       }
@@ -213,6 +217,7 @@ export function useChat() {
       if (!newId || newId === 'new') {
         currentConversationId.value = null
         messages.value = []
+        voiceHistory.value = []
         return
       }
       const id = parseInt(newId as string, 10)
@@ -242,6 +247,7 @@ export function useChat() {
     currentConversationId,
     conversations,
     streamingText,
+    voiceHistory,
     messagesContainer,
     startConversation,
     sendMessage,

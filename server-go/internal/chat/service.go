@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 
 	"github.com/xinchao/server-go/internal/membership"
 	"github.com/xinchao/server-go/internal/memory"
@@ -238,7 +239,16 @@ func (s *Service) recordSideEffects(ctx *sendContext) error {
 	if s.memorySvc != nil {
 		totalMsgs, _ := s.statsSvc.GetTotalMessageCount(ctx.userID)
 		if totalMsgs > 0 && totalMsgs%20 == 0 {
-			go s.memorySvc.TriggerUpdate(ctx.userID, ctx.convID)
+			go func() {
+				// Recover from panics so a bad memory-update can't crash the
+				// whole server process from a background goroutine.
+				defer func() {
+					if r := recover(); r != nil {
+						log.Printf("memory update panic (userID=%d, conv=%d): %v", ctx.userID, ctx.convID, r)
+					}
+				}()
+				_ = s.memorySvc.TriggerUpdate(ctx.userID, ctx.convID)
+			}()
 		}
 	}
 
