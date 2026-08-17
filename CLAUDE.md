@@ -32,21 +32,24 @@ xinchao/
 │   │   ├── chat/           # Chat (conversation, message, AI client, Socket.IO stream)
 │   │   ├── config/         # Config loader (YAML + env overrides)
 │   │   ├── course/         # Course generation proxy
+│   │   ├── flashcard/      # Flashcard SRS (SM-2, prebuilt decks, seed data)
 │   │   ├── gamification/   # Daily tasks, achievements, points/levels
+│   │   ├── grammar/        # Grammar catalog (vi/ja/en, static data + AI exercises)
 │   │   ├── knowledge/      # Knowledge base (CRUD, vector search)
-│   │   ├── membership/     # Membership/Stripe
+│   │   ├── membership/     # Membership/Stripe (Redis-cached status)
 │   │   ├── memory/         # Learning profiles (long-term memory)
 │   │   ├── middleware/      # Auth, CORS, rate limiter
+│   │   ├── phonetics/      # Phonetics catalog (alphabet, tones, kana)
 │   │   ├── pronunciation/  # Pronunciation scoring proxy
 │   │   ├── settings/       # User LLM settings
-│   │   ├── stats/          # Learning statistics
+│   │   ├── stats/          # Learning statistics (O(1) cumulative reads)
 │   │   ├── user/           # User CRUD
 │   │   └── ws/             # Socket.IO WebSocket handler
-│   ├── migrations/         # SQL init scripts (001-006)
+│   ├── migrations/         # SQL init scripts (001-0021)
 │   └── configs/            # config.yaml
 ├── ai-service/             # Python AI service
 │   ├── app/
-│   │   ├── api/            # Routes (chat, knowledge, memory, pronunciation, course)
+│   │   ├── api/            # Routes (chat, knowledge, memory, pronunciation, course, grammar_exercise)
 │   │   ├── core/           # Config + LLM factory
 │   │   ├── prompts/        # System prompts
 │   │   ├── schemas/        # Pydantic models
@@ -93,18 +96,24 @@ uvicorn main:app --port 8000
 
 ## Current Status
 
-Phase 1-5 all completed. Full MVP + enhancements:
+Phase 1-6 completed. Full MVP + beginner learning expansion + performance pass:
 
 - **Auth**: Email verification code, Google OAuth, JWT
-- **AI Chat**: 6 scenes, Socket.IO streaming, structured JSON, LangGraph workflow
-- **RAG Knowledge Base**: pgvector, embedding generation, knowledge management UI, integrated into chat flow
-- **Learning Features**: Vocabulary, stats, learning profiles, auto-correction
-- **Membership**: Free/Pro plans, Stripe checkout, message limits
-- **Pronunciation**: Whisper transcription, pronunciation scoring, recording UI, voice follow-along
-- **Gamification**: Daily tasks, achievements, points/levels
-- **AI Course Generation**: Auto-create lessons by topic
+- **AI Chat**: 6 scenes, Socket.IO streaming, structured JSON, LangGraph workflow; parallel context lookups (profile/LLM/RAG/history)
+- **RAG Knowledge Base**: pgvector, embedding generation + caching, knowledge management UI, integrated into chat flow; streaming PDF/URL uploads
+- **Flashcard SRS**: SM-2 scheduling (single-round-trip UPSERT), prebuilt decks (vi/ja/en ~1800 cards), due-card banner, deck stats
+- **Grammar Learning**: vi/ja/en catalog (110 points), AI-generated practice exercises (fill-blank/sentence-build/error-correction) with 1h cache, verb conjugation reference
+- **Phonetics / Beginner**: Vietnamese alphabet + 6 tones, Japanese kana (hiragana/katakana), English IPA; kana memory-match game
+- **Japanese Learning Center**: learning path, JLPT levels, vocab deck progress, verb conjugation, games
+- **Learn Portal**: `/learn` hub aggregating alphabet/grammar/flashcard/Japanese modules
+- **Learning Features**: Vocabulary, stats (O(1) cumulative reads), learning profiles, auto-correction
+- **Membership**: Free/Pro plans, Stripe checkout, message limits; Redis-cached status (5 min TTL, write-invalidated)
+- **Pronunciation**: Whisper transcription, pronunciation scoring, recording UI, voice follow-along; streaming audio proxy
+- **Gamification**: Daily tasks (single-round-trip upsert + atomic increment-and-complete), achievements (batch award), points/levels
+- **AI Course Generation**: Auto-create lessons by topic (cached)
 - **User LLM Settings**: Custom API Key/Base URL/Model per user
 - **Docker Deployment**: 5 services + nginx reverse proxy
+- **Perf**: connection pool tuning, dedicated proxy http clients, rate-limiter lock sharding, membership Redis cache, batch SRS/stats ops, streaming multipart uploads, LLM retry+timeout
 
 ## Architecture Notes
 
@@ -113,6 +122,9 @@ Phase 1-5 all completed. Full MVP + enhancements:
 - **LangGraph workflow**: `build_context → invoke_llm → handle_response`
 - **RAG integration**: Knowledge chunks injected into system prompt during chat
 - **Pronunciation scoring**: Whisper transcription + text similarity comparison
+- **Flashcard SRS**: SM-2 algorithm inlined in a single SQL UPSERT (repository.SubmitReview); prebuilt decks seeded at startup from `internal/flashcard/seed_*.go`; due cards queried via composite index `(user_id, deck_id, next_review)`
+- **Grammar catalog**: Static data in `internal/grammar/*_data.go` (vi/ja/en, 110 points), indexed by `(lang, ID)` at init; AI exercise generation proxied to Python service with 1h in-memory cache keyed by grammar point + examples
+- **Phonetics catalog**: Static alphabet/tones/kana data in `internal/phonetics/*_data.go`, kana indexed by Group at init
 
 ## API Routes
 
@@ -130,6 +142,9 @@ Phase 1-5 all completed. Full MVP + enhancements:
 | Pronunciation | POST /api/pronunciation/score, /evaluate |
 | Gamification | GET /api/gamification/tasks, /achievements, /points |
 | Course | POST /api/course/generate |
+| **Grammar** | GET /api/grammar/:lang/points, /:id; POST /api/grammar/:lang/exercises |
+| **Phonetics** | GET /api/phonetics/:lang/alphabet, /tones; GET /api/phonetics/ja/kana/:script |
+| **Flashcard** | GET /api/flashcard/decks, /review; GET /api/flashcard/decks/:id/cards, /stats; POST /api/flashcard/review, /seed, /decks/:id/add-from-vocabulary; DELETE /api/flashcard/reset |
 | WebSocket | GET/POST /ws/chat (Socket.IO) |
 
 ## Database Migrations
@@ -142,6 +157,21 @@ Phase 1-5 all completed. Full MVP + enhancements:
 | 004_user_llm_settings.sql | user_llm_settings |
 | 005_knowledge_base.sql | knowledge_sources, knowledge_chunks (pgvector) |
 | 006_gamification.sql | daily_tasks, achievements, user_points |
+| 007_trilingual.sql | vocabulary (chinese_text, japanese readings), scenes |
+| 008_wechat_login.sql | users (wechat fields) |
+| 009_beginner_learning.sql | flashcard_decks, flashcard_cards, flashcard_reviews |
+| 010_example_translation.sql | vocabulary example_sentence, example_translation |
+| 011_phonetic_fields.sql | vocabulary phonetic fields (pronunciation, IPA, furigana, pinyin) |
+| 012_vocabulary_phonetics.sql | vocabulary phonetics column polish |
+| 013_cumulative_stats.sql | subscriptions cumulative counters (total_messages_all etc.) |
+| 014_vocabulary_dedup_index.sql | idx_vocabulary_dedup (user_id, chinese_text) |
+| 015_subscription_user_unique.sql | UNIQUE(subscription.user_id) |
+| 016_composite_indexes.sql | idx_reviews_due (flashcard GetDueCards), idx_vocabulary_dedup_full |
+| 017_sort_covering_indexes.sql | idx_conversations_user_updated, idx_messages_conv_created, idx_vocabulary_user_created |
+| 018_flashcard_dedup.sql | UNIQUE(flashcard_cards.deck_id, front_text) + existing-row dedup |
+| 019_flashcard_deck_dedup.sql | UNIQUE(flashcard_decks.language, title) WHERE is_prebuilt + dedup |
+| 020_vocabulary_unique_dedup.sql | UNIQUE vocabulary dedup indexes (partial WHERE non-empty) |
+| 021_list_sort_indexes.sql | idx_cards_deck_sort, idx_achievements_user_earned |
 
 ## Gotchas
 
@@ -151,3 +181,6 @@ Phase 1-5 all completed. Full MVP + enhancements:
 - PostgreSQL init scripts run from `server-go/migrations/` on first container start
 - Browser SpeechSynthesis for TTS (quality varies by browser)
 - pgvector image: `pgvector/pgvector:pg16`
+- Flashcard prebuilt decks auto-seed on server startup (log: "Seeded N pre-built flashcard decks"); manual re-seed via `POST /api/flashcard/seed`
+- Grammar `RelatedIDs` are static cross-references within each language's catalog — a dangling ref causes a 404 on the related-points nav (audited, all 110 resolve)
+- Migration 0020 creates partial UNIQUE indexes on vocabulary; if duplicate rows exist for a key the migration fails — clean dupes first on an existing DB
