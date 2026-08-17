@@ -122,6 +122,9 @@ func main() {
 	gamificationService := gamification.NewService(gamificationRepo)
 	chatService := chat.NewService(chatRepo, aiClient, statsService, membershipService, memoryService, settingsRepo)
 	chatService.SetKnowledgeSearcher(&knowledgeAdapter{svc: knowledgeService})
+	// Wire chat events (send message, save vocabulary, create conversation)
+	// into the gamification pipeline so daily tasks and achievements progress.
+	chatService.SetGamificationService(gamificationService)
 
 	verifySvc := auth.NewVerifyService(rdb, auth.SMTPConfig{
 		Host:     cfg.SMTP.Host,
@@ -153,6 +156,24 @@ func main() {
 	flashcardService.SetEventCallback(func(userID int64, action string) {
 		gamificationService.RecordAction(userID, action)
 	})
+	// Maintain the cumulative counters (cards reviewed, decks completed) that
+	// the card_100 / card_500 / deck_complete_3 badges depend on.
+	flashcardService.SetMembershipService(membershipService)
+
+	// Achievement re-evaluation reads cumulative counters from the subscription
+	// row and the learning streak from learning_stats.
+	gamificationService.SetMembershipService(membershipService)
+	gamificationService.SetStreakReader(statsRepo)
+
+	// Wire grammar exercise generation into gamification (learn_grammar action
+	// + distinct grammar-points-learned counter).
+	grammarHandler.SetGamificationService(gamificationService)
+	grammarHandler.SetMembershipService(membershipService)
+
+	// Wire phonetics catalog reads into gamification (learn_alphabet action +
+	// alphabet completion flags for the beginner alphabet_master_* badges).
+	phoneticsHandler.SetGamificationService(gamificationService)
+	phoneticsHandler.SetMembershipService(membershipService)
 
 	// Auto-seed pre-built flashcard decks on startup
 	if seeded, err := flashcardService.SeedPrebuiltDecks(); err != nil {

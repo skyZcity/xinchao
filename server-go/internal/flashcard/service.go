@@ -2,7 +2,10 @@ package flashcard
 
 import (
 	"fmt"
+	"log"
 	"time"
+
+	"github.com/xinchao/server-go/internal/membership"
 )
 
 // EventCallback is called after flashcard actions for gamification integration.
@@ -12,6 +15,10 @@ type EventCallback func(userID int64, action string)
 type Service struct {
 	repo          *Repository
 	eventCallback EventCallback
+	// Optional membership service for maintaining the cumulative counters
+	// (total_cards_reviewed, total_decks_completed) used by gamification
+	// achievement badges.
+	membershipSvc *membership.Service
 }
 
 func NewService(repo *Repository) *Service {
@@ -21,6 +28,13 @@ func NewService(repo *Repository) *Service {
 // SetEventCallback sets an optional callback for gamification events.
 func (s *Service) SetEventCallback(cb EventCallback) {
 	s.eventCallback = cb
+}
+
+// SetMembershipService attaches the membership service so flashcard reviews
+// maintain the cumulative counters that achievement badges (百词斩 / 五百词 /
+// 三套卡组) depend on.
+func (s *Service) SetMembershipService(m *membership.Service) {
+	s.membershipSvc = m
 }
 
 // GetDueCards returns cards due for review for a user in a deck.
@@ -57,7 +71,29 @@ func (s *Service) SubmitReview(userID, cardID, deckID int64, quality int) (*Revi
 	// This is a best-effort read; if it fails we still succeeded above.
 	review, _ := s.repo.GetReview(userID, cardID)
 
-	// Fire gamification event
+	// Maintain the cumulative counters that achievement badges depend on
+	// BEFORE firing the gamification event, so the async achievement
+	// re-check inside RecordAction sees the fresh counter values.
+	// Best-effort: a counter lag must never fail the review itself.
+	if s.membershipSvc != nil {
+		if err := s.membershipSvc.IncrementCumulative(userID, "total_cards_reviewed"); err != nil {
+			log.Printf("flashcard increment cards_reviewed (userID=%d): %v", userID, err)
+		}
+		// Detect the moment a deck becomes fully reviewed (every card reviewed
+		// at least once) and record the completion once for the deck_complete_3
+		// badge. The check is only meaningful after the review above landed.
+		complete, err := s.repo.DeckCompleteCheck(userID, deckID)
+		if err != nil {
+			log.Printf("flashcard deck complete check (userID=%d, deck=%d): %v", userID, deckID, err)
+		} else if complete {
+			if err := s.membershipSvc.CompleteDeck(userID, deckID); err != nil {
+				log.Printf("flashcard complete deck (userID=%d, deck=%d): %v", userID, deckID, err)
+			}
+		}
+	}
+
+	// Fire gamification event (daily task progress + points + async achievement
+	// re-check, which now sees the updated counters above).
 	if s.eventCallback != nil {
 		s.eventCallback(userID, "review_card")
 	}

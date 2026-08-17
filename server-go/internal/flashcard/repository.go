@@ -364,6 +364,28 @@ func (r *Repository) GetDeckStats(userID, deckID int64) (*DeckStats, error) {
 	return &stats, nil
 }
 
+// DeckCompleteCheck reports whether every card in the deck has been reviewed
+// at least once by the user (repetitions > 0). Called after each SubmitReview
+// to detect the moment a deck becomes fully learned so the deck_complete_*
+// achievement can fire exactly once.
+func (r *Repository) DeckCompleteCheck(userID, deckID int64) (bool, error) {
+	var total, learned int64
+	if err := r.db.Model(&Card{}).
+		Where("deck_id = ?", deckID).
+		Count(&total).Error; err != nil {
+		return false, fmt.Errorf("count deck cards: %w", err)
+	}
+	if total == 0 {
+		return false, nil
+	}
+	if err := r.db.Model(&Review{}).
+		Where("user_id = ? AND deck_id = ? AND repetitions > 0", userID, deckID).
+		Count(&learned).Error; err != nil {
+		return false, fmt.Errorf("count learned cards: %w", err)
+	}
+	return learned >= total, nil
+}
+
 // --- Seeding ---
 
 // SeedCard inserts a card if it doesn't exist (matched by deck_id + front_text).

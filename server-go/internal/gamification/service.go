@@ -1,13 +1,43 @@
 package gamification
 
-import "time"
+import (
+	"time"
+
+	"github.com/xinchao/server-go/internal/membership"
+)
 
 type Service struct {
 	repo *Repository
+	// Optional dependencies used by RefreshAchievements to assemble a full
+	// AchievementStats snapshot and re-evaluate badge conditions after every
+	// action. Nil-safe so tests and the flashcard event-callback path (which
+	// only needs task progress + points) keep working without them wired up.
+	membershipSvc *membership.Service
+	streakReader  StreakReader
+}
+
+// StreakReader is the subset of the stats repository needed to compute the
+// consecutive-day streak used by streak-based badges. stats.Repository
+// satisfies this interface.
+type StreakReader interface {
+	GetStreak(userID int64) (int, error)
 }
 
 func NewService(repo *Repository) *Service {
 	return &Service{repo: repo}
+}
+
+// SetMembershipService attaches the membership service so RefreshAchievements
+// can read the cumulative counters (messages, cards, grammar points, decks,
+// alphabet flags) maintained on the subscription row.
+func (s *Service) SetMembershipService(svc *membership.Service) {
+	s.membershipSvc = svc
+}
+
+// SetStreakReader attaches a streak reader (e.g. *stats.Repository) so
+// RefreshAchievements can evaluate the streak-based badges.
+func (s *Service) SetStreakReader(r StreakReader) {
+	s.streakReader = r
 }
 
 func (s *Service) GetDailyTasks(userID int64) ([]DailyTask, error) {
@@ -15,6 +45,36 @@ func (s *Service) GetDailyTasks(userID int64) ([]DailyTask, error) {
 }
 
 func (s *Service) RecordAction(userID int64, action string) (int, int, []DailyTask, error) {
+	taskType := actionToTaskType(action)
+	if taskType == "" {
+		return 0, 0, nil, nil
+	}
+
+	points, level, completed, err := s.recordActionInner(userID, action)
+	if err != nil {
+		return 0, 0, nil, err
+	}
+
+	// Re-evaluate badge conditions in the background: the action may have
+	// pushed a cumulative counter (messages, cards, grammar points, etc.) or
+	// the level over a badge threshold. Running this async keeps the hot path
+	// (chat send, flashcard review) snappy; ON CONFLICT DO NOTHING in
+	// BatchAwardAchievements makes concurrent duplicate awards safe.
+	if s.membershipSvc != nil || s.streakReader != nil {
+		go func() {
+			if _, err := s.RefreshAchievements(userID); err != nil {
+				// Best-effort: a missed badge check must never fail the
+				// user's primary action (sending a message, reviewing a card).
+			}
+		}()
+	}
+
+	return points, level, completed, nil
+}
+
+// recordActionInner is the synchronous core of RecordAction: task progress,
+// points, level, and completed-task detection.
+func (s *Service) recordActionInner(userID int64, action string) (int, int, []DailyTask, error) {
 	taskType := actionToTaskType(action)
 	if taskType == "" {
 		return 0, 0, nil, nil
@@ -58,6 +118,47 @@ func (s *Service) RecordAction(userID int64, action string) (int, int, []DailyTa
 	}
 
 	return points, level, completed, nil
+}
+
+// RefreshAchievements assembles the user's current AchievementStats from the
+// cumulative counters on the subscription row, the learning-streak, and the
+// current level, then evaluates every badge condition and awards any newly
+// earned badges. Call this after actions that advance a counter or level
+// (send a message, review a card, learn a grammar point) so badges like
+// 百句突破 / 百词斩 / 语法入门 actually trigger.
+func (s *Service) RefreshAchievements(userID int64) ([]Achievement, error) {
+	var stats AchievementStats
+
+	if s.membershipSvc != nil {
+		cum, err := s.membershipSvc.GetAllCumulativeStats(userID)
+		if err != nil {
+			// Degraded: skip achievement checks rather than fail the caller.
+			return nil, nil
+		}
+		stats.TotalConversations = int(cum.TotalConversations)
+		stats.TotalMessages = int(cum.TotalMessages)
+		stats.TotalVocabulary = int(cum.TotalVocabulary)
+		stats.TotalCardsReviewed = int(cum.TotalCardsReviewed)
+		stats.GrammarPointsLearned = int(cum.TotalGrammarPoints)
+		stats.DecksCompleted = int(cum.TotalDecksCompleted)
+		stats.AlphabetCompletedVI = cum.AlphabetCompletedVI
+		stats.AlphabetCompletedJA = cum.AlphabetCompletedJA
+	}
+
+	if s.streakReader != nil {
+		streak, err := s.streakReader.GetStreak(userID)
+		if err == nil {
+			stats.Streak = streak
+		}
+	}
+
+	if s.repo != nil {
+		if up, err := s.repo.GetUserPoints(userID); err == nil && up != nil {
+			stats.Level = up.Level
+		}
+	}
+
+	return s.CheckAchievements(userID, stats)
 }
 
 func (s *Service) GetAchievements(userID int64) ([]Achievement, error) {

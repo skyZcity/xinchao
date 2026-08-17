@@ -1,16 +1,55 @@
 package phonetics
 
 import (
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/xinchao/server-go/internal/gamification"
+	"github.com/xinchao/server-go/internal/membership"
 	"github.com/xinchao/server-go/pkg/response"
 )
 
-type Handler struct{}
+type Handler struct {
+	// Optional gamification integration — fires when a user browses an
+	// alphabet/kana catalog (the "learn_alphabet" daily task and the
+	// alphabet_master_* beginner badges).
+	gamificationSvc *gamification.Service
+	membershipSvc   *membership.Service
+}
 
 func NewHandler() *Handler {
 	return &Handler{}
+}
+
+// SetGamificationService attaches the gamification service.
+func (h *Handler) SetGamificationService(g *gamification.Service) {
+	h.gamificationSvc = g
+}
+
+// SetMembershipService attaches the membership service for alphabet-completion
+// flags.
+func (h *Handler) SetMembershipService(m *membership.Service) {
+	h.membershipSvc = m
+}
+
+// trackAlphabetLearning records the learn_alphabet gamification action and,
+// when the full catalog for a language is viewed, marks the alphabet as
+// completed so the beginner alphabet_master_* badges can trigger. Best-effort
+// only — never fails the catalog read.
+func (h *Handler) trackAlphabetLearning(c *gin.Context, lang string) {
+	if h == nil {
+		return
+	}
+	userID := c.GetInt64("userID")
+	if h.gamificationSvc != nil {
+		_, _, _, _ = h.gamificationSvc.RecordAction(userID, "learn_alphabet")
+	}
+	if h.membershipSvc != nil {
+		if err := h.membershipSvc.SetAlphabetCompleted(userID, lang); err != nil {
+			log.Printf("phonetics set alphabet completed (userID=%d, lang=%s): %v", userID, lang, err)
+		}
+	}
 }
 
 // GetAlphabet returns the alphabet/phonics catalog for a language.
@@ -22,6 +61,7 @@ func (h *Handler) GetAlphabet(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "unsupported language: "+lang)
 		return
 	}
+	h.trackAlphabetLearning(c, lang)
 	response.Success(c, cat)
 }
 
@@ -34,6 +74,7 @@ func (h *Handler) GetTones(c *gin.Context) {
 		response.Error(c, http.StatusNotFound, "no tones for language: "+lang)
 		return
 	}
+	h.trackAlphabetLearning(c, lang)
 	response.Success(c, cat)
 }
 
@@ -55,6 +96,7 @@ func (h *Handler) GetKana(c *gin.Context) {
 		name = "片假名 (Katakana)"
 		desc = "日语片假名，用于表示外来语和拟声词"
 	}
+	h.trackAlphabetLearning(c, "ja")
 	response.Success(c, Category{
 		Key:         script,
 		Name:        name,

@@ -8,6 +8,7 @@ import (
 	"log"
 	"sync"
 
+	"github.com/xinchao/server-go/internal/gamification"
 	"github.com/xinchao/server-go/internal/membership"
 	"github.com/xinchao/server-go/internal/memory"
 	"github.com/xinchao/server-go/internal/settings"
@@ -24,6 +25,10 @@ type Service struct {
 	memorySvc    *memory.Service
 	settingsRepo *settings.Repository
 	knowledgeSvc KnowledgeSearcher
+	// gamificationSvc is optional; when set, chat events (send message, save
+	// vocabulary) fire gamification actions so daily tasks and achievements
+	// actually progress.
+	gamificationSvc *gamification.Service
 	// memoryUpdating tracks which users currently have an in-flight background
 	// memory-profile update, so we don't spawn overlapping goroutines when
 	// multiple messages for the same user cross the %20 threshold concurrently.
@@ -46,6 +51,13 @@ func NewService(repo *Repository, aiClient *AIClient, statsSvc *stats.Service, m
 
 func (s *Service) SetKnowledgeSearcher(ks KnowledgeSearcher) {
 	s.knowledgeSvc = ks
+}
+
+// SetGamificationService attaches the gamification service so chat events
+// (sending messages, saving vocabulary corrections, creating conversations)
+// feed into the daily-task and achievement system.
+func (s *Service) SetGamificationService(g *gamification.Service) {
+	s.gamificationSvc = g
 }
 
 // buildLLMConfig loads user LLM settings and returns a config if any field is set.
@@ -76,6 +88,11 @@ func (s *Service) CreateConversation(userID int64, scene, targetLanguage string)
 	// Maintain the all-time cumulative counter on the subscription row so
 	// total-stats lookups stay O(1) instead of SUM over learning_stats.
 	_ = s.membership.IncrementCumulative(userID, "total_convs_all")
+	// Fire the gamification action so the "start_conversation" daily task and
+	// the "first_conversation" achievement can trigger.
+	if s.gamificationSvc != nil {
+		_, _, _, _ = s.gamificationSvc.RecordAction(userID, "create_conversation")
+	}
 	return conv, nil
 }
 
@@ -262,6 +279,13 @@ func (s *Service) recordSideEffects(ctx *sendContext) error {
 		return fmt.Errorf("save assistant message: %w", err)
 	}
 
+	// Fire the gamification action for sending a message. This drives the
+	// "send_messages" daily task and, via the async achievement re-check inside
+	// RecordAction, the message_100 / message_500 badges.
+	if s.gamificationSvc != nil {
+		_, _, _, _ = s.gamificationSvc.RecordAction(ctx.userID, "send_message")
+	}
+
 	// Update conversation title if first message
 	if len(ctx.history) == 0 {
 		title := ctx.message
@@ -292,6 +316,12 @@ func (s *Service) recordSideEffects(ctx *sendContext) error {
 		_, _ = s.repo.CreateVocabulary(ctx.userID, output.Correction.Corrected, output.Correction.Original, "")
 		// Maintain the all-time cumulative counter on the subscription row.
 		_ = s.membership.IncrementCumulative(ctx.userID, "total_vocab_all")
+		// Fire the gamification action for saving a vocabulary word. This
+		// drives the "learn_vocabulary" daily task and the vocabulary_collector
+		// achievement.
+		if s.gamificationSvc != nil {
+			_, _, _, _ = s.gamificationSvc.RecordAction(ctx.userID, "save_vocabulary")
+		}
 	}
 
 	// Periodic memory update — guard against overlapping goroutines for the
@@ -378,6 +408,11 @@ func (s *Service) SaveVocabulary(userID int64, vietnamese, japanese, english, ch
 		return nil, err
 	}
 	_ = s.statsSvc.RecordVocabulary(userID)
+	// Manual vocabulary saves also feed the gamification pipeline so the
+	// "learn_vocabulary" daily task and vocabulary_collector badge progress.
+	if s.gamificationSvc != nil {
+		_, _, _, _ = s.gamificationSvc.RecordAction(userID, "save_vocabulary")
+	}
 	return vocab, nil
 }
 

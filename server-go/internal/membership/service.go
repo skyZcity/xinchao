@@ -210,11 +210,35 @@ func (s *Service) RecordMessage(userID int64) error {
 	return nil
 }
 
-// IncrementCumulative bumps an all-time counter (total_messages_all /
-// total_convs_all / total_vocab_all) by one. Maintained alongside the daily
-// counters so total-stats lookups are O(1) reads off the subscription row.
+// IncrementCumulative bumps an all-time counter maintained on the subscription
+// row (total_messages_all / total_convs_all / total_vocab_all /
+// total_cards_reviewed / total_grammar_points / total_decks_completed) by one.
 func (s *Service) IncrementCumulative(userID int64, field string) error {
 	return s.repo.IncrementCumulative(userID, field)
+}
+
+// SetAlphabetCompleted marks the user as having completed the Vietnamese (vi)
+// or Japanese (ja) alphabet/phonetics. Idempotent.
+func (s *Service) SetAlphabetCompleted(userID int64, lang string) error {
+	return s.repo.SetAlphabetCompleted(userID, lang)
+}
+
+// LearnGrammarPoint records that the user studied a grammar point (dedup by
+// grammar_id) and bumps the distinct total_grammar_points counter when new.
+func (s *Service) LearnGrammarPoint(userID int64, grammarID string) error {
+	return s.repo.LearnGrammarPoint(userID, grammarID)
+}
+
+// CompleteDeck records that the user reviewed every card in a deck at least
+// once and bumps the total_decks_completed counter when new.
+func (s *Service) CompleteDeck(userID, deckID int64) error {
+	return s.repo.CompleteDeck(userID, deckID)
+}
+
+// GetAllCumulativeStats returns every all-time counter for the user in a
+// single subscription-row read.
+func (s *Service) GetAllCumulativeStats(userID int64) (CumulativeStats, error) {
+	return s.repo.GetAllCumulativeStats(userID)
 }
 
 func (s *Service) CheckMessageLimit(userID int64) (bool, error) {

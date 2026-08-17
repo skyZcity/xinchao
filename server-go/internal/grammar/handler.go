@@ -5,16 +5,23 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/xinchao/server-go/internal/gamification"
+	"github.com/xinchao/server-go/internal/membership"
 	"github.com/xinchao/server-go/pkg/response"
 )
 
 type Handler struct {
 	aiBaseURL  string
 	httpClient *http.Client
+	// Optional gamification integration — fires when a user generates exercises
+	// for a grammar point (i.e. "learns" the point).
+	gamificationSvc *gamification.Service
+	membershipSvc   *membership.Service
 }
 
 func NewHandler(aiBaseURL string) *Handler {
@@ -33,6 +40,18 @@ func NewHandler(aiBaseURL string) *Handler {
 			},
 		},
 	}
+}
+
+// SetGamificationService attaches the gamification service so exercise
+// generation fires the "learn_grammar" action.
+func (h *Handler) SetGamificationService(g *gamification.Service) {
+	h.gamificationSvc = g
+}
+
+// SetMembershipService attaches the membership service so the distinct
+// grammar-points-learned counter can be maintained.
+func (h *Handler) SetMembershipService(m *membership.Service) {
+	h.membershipSvc = m
 }
 
 // ListGrammar returns grammar points for a language.
@@ -126,5 +145,20 @@ func (h *Handler) GenerateExercises(c *gin.Context) {
 		response.Error(c, http.StatusInternalServerError, "invalid response from exercise service")
 		return
 	}
+
+	// Fire gamification events for "learning" this grammar point: bump the
+	// daily "learn_grammar" task and the distinct grammar-points-learned
+	// counter (used by the grammar_10 / grammar_30 badges). Both are best-effort
+	// and never fail the user's request.
+	userID := c.GetInt64("userID")
+	if h.gamificationSvc != nil {
+		_, _, _, _ = h.gamificationSvc.RecordAction(userID, "learn_grammar")
+	}
+	if h.membershipSvc != nil {
+		if err := h.membershipSvc.LearnGrammarPoint(userID, point.ID); err != nil {
+			log.Printf("learn grammar point (userID=%d, grammar=%s): %v", userID, point.ID, err)
+		}
+	}
+
 	response.Success(c, result)
 }
