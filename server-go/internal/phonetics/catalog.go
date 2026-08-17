@@ -76,13 +76,20 @@ func GetTones(lang string) *Category {
 	}
 }
 
+// kanaByGroup caches jaKana keyed by their Group field so GetKanaByScript is an
+// O(1) map lookup instead of a linear scan over the entire kana catalog on
+// every request. Populated once at init.
+var kanaByGroup map[string][]Letter
+
+func init() {
+	m := make(map[string][]Letter)
+	for _, k := range jaKana {
+		m[k.Group] = append(m[k.Group], k)
+	}
+	kanaByGroup = m
+}
+
 // GetKanaByScript returns hiragana or katakana subsets for Japanese.
 func GetKanaByScript(script string) []Letter {
-	var result []Letter
-	for _, k := range jaKana {
-		if k.Group == script {
-			result = append(result, k)
-		}
-	}
-	return result
+	return kanaByGroup[script]
 }

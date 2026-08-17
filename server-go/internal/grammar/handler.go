@@ -20,8 +20,17 @@ type Handler struct {
 func NewHandler(aiBaseURL string) *Handler {
 	return &Handler{
 		aiBaseURL: aiBaseURL,
+		// Dedicated client with a tuned connection pool for forwarding exercise
+		// generation requests to the AI service. Reuses TCP connections across
+		// requests instead of the default Transport's MaxIdleConns=2.
 		httpClient: &http.Client{
 			Timeout: 60 * time.Second,
+			Transport: &http.Transport{
+				MaxIdleConns:        10,
+				MaxIdleConnsPerHost: 10,
+				IdleConnTimeout:     90 * time.Second,
+				TLSHandshakeTimeout: 10 * time.Second,
+			},
 		},
 	}
 }

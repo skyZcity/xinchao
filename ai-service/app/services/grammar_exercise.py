@@ -1,4 +1,9 @@
+import hashlib
 import json
+import time
+from typing import Optional
+
+from langchain_core.prompts import ChatPromptTemplate
 
 from app.core.llm import create_llm
 from app.schemas.grammar_exercise import (
@@ -8,6 +13,43 @@ from app.schemas.grammar_exercise import (
     GrammarExerciseResponse,
 )
 from app.services.openai import _extract_json as _extract_json_braces
+
+# Short-term cache for generated exercises. The LLM call is expensive and the
+# same grammar point (title + pattern + examples) always yields equivalent
+# exercises, so caching avoids redundant provider calls when a user retries or
+# when multiple users practice the same grammar point concurrently.
+_EXERCISE_CACHE_TTL = 3600
+_exercise_cache: dict[str, tuple[float, GrammarExerciseResponse]] = {}
+
+
+def _exercise_cache_key(req: GrammarExerciseRequest) -> str:
+    # Hash the stable fields that determine the output. Examples are included
+    # because two requests for the same grammar point with different example
+    # sentences should produce different exercises.
+    examples_sig = "|".join(
+        f"{e.target}:{e.chinese}:{e.pinyin or ''}" for e in (req.examples or [])
+    )
+    raw = f"{req.title}|{req.language}|{req.pattern}|{req.explanation}|{examples_sig}"
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def _cache_get(key: str) -> Optional[GrammarExerciseResponse]:
+    entry = _exercise_cache.get(key)
+    if entry is None:
+        return None
+    ts, resp = entry
+    if time.monotonic() - ts > _EXERCISE_CACHE_TTL:
+        _exercise_cache.pop(key, None)
+        return None
+    return resp
+
+
+def _cache_set(key: str, resp: GrammarExerciseResponse) -> None:
+    _exercise_cache[key] = (time.monotonic(), resp)
+    if len(_exercise_cache) > 256:
+        keys = list(_exercise_cache.keys())[: len(_exercise_cache) // 2]
+        for k in keys:
+            _exercise_cache.pop(k, None)
 
 SYSTEM_PROMPT = """你是一个语言教学专家。根据给定的语法点，生成练习题。
 
@@ -75,6 +117,11 @@ def _extract_json(text: str) -> dict | None:
 
 def generate_exercises(req: GrammarExerciseRequest) -> GrammarExerciseResponse:
     """Generate grammar exercises using LLM."""
+    key = _exercise_cache_key(req)
+    cached = _cache_get(key)
+    if cached is not None:
+        return cached
+
     # Build context from the grammar point
     examples_text = ""
     for ex in req.examples[:5]:
@@ -93,12 +140,11 @@ def generate_exercises(req: GrammarExerciseRequest) -> GrammarExerciseResponse:
 {examples_text}"""
 
     llm = create_llm(temperature=0.7, max_tokens=1500)
-    response = llm.invoke(
-        [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": user_prompt},
-        ]
+    prompt = ChatPromptTemplate.from_messages(
+        [("system", SYSTEM_PROMPT), ("user", "{input}")]
     )
+    chain = prompt | llm
+    response = chain.invoke({"input": user_prompt})
 
     data = _extract_json(response.content)
     if not data or "exercises" not in data:
@@ -116,4 +162,6 @@ def generate_exercises(req: GrammarExerciseRequest) -> GrammarExerciseResponse:
             )
         )
 
-    return GrammarExerciseResponse(exercises=exercises)
+    resp = GrammarExerciseResponse(exercises=exercises)
+    _cache_set(key, resp)
+    return resp

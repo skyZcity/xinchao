@@ -8,12 +8,13 @@ var catalog = map[string][]GrammarPoint{
 }
 
 // List returns all grammar points for a language, optionally filtered by level and topic.
+// The returned slice is read-only static data — callers must not mutate it.
 func List(lang string) []GrammarPoint {
 	points, ok := catalog[lang]
 	if !ok {
 		return nil
 	}
-	return append([]GrammarPoint(nil), points...)
+	return points
 }
 
 // ListFiltered returns grammar points filtered by level and/or topic.
@@ -36,18 +37,30 @@ func ListFiltered(lang, level, topic string) []GrammarPoint {
 	return result
 }
 
+// byLangByID indexes the catalog by (language, ID) so Get is an O(1) map
+// lookup instead of a linear scan on every exercise-generation request.
+// Built once at init.
+var byLangByID map[string]map[string]*GrammarPoint
+
+func init() {
+	m := make(map[string]map[string]*GrammarPoint, len(catalog))
+	for lang, points := range catalog {
+		inner := make(map[string]*GrammarPoint, len(points))
+		for i := range points {
+			inner[points[i].ID] = &points[i]
+		}
+		m[lang] = inner
+	}
+	byLangByID = m
+}
+
 // Get returns a single grammar point by language and ID.
 func Get(lang, id string) *GrammarPoint {
-	points, ok := catalog[lang]
+	byLang, ok := byLangByID[lang]
 	if !ok {
 		return nil
 	}
-	for _, p := range points {
-		if p.ID == id {
-			return &p
-		}
-	}
-	return nil
+	return byLang[id]
 }
 
 // SupportedLanguages returns the list of languages with grammar content.
