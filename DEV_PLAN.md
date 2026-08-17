@@ -1,6 +1,6 @@
 # XinChao 开发计划
 
-> 更新于 2026-08-17。Phase 1-7.3 已完成。统一学习路径 + AI 弱项推荐落地，Learn 门户三维度聚合（路径进度条 / 今日学习卡片 / 弱项分析）。
+> 更新于 2026-08-18。Phase 1-11 已完成。PWA 离线支持 + GitHub Actions CI/CD 落地，全栈可离线学习 + 自动化回归保障。
 
 ---
 
@@ -28,6 +28,8 @@
 | **统一学习路径 + 弱项推荐（/api/learn/path）** | ✅ | 跨模块进度聚合 + AI 弱项检测 + 下一步推荐（Phase 7.3） |
 | Furigana 注音工具（`漢{かん}字{じ}` → `<ruby>`） | ✅ | MessageCard/Flashcard/Vocabulary 复用 |
 | 前端测试（vitest + jsdom，53 测试） | ✅ | furigana / audio / i18n 三个模块 |
+| PWA 离线支持（vite-plugin-pwa + IndexedDB 数据缓存） | ✅ | 83 资源预缓存，闪卡/语法离线可用（Phase 11） |
+| CI/CD（GitHub Actions：lint → test → build → docker push） | ✅ | 三服务并行 CI + 多架构 release（Phase 11） |
 
 ### 技术栈
 
@@ -68,8 +70,8 @@
 | ~~**G-10**~~ | ~~**无弱项检测与个性化推荐**~~ | ~~AI 能力未充分利用~~ | ~~中~~ ✅ Phase 7.3 已修复 |
 | **G-4** | **无听力理解练习**：平台只有发音评分（说），没有听力理解（听） | 语言学习四大技能缺一 | 中（TTS 生成音频 + 选择题/听写 UI） | P1 |
 | **G-6** | **无 JLPT/VSTEP 模考**：日语和越南语能力考是核心用户目标，但无模拟测试 | 错失高价值用户群 | 中（题库 + 计时 + 评分 + 弱点分析） | P1 |
-| **G-7** | **无 PWA / 离线支持**：纯 Web SPA，无离线能力，闪卡/语法无法在无网时使用 | 移动端体验差，通勤场景流失 | 中（Vite PWA 插件 + IndexedDB 缓存） | P1 |
-| **G-8** | **无 CI/CD**：无自动化测试/构建/部署流水线 | 每次发布手工操作，回归风险高 | 中（GitHub Actions：lint → test → build → docker push） | P1 |
+| ~~**G-7**~~ | ~~**无 PWA / 离线支持**~~ | ~~移动端体验差，通勤场景流失~~ | ~~中~~ ✅ Phase 11 已修复 |
+| ~~**G-8**~~ | ~~**无 CI/CD**~~ | ~~每次发布手工操作，回归风险高~~ | ~~中~~ ✅ Phase 11 已修复 |
 
 ---
 
@@ -118,14 +120,39 @@
 
 ### Phase 7.4：前端测试框架（G-9）— ✅ 已完成
 
-**提交：** `test(web): Phase 7.4 — vitest + jsdom test framework (53 tests)`
-
 **完成内容：**
 - vitest + jsdom 测试框架搭建（setup file 中 mock speechSynthesis / Audio / URL）
 - furigana 模块 12 个测试（注音转换、ruby 标签生成、边界情况）
 - audio 模块 21 个测试（TTS 模式、速率选择、语音偏好、stopAll）
 - i18n 模块 20 个测试（t() / tLang() / setUILang / useUI）
 - 53 个测试全绿，为后续前端改动提供回归保障
+
+### Phase 11：平台与 DevOps（G-7 + G-8）— ✅ 已完成
+
+**提交：** `feat(pwa-ci): Phase 11 — PWA offline support + GitHub Actions CI/CD`
+
+**PWA（G-7）：**
+- `vite-plugin-pwa`（workbox generateSW）：83 个静态资源预缓存（~1.2 MB），应用壳离线可用
+- `src/utils/offline.ts`：IndexedDB 数据缓存层（`xinchao-offline` DB，5 分钟 TTL）
+  - `cacheDecks` / `cacheCards` / `cacheGrammarPoints` — 网络成功时镜像写入
+  - `getDecksFromCache` / `getCardsFromCache` / `getGrammarFromCache` — 离线降级读取
+  - `fetchWithOfflineFallback` — 统一包装函数（网络优先 → 缓存降级 → 抛 OFFLINE_NO_CACHE）
+- `api/learn.ts`：`listDecks` / `listCards` / `listGrammarPoints` 接入离线降级
+- `public/offline.html`：离线兜底页（显示状态 + 自动重连检测）
+- `index.html`：PWA meta 标签（theme-color、apple-touch-icon、description）
+- `vite.config.ts`：VitePWA 插件配置（manifest + workbox runtimeCaching network-first API）
+
+**CI/CD（G-8）：**
+- `.github/workflows/ci.yml`：push main / PR 触发，三服务并行：
+  - Go：`go vet` + `go test -race` + `go build` + Docker 冒烟构建
+  - Python：`py_compile` + Docker 冒烟构建
+  - Web：vue-tsc（容忍 4 个预存错误）+ vitest + vite build + Docker 冒烟构建
+  - pnpm store 缓存（key 基于 pnpm-lock.yaml）
+- `.github/workflows/release.yml`：语义化 tag（v*.*.*）触发：
+  - 多架构（linux/amd64, linux/arm64）Docker 镜像构建 + 推送 Docker Hub
+  - Buildx registry cache 加速
+  - GitHub Release 自动生成（changelog from git log）
+- `DEPLOY.md`：首次设置指南（Docker Hub secrets、打 tag 发布流程、PWA 测试方法）
 
 ---
 
@@ -205,9 +232,11 @@ Phase 11 (CI/CD) ──→ 所有后续 Phase 的部署自动化
 1. [x] **Phase 7.2**：语法 SRS 复习（G-3）— ✅ 已完成
 2. [x] **Phase 7.3**：统一学习路径（G-5 + G-10）— ✅ 已完成
 3. [x] **Phase 7.4**：前端测试框架（G-9）— ✅ 已完成
+4. [x] **Phase 11**：PWA + CI/CD（G-7 + G-8）— ✅ 已完成
 
 **下周：**
-4. [ ] **Phase 11**：PWA + CI/CD（G-7 + G-8）— 在 Phase 8+ 之前搭建基础设施
+5. [ ] **Phase 8**：听力与口语（G-4）— CI/CD 已就绪，可安全迭代
+6. [ ] **Phase 9**：JLPT/VSTEP 能力考模考（G-6）
 
 **本月内：**
 4. [ ] **Phase 8**：听力与口语（G-4）

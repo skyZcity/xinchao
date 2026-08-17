@@ -98,7 +98,7 @@ uvicorn main:app --port 8000
 
 ## Current Status
 
-Phase 1-7.4 completed. Full MVP + beginner learning expansion + performance pass + frontend testing:
+Phase 1-11 completed. Full MVP + beginner learning expansion + performance pass + frontend testing + PWA + CI/CD:
 
 - **Auth**: Email verification code, Google OAuth, JWT
 - **AI Chat**: 6 scenes, Socket.IO streaming, structured JSON, LangGraph workflow; parallel context lookups (profile/LLM/RAG/history)
@@ -117,6 +117,8 @@ Phase 1-7.4 completed. Full MVP + beginner learning expansion + performance pass
 - **Docker Deployment**: 5 services + nginx reverse proxy
 - **Perf**: connection pool tuning, dedicated proxy http clients, rate-limiter lock sharding, membership Redis cache, batch SRS/stats ops, streaming multipart uploads, LLM retry+timeout
 - **Frontend Testing**: vitest + jsdom + @vue/test-utils; 53 tests across furigana/audio/i18n modules; browser API mocks (speechSynthesis/Audio/URL) in `test/setup.ts`
+- **PWA Offline**: vite-plugin-pwa (workbox generateSW, 83 precached assets); IndexedDB data cache (`src/utils/offline.ts`) for flashcards/grammar with 5-min TTL; offline fallback page
+- **CI/CD**: GitHub Actions (`.github/workflows/ci.yml` + `release.yml`); lint → test → build for Go/Python/Vue; multi-arch Docker push on semver tag; pnpm store + Buildx registry cache
 
 ## Architecture Notes
 

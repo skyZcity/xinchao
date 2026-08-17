@@ -1,4 +1,9 @@
 import request from './index'
+import {
+  cacheDecks, cacheCards, cacheGrammarPoints,
+  getDecksFromCache, getCardsFromCache, getGrammarFromCache,
+  fetchWithOfflineFallback,
+} from '@/utils/offline'
 
 // --- Phonetics ---
 
@@ -67,7 +72,12 @@ export interface GrammarPoint {
 }
 
 export function listGrammarPoints(lang: string, level?: string, topic?: string): Promise<GrammarPoint[]> {
-  return request.get(`/grammar/${lang}/points`, { params: { level, topic } }).then(r => r.data)
+  const network = () => request.get(`/grammar/${lang}/points`, { params: { level, topic } }).then(r => r.data)
+  return fetchWithOfflineFallback(
+    network,
+    () => getGrammarFromCache() as Promise<GrammarPoint[] | null>,
+    (data) => cacheGrammarPoints(data),
+  )
 }
 
 export function getGrammarPoint(lang: string, id: string): Promise<GrammarPoint> {
@@ -141,11 +151,21 @@ export interface DeckStats {
 }
 
 export function listDecks(lang?: string): Promise<FlashcardDeck[]> {
-  return request.get('/flashcard/decks', { params: { language: lang } }).then(r => r.data)
+  const network = () => request.get('/flashcard/decks', { params: { language: lang } }).then(r => r.data)
+  return fetchWithOfflineFallback(
+    network,
+    () => getDecksFromCache() as Promise<FlashcardDeck[] | null>,
+    (data) => cacheDecks(data),
+  )
 }
 
 export function listCards(deckId: number, limit = 200): Promise<StudyCard[]> {
-  return request.get(`/flashcard/decks/${deckId}/cards`, { params: { limit } }).then(r => r.data)
+  const network = () => request.get(`/flashcard/decks/${deckId}/cards`, { params: { limit } }).then(r => r.data)
+  return fetchWithOfflineFallback(
+    network,
+    () => getCardsFromCache(deckId) as Promise<StudyCard[] | null>,
+    (data) => cacheCards(data),
+  )
 }
 
 export function getDueCards(deckId: number, limit = 20): Promise<ReviewCard[]> {
