@@ -81,6 +81,8 @@ cd ai-service && uvicorn main:app --port 8000  # Python AI on :8000
 pnpm install          # Install deps
 pnpm dev              # Dev server (port 3000)
 pnpm build            # Type-check + build (vue-tsc -b && vite build)
+pnpm test             # Run frontend tests (vitest run, 53 tests)
+pnpm test:watch       # Watch mode
 ```
 
 ### Go Backend (server-go/)
@@ -96,7 +98,7 @@ uvicorn main:app --port 8000
 
 ## Current Status
 
-Phase 1-6 completed. Full MVP + beginner learning expansion + performance pass:
+Phase 1-7.4 completed. Full MVP + beginner learning expansion + performance pass + frontend testing:
 
 - **Auth**: Email verification code, Google OAuth, JWT
 - **AI Chat**: 6 scenes, Socket.IO streaming, structured JSON, LangGraph workflow; parallel context lookups (profile/LLM/RAG/history)
@@ -114,6 +116,7 @@ Phase 1-6 completed. Full MVP + beginner learning expansion + performance pass:
 - **User LLM Settings**: Custom API Key/Base URL/Model per user
 - **Docker Deployment**: 5 services + nginx reverse proxy
 - **Perf**: connection pool tuning, dedicated proxy http clients, rate-limiter lock sharding, membership Redis cache, batch SRS/stats ops, streaming multipart uploads, LLM retry+timeout
+- **Frontend Testing**: vitest + jsdom + @vue/test-utils; 53 tests across furigana/audio/i18n modules; browser API mocks (speechSynthesis/Audio/URL) in `test/setup.ts`
 
 ## Architecture Notes
 
