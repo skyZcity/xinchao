@@ -4,32 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { listDecks, listCards } from '@/api/learn'
 import type { StudyCard } from '@/api/learn'
 import { playAudio } from '@/utils/audio'
+import { furiganaHTML } from '@/utils/furigana'
 import { t } from '@/i18n/ui'
-
-/**
- * Convert furigana notation like 漢{かん}字{じ} into HTML <ruby> tags.
- * Text immediately before {reading} becomes the <rb> base, {reading} becomes <rt>.
- * Plain text outside braces is emitted as-is.
- */
-function furiganaHTML(text: string): string {
-  if (!text) return ''
-  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  const parts: string[] = []
-  let remaining = text
-  // Match: optional plain text, then {reading}
-  const re = /^([^{}]*?)\{([^}]+)\}/
-  while (remaining) {
-    const m = remaining.match(re)
-    if (!m) {
-      parts.push(esc(remaining))
-      break
-    }
-    const [, base, reading] = m
-    parts.push(`<ruby>${esc(base)}<rt>${esc(reading)}</rt></ruby>`)
-    remaining = remaining.slice(m[0].length)
-  }
-  return parts.join('')
-}
 
 const route = useRoute()
 const router = useRouter()
@@ -37,7 +13,11 @@ const deckId = Number(route.query.deck_id)
 const deckTitle = ref((route.query.title as string) || '单词卡学习')
 const lang = ref((route.query.lang as string) || 'ja')
 
-const cards = ref<StudyCard[]>([])
+// Enrich each card with pre-rendered furigana HTML so the template never calls
+// furiganaHTML() on every re-render (flip, next/prev, progress tick).
+type StudyCardRow = StudyCard & { furiganaHtml?: string }
+
+const cards = ref<StudyCardRow[]>([])
 const currentIdx = ref(0)
 const isFlipped = ref(false)
 const loading = ref(true)
@@ -115,7 +95,10 @@ async function loadCards() {
     const decks = await listDecks(lang.value)
     const deck = decks.find(d => d.id === deckId)
     if (deck) deckTitle.value = deck.title
-    cards.value = await listCards(deckId)
+    cards.value = (await listCards(deckId)).map(c => ({
+      ...c,
+      furiganaHtml: c.furigana ? furiganaHTML(c.furigana) : undefined,
+    }))
   } catch {
     cards.value = []
   }
@@ -147,7 +130,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
 
     <!-- Finished -->
     <div v-else-if="finished" class="finished">
-      <div class="finished-icon">🎉</div>
+      <div class="finished-icon"></div>
       <h2 class="finished-title">{{ t('alphabet.finishedTitle') }}</h2>
       <p class="finished-stats">{{ t('alphabet.finishedStats', { count: cards.length }) }}</p>
       <div class="finished-actions">
@@ -180,7 +163,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
                 <span class="ipa-label">IPA</span> {{ currentCard.ipa }}
               </div>
               <!-- Furigana reading (ja) -->
-              <div v-if="currentCard?.furigana" class="card-furigana" v-html="furiganaHTML(currentCard.furigana)"></div>
+              <div v-if="currentCard?.furigana" class="card-furigana" v-html="currentCard.furiganaHtml"></div>
               <div v-if="currentCard?.pronunciation" class="card-pronunciation">
                 {{ currentCard.pronunciation }}
               </div>
@@ -272,14 +255,8 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
 .study-page {
   max-width: 640px;
   margin: 0 auto;
-  padding: 40px 20px 80px;
+  padding: 32px 20px 64px;
   min-height: 100vh;
-  animation: fadeInUp 0.6s ease;
-}
-
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 /* Header */
@@ -354,7 +331,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKey))
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
-  border-radius: 20px;
+  border-radius: 10px;
   display: flex;
   flex-direction: column;
   align-items: center;

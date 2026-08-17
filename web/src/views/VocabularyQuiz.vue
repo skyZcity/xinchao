@@ -4,22 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { getDueCards } from '@/api/learn'
 import type { ReviewCard } from '@/api/learn'
 import { playAudio } from '@/utils/audio'
-
-function furiganaHTML(text: string): string {
-  if (!text) return ''
-  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  const parts: string[] = []
-  let remaining = text
-  const re = /^([^{}]*?)\{([^}]+)\}/
-  while (remaining) {
-    const m = remaining.match(re)
-    if (!m) { parts.push(esc(remaining)); break }
-    const [, base, reading] = m
-    parts.push(`<ruby>${esc(base)}<rt>${esc(reading)}</rt></ruby>`)
-    remaining = remaining.slice(m[0].length)
-  }
-  return parts.join('')
-}
+import { furiganaHTML } from '@/utils/furigana'
 
 const route = useRoute()
 const router = useRouter()
@@ -31,12 +16,12 @@ const lang = ref((route.query.lang as string) || 'ja')
 type QuizMode = 'meaning' | 'listening'
 const quizMode = ref<QuizMode>('meaning')
 
-const cards = ref<ReviewCard[]>([])
+const cards = ref<(ReviewCard & { furiganaHtml?: string })[]>([])
 const currentIdx = ref(0)
 const loading = ref(true)
 
 // Question state
-const question = ref<ReviewCard | null>(null)
+const question = ref<(ReviewCard & { furiganaHtml?: string }) | null>(null)
 const options = ref<ReviewCard[]>([])
 const selected = ref<ReviewCard | null>(null)
 const showAnswer = ref(false)
@@ -120,7 +105,10 @@ async function loadData() {
   loading.value = true
   try {
     if (deckId) {
-      cards.value = await getDueCards(deckId, 20)
+      cards.value = (await getDueCards(deckId, 20)).map(c => ({
+        ...c,
+        furiganaHtml: c.furigana ? furiganaHTML(c.furigana) : undefined,
+      }))
     } else {
       cards.value = []
     }
@@ -152,7 +140,7 @@ onMounted(loadData)
         :class="{ active: quizMode === 'meaning' }"
         @click="quizMode = 'meaning'; loadData()"
       >
-        📖 看词选义
+        看词选义
       </button>
       <button
         class="mode-btn"
@@ -166,15 +154,15 @@ onMounted(loadData)
     <!-- Stats bar -->
     <div class="stats-bar">
       <span class="stat-item">✅ {{ score }}/{{ total }}</span>
-      <span class="stat-item">🔥 连对 {{ streak }}</span>
-      <span v-if="bestStreak > 1" class="stat-item">🏆 最佳 {{ bestStreak }}</span>
+      <span class="stat-item">连对 {{ streak }}</span>
+      <span v-if="bestStreak > 1" class="stat-item">最佳 {{ bestStreak }}</span>
     </div>
 
     <div v-if="loading" class="loading">加载中...</div>
 
     <!-- No cards -->
     <div v-else-if="cards.length === 0" class="empty">
-      <div class="empty-icon">📚</div>
+      <div class="empty-icon"></div>
       <h2 class="empty-title">没有可测验的词汇</h2>
       <p class="empty-desc">请先在单词卡中添加词汇</p>
       <button class="back-btn-primary" @click="goBack">返回卡组列表</button>
@@ -182,7 +170,7 @@ onMounted(loadData)
 
     <!-- Quiz finished -->
     <div v-else-if="currentIdx >= cards.length && showAnswer" class="finished">
-      <div class="finished-icon">🎉</div>
+      <div class="finished-icon"></div>
       <h2 class="finished-title">测验完成！</h2>
       <div class="finished-stats">
         <div class="fs-card">
@@ -216,7 +204,7 @@ onMounted(loadData)
           <div v-if="quizMode === 'meaning'" class="question-content">
             <div class="q-word">{{ question.front_text }}</div>
             <div v-if="question.ipa" class="q-ipa"><span class="ipa-label">IPA</span> {{ question.ipa }}</div>
-            <div v-if="question.furigana" class="q-furigana" v-html="furiganaHTML(question.furigana)"></div>
+            <div v-if="question.furigana" class="q-furigana" v-html="question.furiganaHtml"></div>
             <div v-if="question.pronunciation" class="q-pronunciation">{{ question.pronunciation }}</div>
             <button class="play-btn" @click="play(question.front_text)">🔊</button>
           </div>
@@ -291,14 +279,8 @@ onMounted(loadData)
 .quiz-page {
   max-width: 640px;
   margin: 0 auto;
-  padding: 40px 20px;
+  padding: 32px 20px;
   min-height: 100vh;
-  animation: fadeInUp 0.6s ease;
-}
-
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 /* Header */
@@ -385,9 +367,9 @@ onMounted(loadData)
 }
 
 .question-card {
-  background: linear-gradient(135deg, #FF6B45, #FF8A65);
-  border-radius: 24px;
-  padding: 40px 24px;
+  background: #FF6B45;
+  border-radius: 12px;
+  padding: 32px 24px;
   text-align: center;
   box-shadow: 0 8px 32px rgba(255, 107, 69, 0.3);
   min-height: 160px;
@@ -484,10 +466,10 @@ ruby { ruby-position: over; }
 .option-card {
   padding: 18px 16px;
   border: 2px solid var(--color-border);
-  border-radius: 16px;
+  border-radius: 8px;
   background: #fff;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -496,9 +478,8 @@ ruby { ruby-position: over; }
 }
 
 .option-card:hover {
-  border-color: var(--color-primary);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  border-color: #CBD5E1;
+  box-shadow: var(--shadow-sm);
 }
 
 .option-card.selected {
@@ -590,12 +571,11 @@ ruby { ruby-position: over; }
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: opacity 0.15s ease;
 }
 
 .back-btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  opacity: 0.9;
 }
 
 /* Explanation after answering */
@@ -605,7 +585,6 @@ ruby { ruby-position: over; }
   background: #F9FAFB;
   border-radius: 14px;
   border: 1px solid #E5E7EB;
-  animation: fadeInUp 0.3s ease;
 }
 
 .explanation-header {

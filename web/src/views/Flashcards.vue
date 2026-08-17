@@ -62,10 +62,10 @@ onMounted(loadData)
   <div class="flashcards-page">
     <div class="page-header">
       <button class="back-btn" @click="router.push({ path: '/learn', query: { lang: lang } })">← 返回学习中心</button>
-      <h1 class="page-title">🃏 单词卡</h1>
+      <h1 class="page-title">单词卡</h1>
       <p class="page-desc">间隔重复记忆，高效掌握词汇</p>
       <button class="reset-btn" :loading="resetting" @click="handleReset">
-        🔄 重置进度
+        重置进度
       </button>
     </div>
 
@@ -91,14 +91,13 @@ onMounted(loadData)
         class="deck-card"
         @click="goReview(deck)"
       >
-        <div class="deck-icon">📘</div>
         <div class="deck-info">
           <h3 class="deck-title">{{ deck.title }}</h3>
           <p class="deck-desc">{{ deck.description }}</p>
           <div class="deck-stats">
             <span>{{ deck.total_cards }} 词</span>
             <span v-if="deck.due_cards > 0" class="due-badge">{{ deck.due_cards }} 待复习</span>
-            <span v-else class="done-badge">✅ 已完成</span>
+            <span v-else class="done-badge">已完成</span>
           </div>
           <div class="progress-bar">
             <div class="progress-fill" :style="{ width: progressPercent(deck) + '%' }"></div>
@@ -106,13 +105,12 @@ onMounted(loadData)
           <div class="progress-text">{{ progressPercent(deck) }}%</div>
         </div>
         <div class="deck-actions" @click.stop>
-          <button class="action-btn study-btn" @click="goStudy(deck)" title="学习模式">📖</button>
-          <button class="action-btn review-btn" @click="goReview(deck)" title="复习模式">🔄</button>
+          <button class="action-btn study-btn" @click="goStudy(deck)" title="学习模式"></button>
+          <button class="action-btn review-btn" @click="goReview(deck)" title="复习模式"></button>
         </div>
       </div>
 
       <div v-if="decks.length === 0" class="empty">
-        <span class="empty-icon">🃏</span>
         <p>暂无单词卡组</p>
       </div>
     </div>
@@ -123,18 +121,12 @@ onMounted(loadData)
 .flashcards-page {
   max-width: 800px;
   margin: 0 auto;
-  padding: 40px 20px;
-  animation: fadeInUp 0.6s ease;
-}
-
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+  padding: 32px 20px;
 }
 
 .page-header {
   text-align: center;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .back-btn {
@@ -156,7 +148,7 @@ onMounted(loadData)
 }
 
 .page-title {
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 800;
   color: var(--color-text);
   margin: 0 0 8px;
@@ -224,19 +216,18 @@ onMounted(loadData)
 .deck-card {
   display: flex;
   gap: 16px;
-  padding: 20px;
+  padding: 18px;
   background: #fff;
-  border-radius: 16px;
+  border-radius: 10px;
   border: 1px solid var(--color-border);
   cursor: pointer;
-  transition: all 0.3s;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   position: relative;
 }
 
 .deck-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
-  border-color: transparent;
+  border-color: #CBD5E1;
+  box-shadow: var(--shadow-sm);
 }
 
 .deck-actions {
@@ -252,17 +243,17 @@ onMounted(loadData)
   width: 36px;
   height: 36px;
   border: none;
-  border-radius: 10px;
-  font-size: 16px;
+  border-radius: 8px;
+  font-size: 14px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background 0.2s;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .action-btn:hover {
-  transform: scale(1.1);
+  filter: brightness(0.92);
 }
 
 .study-btn {
@@ -332,7 +323,7 @@ onMounted(loadData)
 
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #10B981, #34D399);
+  background: #10B981;
   border-radius: 3px;
   transition: width 0.3s;
 }

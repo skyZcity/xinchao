@@ -144,8 +144,8 @@ export function listDecks(lang?: string): Promise<FlashcardDeck[]> {
   return request.get('/flashcard/decks', { params: { language: lang } }).then(r => r.data)
 }
 
-export function listCards(deckId: number): Promise<StudyCard[]> {
-  return request.get(`/flashcard/decks/${deckId}/cards`).then(r => r.data)
+export function listCards(deckId: number, limit = 200): Promise<StudyCard[]> {
+  return request.get(`/flashcard/decks/${deckId}/cards`, { params: { limit } }).then(r => r.data)
 }
 
 export function getDueCards(deckId: number, limit = 20): Promise<ReviewCard[]> {

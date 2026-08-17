@@ -43,25 +43,19 @@ func (s *Service) SubmitReview(userID, cardID, deckID int64, quality int) (*Revi
 		return nil, fmt.Errorf("quality must be 0-5, got %d", quality)
 	}
 
-	// Get current review state
-	review, err := s.repo.GetReview(userID, cardID)
-	if err != nil {
-		return nil, fmt.Errorf("get review: %w", err)
-	}
-
-	// Calculate new SRS values
-	ef, interval, reps := SM2Schedule(quality, review.EaseFactor, review.Interval, review.Repetitions)
-
 	now := time.Now()
-	review.EaseFactor = ef
-	review.Interval = interval
-	review.Repetitions = reps
-	review.NextReview = now.AddDate(0, 0, interval).Truncate(24 * time.Hour)
-	review.LastReview = &now
 
-	if err := s.repo.UpsertReview(review); err != nil {
-		return nil, fmt.Errorf("save review: %w", err)
+	// Single round-trip: the repository reads the current SRS state, applies
+	// the SM-2 scheduling formula, and upserts the updated row atomically.
+	// Previously this was GetReview (SELECT) + UpsertReview (UPSERT) — two
+	// round-trips with a read-modify-write race window.
+	if err := s.repo.SubmitReview(userID, cardID, deckID, quality, now); err != nil {
+		return nil, fmt.Errorf("submit review: %w", err)
 	}
+
+	// Re-read the updated row so we can return the new state to the caller.
+	// This is a best-effort read; if it fails we still succeeded above.
+	review, _ := s.repo.GetReview(userID, cardID)
 
 	// Fire gamification event
 	if s.eventCallback != nil {
@@ -78,32 +72,32 @@ func (s *Service) GetDeckStats(userID, deckID int64) (*DeckStats, error) {
 
 // AddFromVocabulary imports vocabulary words into a flashcard deck.
 func (s *Service) AddFromVocabulary(userID, deckID int64, vocab []VocabImport) (int, error) {
-	deck, err := s.repo.GetDeckByID(deckID)
-	if err != nil {
-		return 0, fmt.Errorf("get deck: %w", err)
+	if len(vocab) == 0 {
+		return 0, nil
 	}
-
-	added := 0
-	for _, v := range vocab {
-		card := &Card{
-			DeckID:        deckID,
-			FrontText:     v.FrontText,
-			BackText:      v.BackText,
-			Pronunciation: v.Pronunciation,
-		}
-		if err := s.repo.SeedCard(card); err != nil {
-			return added, fmt.Errorf("seed card: %w", err)
-		}
-		_ = deck // language info available for future validation
-		added++
+	// Batch the card INSERT into a single multi-row query instead of one
+	// round-trip per card. ON CONFLICT (deck_id, front_text) DO NOTHING makes
+	// this idempotent, so re-imports are safe.
+	cards := make([]*Card, 0, len(vocab))
+	for i, v := range vocab {
+		cards = append(cards, &Card{
+			DeckID:             deckID,
+			FrontText:          v.FrontText,
+			BackText:           v.BackText,
+			Pronunciation:      v.Pronunciation,
+			SortOrder:          i + 1,
+		})
+	}
+	if err := s.repo.BatchSeedCards(cards); err != nil {
+		return 0, fmt.Errorf("batch seed cards: %w", err)
 	}
 
 	// Ensure review entries for all newly added cards
 	if _, err := s.repo.EnsureReviewsForDeck(userID, deckID); err != nil {
-		return added, fmt.Errorf("ensure reviews: %w", err)
+		return 0, fmt.Errorf("ensure reviews: %w", err)
 	}
 
-	return added, nil
+	return len(vocab), nil
 }
 
 // VocabImport is a simplified vocabulary entry for flashcard import.

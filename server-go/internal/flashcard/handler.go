@@ -33,7 +33,18 @@ func (h *Handler) ListDecks(c *gin.Context) {
 		decks = []Deck{}
 	}
 
-	// Attach stats for each deck
+	// Attach stats for all decks in two batched queries instead of 2N
+	// round-trips (one GetDeckStats call per deck).
+	deckIDs := make([]int64, 0, len(decks))
+	for _, d := range decks {
+		deckIDs = append(deckIDs, d.ID)
+	}
+	batch, err := h.repo.BatchDeckStats(userID, deckIDs)
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "list decks failed")
+		return
+	}
+
 	type DeckWithStats struct {
 		Deck
 		TotalCards  int `json:"total_cards"`
@@ -43,24 +54,20 @@ func (h *Handler) ListDecks(c *gin.Context) {
 
 	result := make([]DeckWithStats, len(decks))
 	for i, d := range decks {
-		stats, err := h.svc.GetDeckStats(userID, d.ID)
-		if err != nil {
-			result[i] = DeckWithStats{Deck: d}
-			continue
-		}
+		s := batch[d.ID]
 		result[i] = DeckWithStats{
 			Deck:         d,
-			TotalCards:   stats.TotalCards,
-			LearnedCards: stats.LearnedCards,
-			DueCards:     stats.DueCards,
+			TotalCards:   s.TotalCards,
+			LearnedCards: s.LearnedCards,
+			DueCards:     s.DueCards,
 		}
 	}
 
 	response.Success(c, result)
 }
 
-// ListCards returns all cards in a deck.
-// GET /api/flashcard/decks/:id/cards
+// ListCards returns cards in a deck, paginated.
+// GET /api/flashcard/decks/:id/cards?limit=50&offset=0
 func (h *Handler) ListCards(c *gin.Context) {
 	deckID, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
@@ -68,7 +75,20 @@ func (h *Handler) ListCards(c *gin.Context) {
 		return
 	}
 
-	cards, err := h.repo.ListCardsByDeck(deckID)
+	limit := 50
+	if l := c.Query("limit"); l != "" {
+		if parsed, err := strconv.Atoi(l); err == nil && parsed > 0 && parsed <= 200 {
+			limit = parsed
+		}
+	}
+	offset := 0
+	if o := c.Query("offset"); o != "" {
+		if parsed, err := strconv.Atoi(o); err == nil && parsed >= 0 {
+			offset = parsed
+		}
+	}
+
+	cards, err := h.repo.ListCardsByDeck(deckID, limit, offset)
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, "list cards failed")
 		return

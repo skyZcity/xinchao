@@ -4,23 +4,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { getDueCards, submitReview, listCards, resetFlashcardProgress } from '@/api/learn'
 import type { ReviewCard, StudyCard } from '@/api/learn'
 import { playAudio } from '@/utils/audio'
+import { furiganaHTML } from '@/utils/furigana'
 
 /** Convert furigana notation 漢{かん} into <ruby>漢<rt>かん</rt></ruby>. */
-function furiganaHTML(text: string): string {
-  if (!text) return ''
-  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  const parts: string[] = []
-  let remaining = text
-  const re = /^([^{}]*?)\{([^}]+)\}/
-  while (remaining) {
-    const m = remaining.match(re)
-    if (!m) { parts.push(esc(remaining)); break }
-    const [, base, reading] = m
-    parts.push(`<ruby>${esc(base)}<rt>${esc(reading)}</rt></ruby>`)
-    remaining = remaining.slice(m[0].length)
-  }
-  return parts.join('')
-}
 
 const route = useRoute()
 const router = useRouter()
@@ -28,7 +14,16 @@ const deckId = Number(route.query.deck_id)
 const deckTitle = ref((route.query.title as string) || '单词卡')
 const lang = ref((route.query.lang as string) || 'vi')
 
-const cards = ref<ReviewCard[]>([])
+// Enriched card types carry pre-rendered furigana HTML so the template never
+// calls furiganaHTML() on every re-render (flip, next/prev, progress tick).
+type ReviewCardRow = ReviewCard & { furiganaHtml?: string }
+type StudyCardRow = StudyCard & { furiganaHtml?: string }
+
+function enrichFurigana<T extends { furigana: string }>(c: T): T & { furiganaHtml?: string } {
+  return { ...c, furiganaHtml: c.furigana ? furiganaHTML(c.furigana) : undefined }
+}
+
+const cards = ref<ReviewCardRow[]>([])
 const currentIdx = ref(0)
 const isFlipped = ref(false)
 const loading = ref(true)
@@ -39,7 +34,7 @@ const showExampleTrans = ref(false)
 
 // Browse-all fallback: when no cards are due, fall back to browsing all cards in the deck.
 const browseMode = ref(false)
-const browseCards = ref<StudyCard[]>([])
+const browseCards = ref<StudyCardRow[]>([])
 const browseIdx = ref(0)
 const browseFlipped = ref(false)
 const resetting = ref(false)
@@ -104,7 +99,7 @@ function goQuiz() {
 async function loadCards() {
   loading.value = true
   try {
-    cards.value = await getDueCards(deckId, 20)
+    cards.value = (await getDueCards(deckId, 20)).map(enrichFurigana)
   } catch { cards.value = [] }
   loading.value = false
 }
@@ -113,7 +108,7 @@ async function loadAllCards() {
   loading.value = true
   browseMode.value = true
   try {
-    browseCards.value = await listCards(deckId)
+    browseCards.value = (await listCards(deckId)).map(enrichFurigana)
     browseIdx.value = 0
     browseFlipped.value = false
   } catch { browseCards.value = [] }
@@ -125,7 +120,7 @@ async function resetProgress() {
   try {
     await resetFlashcardProgress()
     // Reset local SRS state by reloading due cards (now all will be due again)
-    cards.value = await getDueCards(deckId, 20)
+    cards.value = (await getDueCards(deckId, 20)).map(enrichFurigana)
     browseMode.value = false
     currentIdx.value = 0
     isFlipped.value = false
@@ -168,7 +163,7 @@ onMounted(loadCards)
       <button class="back-btn" @click="goBack">← 返回</button>
       <h1 class="deck-name">{{ deckTitle }}</h1>
       <div class="header-actions">
-        <button class="quiz-btn" @click="goQuiz" title="测验模式">📝</button>
+        <button class="quiz-btn" @click="goQuiz" title="测验模式"></button>
         <span class="progress-text">{{ progress }}</span>
       </div>
     </div>
@@ -177,7 +172,7 @@ onMounted(loadCards)
 
     <!-- Finished -->
     <div v-else-if="finished" class="finished">
-      <div class="finished-icon">🎉</div>
+      <div class="finished-icon"></div>
       <h2 class="finished-title">复习完成！</h2>
       <p class="finished-stats">已复习 {{ sessionReviewed }} 张卡片，正确 {{ sessionCorrect }} 张</p>
       <button class="back-btn-primary" @click="goBack">返回卡组列表</button>
@@ -189,7 +184,7 @@ onMounted(loadCards)
       <h2 class="empty-title">没有待复习的卡片</h2>
       <p class="empty-desc">所有卡片的复习都已完成！你可以浏览全部卡片，或重置进度重新开始。</p>
       <div class="empty-actions">
-        <button class="action-btn primary" @click="loadAllCards">📖 浏览全部卡片</button>
+        <button class="action-btn primary" @click="loadAllCards">浏览全部卡片</button>
         <button class="action-btn" @click="resetProgress" :disabled="resetting">
           {{ resetting ? '重置中…' : '🔄 重置进度' }}
         </button>
@@ -208,10 +203,10 @@ onMounted(loadCards)
           <div class="card-front">
             <div class="card-text">{{ browseCurrent?.front_text }}</div>
             <div v-if="browseCurrent?.ipa" class="card-ipa"><span class="ipa-label">IPA</span> {{ browseCurrent.ipa }}</div>
-            <div v-if="browseCurrent?.furigana" class="card-furigana" v-html="furiganaHTML(browseCurrent.furigana)"></div>
+            <div v-if="browseCurrent?.furigana" class="card-furigana" v-html="browseCurrent.furiganaHtml"></div>
             <div v-if="browseCurrent?.pronunciation" class="card-pronunciation">{{ browseCurrent.pronunciation }}</div>
             <button class="play-btn" @click.stop="play">🔊</button>
-            <div class="flip-hint">👆 点击翻转</div>
+            <div class="flip-hint">点击翻转</div>
           </div>
           <div class="card-back">
             <div class="back-label">释义</div>
@@ -256,10 +251,10 @@ onMounted(loadCards)
           <div class="card-front">
             <div class="card-text">{{ currentCard?.front_text }}</div>
             <div v-if="currentCard?.ipa" class="card-ipa"><span class="ipa-label">IPA</span> {{ currentCard.ipa }}</div>
-            <div v-if="currentCard?.furigana" class="card-furigana" v-html="furiganaHTML(currentCard.furigana)"></div>
+            <div v-if="currentCard?.furigana" class="card-furigana" v-html="currentCard.furiganaHtml"></div>
             <div v-if="currentCard?.pronunciation" class="card-pronunciation">{{ currentCard.pronunciation }}</div>
             <button class="play-btn" @click.stop="play">🔊</button>
-            <div class="flip-hint">👆 点击翻转</div>
+            <div class="flip-hint">点击翻转</div>
           </div>
           <div class="card-back">
             <div class="back-label">答案</div>
@@ -314,13 +309,7 @@ onMounted(loadCards)
 .review-page {
   max-width: 600px;
   margin: 0 auto;
-  padding: 40px 20px;
-  animation: fadeInUp 0.6s ease;
-}
-
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+  padding: 32px 20px;
 }
 
 .review-header {
@@ -521,7 +510,7 @@ onMounted(loadCards)
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
-  border-radius: 20px;
+  border-radius: 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
