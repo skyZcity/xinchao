@@ -163,3 +163,40 @@ export function getDeckStats(deckId: number): Promise<DeckStats> {
 export function resetFlashcardProgress(): Promise<any> {
   return request.delete('/flashcard/reset').then(r => r.data)
 }
+
+// ─── Grammar SRS ─────────────────────────────────────────────────────────────
+
+export interface GrammarReviewInfo {
+  grammar_id: string
+  title: string
+  language: string
+  level: string
+  jlpt_level?: string
+  topic: string
+  pattern?: string
+  explanation?: string
+  ease_factor: number
+  interval: number
+  repetitions: number
+  next_review: string
+  last_review?: string
+}
+
+export interface GrammarReviewResult {
+  id: number
+  user_id: number
+  grammar_id: string
+  ease_factor: number
+  interval: number
+  repetitions: number
+  next_review: string
+  last_review: string
+}
+
+export function getDueGrammarPoints(lang: string, limit = 20): Promise<GrammarReviewInfo[]> {
+  return request.get(`/grammar/${lang}/due`, { params: { limit } }).then(r => r.data)
+}
+
+export function submitGrammarReview(lang: string, grammarId: string, quality: number): Promise<GrammarReviewResult> {
+  return request.post(`/grammar/${lang}/review`, { grammar_id: grammarId, quality }).then(r => r.data)
+}

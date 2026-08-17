@@ -260,6 +260,8 @@ func actionToTaskType(action string) string {
 		return "review_cards"
 	case "learn_grammar":
 		return "learn_grammar"
+	case "review_grammar":
+		return "review_grammar"
 	case "learn_alphabet":
 		return "learn_alphabet"
 	default:

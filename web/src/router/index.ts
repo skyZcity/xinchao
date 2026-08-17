@@ -98,6 +98,11 @@ const router = createRouter({
       component: () => import('@/views/GrammarDetail.vue'),
     },
     {
+      path: '/learn/grammar/review',
+      name: 'GrammarReview',
+      component: () => import('@/views/GrammarReview.vue'),
+    },
+    {
       path: '/learn/flashcards',
       name: 'Flashcards',
       component: () => import('@/views/Flashcards.vue'),

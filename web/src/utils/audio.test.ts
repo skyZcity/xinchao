@@ -142,10 +142,8 @@ describe('stopAll', () => {
     // currentAudio reference. Do NOT await — we want to catch it mid-play.
     const pending = playAudio('tạm biệt', 'vi', 0.95)
 
-    // The mock Audio.play() resolves on a microtask; pause before it settles.
-    const audio = (globalThis as any).__currentAudioForTest
-    // We can't reach the private currentAudio directly; instead verify that a
-    // subsequent stopAll() call clears the speech queue (the observable effect).
+    // The mock Audio.play() resolves on a microtask; we call stopAll() before
+    // it settles to verify the speech queue is cleared (the observable effect).
     stopAll()
     expect(utterances()).toHaveLength(0)
 
@@ -182,7 +180,6 @@ describe('playAudio', () => {
 
   it('falls back to the default rate (0.92) when tts_rate is not saved', async () => {
     localStorage.setItem('tts_mode', 'local')
-    const speakSpy = vi.spyOn(speechSynthesis(), 'speak')
 
     // When tts_rate is absent, playAudio defaults savedRate to 0.92, which is
     // then passed to getNaturalRate as savedRate — and savedRate always wins.
@@ -198,7 +195,6 @@ describe('playAudio', () => {
   it('uses the saved tts_rate when present', async () => {
     localStorage.setItem('tts_mode', 'local')
     localStorage.setItem('tts_rate', '1.10')
-    const speakSpy = vi.spyOn(speechSynthesis(), 'speak')
 
     await playAudio('xin chào', 'vi')
 
@@ -207,7 +203,6 @@ describe('playAudio', () => {
 
   it('passes the explicit rate argument through', async () => {
     localStorage.setItem('tts_mode', 'local')
-    const speakSpy = vi.spyOn(speechSynthesis(), 'speak')
 
     await playAudio('xin chào', 'vi', 0.88)
 

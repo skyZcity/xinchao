@@ -170,6 +170,12 @@ func main() {
 	grammarHandler.SetGamificationService(gamificationService)
 	grammarHandler.SetMembershipService(membershipService)
 
+	// Grammar SRS — spaced-repetition review for grammar points.
+	grammarRepo := grammar.NewRepository(db)
+	grammarSvc := grammar.NewService(grammarRepo)
+	grammarSvc.SetGamificationService(gamificationService)
+	grammarHandler.SetGrammarService(grammarSvc)
+
 	// Wire phonetics catalog reads into gamification (learn_alphabet action +
 	// alphabet completion flags for the beginner alphabet_master_* badges).
 	phoneticsHandler.SetGamificationService(gamificationService)
@@ -293,6 +299,9 @@ func main() {
 		api.GET("/grammar/:lang/points", grammarHandler.ListGrammar)
 		api.GET("/grammar/:lang/points/:id", grammarHandler.GetGrammar)
 		api.POST("/grammar/:lang/exercises", grammarHandler.GenerateExercises)
+		// Grammar SRS review
+		api.GET("/grammar/:lang/due", grammarHandler.GetDueGrammar)
+		api.POST("/grammar/:lang/review", grammarHandler.SubmitGrammarReview)
 
 		// Beginner learning routes — flashcard SRS
 		api.GET("/flashcard/decks", flashcardHandler.ListDecks)

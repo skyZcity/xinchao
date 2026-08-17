@@ -53,6 +53,7 @@ var TaskTemplates = []struct {
 	{"play_audio", 3, 5},
 	{"review_cards", 5, 10},
 	{"learn_grammar", 1, 10},
+	{"review_grammar", 5, 10},
 	{"learn_alphabet", 1, 15},
 }
 

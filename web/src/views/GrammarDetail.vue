@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getGrammarPoint, generateExercises } from '@/api/learn'
+import { getGrammarPoint, generateExercises, submitGrammarReview } from '@/api/learn'
 import type { GrammarPoint, Exercise } from '@/api/learn'
 import { playAudio } from '@/utils/audio'
 
@@ -20,6 +20,12 @@ const currentIdx = ref(0)
 const selectedOption = ref('')
 const showAnswer = ref(false)
 const score = ref(0)
+
+// SRS review state
+const inReview = ref(false)
+const nextReviewDate = ref('')
+const reviewLoading = ref(false)
+const reviewMsg = ref('')
 
 const topicLabels: Record<string, string> = {
   classifiers: '量词', tense: '时态', negation: '否定', 'question-words': '疑问词',
@@ -94,6 +100,39 @@ function closeExercises() {
   showExercises.value = false
 }
 
+// ─── SRS Review ──────────────────────────────────────────────────────────────
+
+/**
+ * Add this grammar point to the SRS review queue.
+ * Submits an initial "perfect recall" (quality=5) review so the point
+ * lands with interval=1 day, repetitions=1 — i.e. due tomorrow.
+ */
+async function addToReview() {
+  if (!point.value || reviewLoading.value) return
+  reviewLoading.value = true
+  reviewMsg.value = ''
+  try {
+    await submitGrammarReview(lang.value, point.value.id, 5)
+    inReview.value = true
+    nextReviewDate.value = tomorrowStr()
+    reviewMsg.value = '✅ 已加入复习，下次复习：明天'
+  } catch {
+    reviewMsg.value = '加入复习失败，请稍后重试'
+  }
+  reviewLoading.value = false
+  setTimeout(() => { reviewMsg.value = '' }, 3000)
+}
+
+function tomorrowStr() {
+  const d = new Date()
+  d.setDate(d.getDate() + 1)
+  return d.toISOString().slice(0, 10)
+}
+
+function goToGrammarReview() {
+  router.push({ path: '/learn/grammar/review', query: { lang: lang.value } })
+}
+
 onMounted(loadDetail)
 </script>
 
@@ -163,6 +202,27 @@ onMounted(loadDetail)
         >
           {{ exerciseLoading ? '生成中...' : '开始练习' }}
         </button>
+      </div>
+
+      <!-- SRS Review section -->
+      <div class="srs-section">
+        <div v-if="!inReview" class="srs-row">
+          <span class="srs-hint">学完后加入间隔重复，防止遗忘</span>
+          <button
+            class="srs-btn"
+            :disabled="reviewLoading"
+            @click="addToReview"
+          >
+            {{ reviewLoading ? '加入中...' : '加入复习' }}
+          </button>
+        </div>
+        <div v-else class="srs-row srs-active">
+          <span class="srs-hint">✅ 已在复习队列 · 下次 <strong>{{ nextReviewDate }}</strong></span>
+          <button class="srs-btn srs-review-btn" @click="goToGrammarReview">
+            立即复习 →
+          </button>
+        </div>
+        <p v-if="reviewMsg" class="srs-msg">{{ reviewMsg }}</p>
       </div>
     </template>
 
@@ -375,6 +435,64 @@ onMounted(loadDetail)
 .exercise-section {
   text-align: center;
   margin-top: 32px;
+}
+
+/* SRS Review section */
+.srs-section {
+  margin-top: 16px;
+  padding: 16px 20px;
+  background: rgba(16, 185, 129, 0.04);
+  border-radius: 12px;
+  border: 1px solid rgba(16, 185, 129, 0.15);
+}
+
+.srs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.srs-row.srs-active {
+  background: rgba(16, 185, 129, 0.06);
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+.srs-hint {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  flex: 1;
+  min-width: 0;
+}
+
+.srs-btn {
+  padding: 8px 20px;
+  background: #10B981;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.2s;
+  white-space: nowrap;
+}
+
+.srs-btn:hover { opacity: 0.85; }
+.srs-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.srs-review-btn {
+  background: #6D5CE7;
+}
+
+.srs-msg {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #10B981;
+  text-align: center;
+  font-weight: 600;
 }
 
 .exercise-btn {

@@ -26,6 +26,10 @@
         <span>有 <strong>{{ dueCount }}</strong> 张卡片待复习</span>
         <span class="due-action">复习 →</span>
       </div>
+      <div v-if="grammarDueCount > 0" class="due-banner grammar-due-banner" @click="go('/learn/grammar/review')">
+        <span>有 <strong>{{ grammarDueCount }}</strong> 个语法点待复习</span>
+        <span class="due-action">复习 →</span>
+      </div>
 
       <!-- Module cards -->
       <div class="module-grid">
@@ -50,11 +54,12 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AppHeader from '@/components/AppHeader.vue'
-import { listDecks } from '@/api/learn'
+import { listDecks, getDueGrammarPoints } from '@/api/learn'
 
 const router = useRouter()
 const language = ref('vi')
 const dueCount = ref(0)
+const grammarDueCount = ref(0)
 const loading = ref(false)
 
 const languages = [
@@ -80,6 +85,10 @@ async function loadDueCount() {
   try {
     const decks = await listDecks(language.value)
     dueCount.value = decks.reduce((sum, d) => sum + (d.due_cards || 0), 0)
+  } catch { /* ignore */ }
+  try {
+    const pts = await getDueGrammarPoints(language.value, 100)
+    grammarDueCount.value = pts.length
   } catch { /* ignore */ }
   loading.value = false
 }
@@ -187,6 +196,18 @@ onMounted(loadDueCount)
   font-weight: 700;
   color: #EA580C;
   white-space: nowrap;
+}
+
+.grammar-due-banner {
+  background: #F0FDF4;
+  border-color: #BBF7D0;
+  color: #15803D;
+}
+.grammar-due-banner:hover {
+  background: #BBF7D0;
+}
+.grammar-due-banner strong {
+  color: #166534;
 }
 
 .module-grid {

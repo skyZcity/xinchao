@@ -22,6 +22,8 @@ type Handler struct {
 	// for a grammar point (i.e. "learns" the point).
 	gamificationSvc *gamification.Service
 	membershipSvc   *membership.Service
+	// Optional grammar SRS service for spaced-repetition review.
+	grammarSvc *Service
 }
 
 func NewHandler(aiBaseURL string) *Handler {
@@ -52,6 +54,12 @@ func (h *Handler) SetGamificationService(g *gamification.Service) {
 // grammar-points-learned counter can be maintained.
 func (h *Handler) SetMembershipService(m *membership.Service) {
 	h.membershipSvc = m
+}
+
+// SetGrammarService attaches the grammar SRS service so the handler can
+// serve due-grammar queries and record SRS reviews.
+func (h *Handler) SetGrammarService(s *Service) {
+	h.grammarSvc = s
 }
 
 // ListGrammar returns grammar points for a language.
@@ -161,4 +169,72 @@ func (h *Handler) GenerateExercises(c *gin.Context) {
 	}
 
 	response.Success(c, result)
+}
+
+// GetDueGrammar returns grammar points due for review for the authenticated user.
+// GET /api/grammar/:lang/due?limit=20
+func (h *Handler) GetDueGrammar(c *gin.Context) {
+	if h.grammarSvc == nil {
+		response.Error(c, http.StatusServiceUnavailable, "grammar SRS not configured")
+		return
+	}
+	userID := c.GetInt64("userID")
+
+	limit := 20
+	if l := c.Query("limit"); l != "" {
+		if n, err := fmt.Sscanf(l, "%d", &limit); err == nil && n == 1 {
+			if limit <= 0 {
+				limit = 20
+			}
+			if limit > 100 {
+				limit = 100
+			}
+		}
+	}
+
+	points, err := h.grammarSvc.GetDuePoints(userID, limit)
+	if err != nil {
+		log.Printf("grammar due points (userID=%d): %v", userID, err)
+		response.Error(c, http.StatusInternalServerError, "failed to fetch due grammar points")
+		return
+	}
+	response.Success(c, points)
+}
+
+// SubmitGrammarReview records an SRS review for a grammar point.
+// POST /api/grammar/:lang/review
+func (h *Handler) SubmitGrammarReview(c *gin.Context) {
+	if h.grammarSvc == nil {
+		response.Error(c, http.StatusServiceUnavailable, "grammar SRS not configured")
+		return
+	}
+	userID := c.GetInt64("userID")
+
+	var req struct {
+		GrammarID string `json:"grammar_id" binding:"required"`
+		Quality   int    `json:"quality" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "grammar_id and quality (0-5) are required")
+		return
+	}
+	if req.Quality < 0 || req.Quality > 5 {
+		response.BadRequest(c, "quality must be 0-5")
+		return
+	}
+
+	// Verify the grammar point exists in the catalog.
+	point := Get(c.Param("lang"), req.GrammarID)
+	if point == nil {
+		response.Error(c, http.StatusNotFound, "grammar point not found")
+		return
+	}
+
+	review, err := h.grammarSvc.SubmitReview(userID, req.GrammarID, req.Quality)
+	if err != nil {
+		log.Printf("grammar review submit (userID=%d, grammar=%s): %v", userID, req.GrammarID, err)
+		response.Error(c, http.StatusInternalServerError, "failed to record review")
+		return
+	}
+	response.Success(c, review)
 }
