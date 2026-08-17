@@ -51,15 +51,16 @@ func (r *Repository) CreateMessage(convID int64, role, content string) (*Message
 
 func (r *Repository) GetMessagesByConversation(convID int64, limit int) ([]Message, error) {
 	var msgs []Message
+	// Query in chronological order directly so callers receive the natural
+	// conversation flow without a client-side reverse. The composite index
+	// (conversation_id, created_at) from migration 0017 makes this an index-only
+	// scan with a forward scan + LIMIT, avoiding the previous ORDER BY DESC +
+	// in-memory reversal.
 	if err := r.db.Where("conversation_id = ?", convID).
-		Order("created_at DESC").
+		Order("created_at ASC").
 		Limit(limit).
 		Find(&msgs).Error; err != nil {
 		return nil, fmt.Errorf("get messages: %w", err)
-	}
-	// Reverse to get chronological order
-	for i, j := 0, len(msgs)-1; i < j; i, j = i+1, j-1 {
-		msgs[i], msgs[j] = msgs[j], msgs[i]
 	}
 	return msgs, nil
 }
@@ -71,42 +72,47 @@ func (r *Repository) UpdateConversationTitle(convID int64, title string) error {
 }
 
 func (r *Repository) CreateVocabulary(userID int64, vietnamese, chineseText, pronunciation string) (*Vocabulary, error) {
-	// Deduplicate: the auto-save-from-correction path fires on every chat
-	// message that contains a correction, so the same word can be presented
-	// many times. Skip the insert if the user already has this entry.
-	var existing Vocabulary
-	err := r.db.Where("user_id = ? AND vietnamese = ? AND chinese_text = ?", userID, vietnamese, chineseText).First(&existing).Error
-	if err == nil {
-		return &existing, nil
-	}
-	if err != gorm.ErrRecordNotFound {
-		return nil, fmt.Errorf("find vocabulary: %w", err)
-	}
-
+	// Single round-trip UPSERT in the common (duplicate) case. The unique
+	// index idx_vocabulary_dedup_unique (user_id, vietnamese, chinese_text)
+	// backs the ON CONFLICT target; migration 0020 adds it. When the row
+	// already exists the INSERT is a no-op and RETURNING yields nothing, so
+	// we re-read the canonical row. This collapses the previous SELECT (1 RT)
+	// + INSERT (1 RT) sequence and closes the race window where two concurrent
+	// corrections for the same word could both pass the pre-check and create
+	// a duplicate row.
 	vocab := &Vocabulary{
 		UserID:        userID,
 		Vietnamese:    vietnamese,
 		ChineseText:   chineseText,
 		Pronunciation: pronunciation,
 	}
-	if err := r.db.Create(vocab).Error; err != nil {
-		return nil, fmt.Errorf("create vocabulary: %w", err)
+	var existing Vocabulary
+	err := r.db.Raw(`
+		INSERT INTO vocabulary (user_id, vietnamese, chinese_text, pronunciation)
+		VALUES (?, ?, ?, ?)
+		ON CONFLICT (user_id, vietnamese, chinese_text) DO NOTHING
+		RETURNING id
+	`, userID, vietnamese, chineseText, pronunciation).Scan(&existing).Error
+	if err != nil {
+		return nil, fmt.Errorf("upsert vocabulary: %w", err)
 	}
-	return vocab, nil
+	if existing.ID != 0 {
+		vocab.ID = existing.ID
+		return vocab, nil
+	}
+	// Insert was a no-op — row already existed; fetch it.
+	if err := r.db.Where("user_id = ? AND vietnamese = ? AND chinese_text = ?", userID, vietnamese, chineseText).First(&existing).Error; err != nil {
+		return nil, fmt.Errorf("find vocabulary: %w", err)
+	}
+	return &existing, nil
 }
 
 func (r *Repository) CreateVocabularyFull(userID int64, vietnamese, japanese, english, chineseText, pronunciation, pronunciationJA, pronunciationEN, furigana, pinyin string) (*Vocabulary, error) {
-	var existing Vocabulary
-	err := r.db.Where(
-		"user_id = ? AND vietnamese = ? AND japanese = ? AND english = ?",
-		userID, vietnamese, japanese, english,
-	).First(&existing).Error
-	if err == nil {
-		return &existing, nil
-	}
-	if err != gorm.ErrRecordNotFound {
-		return nil, fmt.Errorf("find vocabulary: %w", err)
-	}
+	// Single round-trip UPSERT in the common (duplicate) case. The unique
+	// index idx_vocabulary_dedup_full_unique (user_id, vietnamese, japanese,
+	// english) backs the ON CONFLICT target; migration 0020 adds it. Same
+	// rationale as CreateVocabulary above — collapses two round-trips and
+	// closes the concurrent-duplicate race window.
 	vocab := &Vocabulary{
 		UserID:          userID,
 		Vietnamese:      vietnamese,
@@ -119,10 +125,31 @@ func (r *Repository) CreateVocabularyFull(userID int64, vietnamese, japanese, en
 		Furigana:        furigana,
 		Pinyin:          pinyin,
 	}
-	if err := r.db.Create(vocab).Error; err != nil {
-		return nil, fmt.Errorf("create vocabulary: %w", err)
+	var existing Vocabulary
+	err := r.db.Raw(`
+		INSERT INTO vocabulary
+			(user_id, vietnamese, japanese, english, chinese_text, pronunciation,
+			 pronunciation_ja, pronunciation_en, furigana, pinyin)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (user_id, vietnamese, japanese, english) DO NOTHING
+		RETURNING id
+	`, userID, vietnamese, japanese, english, chineseText, pronunciation,
+		pronunciationJA, pronunciationEN, furigana, pinyin).Scan(&existing).Error
+	if err != nil {
+		return nil, fmt.Errorf("upsert vocabulary full: %w", err)
 	}
-	return vocab, nil
+	if existing.ID != 0 {
+		vocab.ID = existing.ID
+		return vocab, nil
+	}
+	// Insert was a no-op — row already existed; fetch it.
+	if err := r.db.Where(
+		"user_id = ? AND vietnamese = ? AND japanese = ? AND english = ?",
+		userID, vietnamese, japanese, english,
+	).First(&existing).Error; err != nil {
+		return nil, fmt.Errorf("find vocabulary full: %w", err)
+	}
+	return &existing, nil
 }
 
 func (r *Repository) DeleteVocabulary(userID, vocabularyID int64) (bool, error) {

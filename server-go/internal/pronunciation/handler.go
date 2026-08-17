@@ -23,8 +23,22 @@ type Handler struct {
 
 func NewHandler(aiBaseURL string) *Handler {
 	return &Handler{
-		aiBaseURL:  aiBaseURL,
-		httpClient: &http.Client{Timeout: 45 * time.Second},
+		aiBaseURL: aiBaseURL,
+		// Dedicated client with a tuned connection pool for proxying audio
+		// (transcription, evaluation) and TTS requests to the AI service.
+		// TTS in particular is called frequently — every play-button click
+		// during chat — so reusing TCP connections matters. The default
+		// Transport's MaxIdleConns=2 would force repeated TCP+TLS handshakes
+		// under concurrent load.
+		httpClient: &http.Client{
+			Timeout: 45 * time.Second,
+			Transport: &http.Transport{
+				MaxIdleConns:        10,
+				MaxIdleConnsPerHost: 10,
+				IdleConnTimeout:     90 * time.Second,
+				TLSHandshakeTimeout: 10 * time.Second,
+			},
+		},
 	}
 }
 
@@ -129,34 +143,36 @@ func (h *Handler) proxyAudio(c *gin.Context, path string, requireExpected bool) 
 		return
 	}
 
-	var buf bytes.Buffer
-	writer := multipart.NewWriter(&buf)
+	// Stream the multipart body to the AI service instead of buffering the
+	// entire audio file (up to ~26 MB) in memory.
+	pr, pw := io.Pipe()
+	writer := multipart.NewWriter(pw)
+	contentType := writer.FormDataContentType()
 
-	part, err := writer.CreateFormFile("audio", header.Filename)
-	if err != nil {
-		response.Error(c, http.StatusInternalServerError, "create form failed")
-		return
-	}
-	if _, err := io.Copy(part, file); err != nil {
-		response.Error(c, http.StatusInternalServerError, "copy file failed")
-		return
-	}
-
-	if requireExpected {
-		_ = writer.WriteField("expected_text", expectedText)
-	}
-	_ = writer.WriteField("language", language)
-	if err := writer.Close(); err != nil {
-		response.Error(c, http.StatusInternalServerError, "close form failed")
-		return
-	}
+	go func() {
+		part, err := writer.CreateFormFile("audio", header.Filename)
+		if err == nil {
+			_, err = io.Copy(part, file)
+		}
+		if err == nil && requireExpected {
+			_ = writer.WriteField("expected_text", expectedText)
+		}
+		if err == nil {
+			_ = writer.WriteField("language", language)
+		}
+		// Close the writer (and thus the pipe) on completion so the HTTP
+		// client knows the body has ended.
+		_ = writer.Close()
+		_ = pw.CloseWithError(err)
+	}()
 
 	resp, err := h.httpClient.Post(
 		h.aiBaseURL+path,
-		writer.FormDataContentType(),
-		&buf,
+		contentType,
+		pr,
 	)
 	if err != nil {
+		pr.Close() // unblock the producer goroutine so it can exit
 		response.Error(c, http.StatusInternalServerError, fmt.Sprintf("ai service error: %v", err))
 		return
 	}

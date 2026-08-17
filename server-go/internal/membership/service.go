@@ -1,11 +1,14 @@
 package membership
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"time"
 
+	"github.com/redis/go-redis/v9"
 	"github.com/stripe/stripe-go/v74"
 	"github.com/stripe/stripe-go/v74/checkout/session"
 	"github.com/stripe/stripe-go/v74/webhook"
@@ -13,11 +16,24 @@ import (
 
 var ErrStripeNotConfigured = errors.New("stripe not configured")
 
+// statusCacheTTL is how long a membership status snapshot is considered fresh.
+// The value is only used to serve the /api/membership read endpoint and
+// CheckMessageLimit; the hot chat path uses the atomic IncrementAndCheckMessage
+// UPSERT directly so it always sees the source of truth.
+const statusCacheTTL = 5 * time.Minute
+
+// cacheKey prefixes the user ID so different entities never collide inside the
+// shared Redis database.
+func cacheKey(userID int64) string {
+	return fmt.Sprintf("membership:status:%d", userID)
+}
+
 type Service struct {
 	repo       *Repository
 	stripeKey  string
 	priceID    string
 	webhookSec string
+	cache      *redis.Client // optional; nil means caching is disabled
 }
 
 func NewService(repo *Repository, stripeKey, priceID, webhookSec string) *Service {
@@ -32,7 +48,39 @@ func NewService(repo *Repository, stripeKey, priceID, webhookSec string) *Servic
 	}
 }
 
+// SetCache attaches a Redis client used to cache GetStatus results. Call this
+// from main.go after the Redis client is created. Passing nil is a no-op and
+// leaves the service running without caching (every call hits the database).
+func (s *Service) SetCache(rdb *redis.Client) {
+	s.cache = rdb
+}
+
+// invalidate drops the cached status for a user so the next GetStatus call
+// reads fresh data from the database. Called whenever a write (webhook
+// upgrade, message count bump) changes the value that GetStatus would return.
+func (s *Service) invalidate(ctx context.Context, userID int64) {
+	if s.cache == nil {
+		return
+	}
+	_ = s.cache.Del(ctx, cacheKey(userID)).Err()
+}
+
 func (s *Service) GetStatus(userID int64) (*MembershipStatus, error) {
+	ctx := context.Background()
+
+	// Serve the cached snapshot when a Redis client is attached. The status is
+	// derived purely from the subscription row (plan + messages_today), which
+	// is stable within the cache window. Writes invalidate the key, so a user
+	// who just upgraded through a webhook sees the new plan within 5 minutes.
+	if s.cache != nil {
+		if data, err := s.cache.Get(ctx, cacheKey(userID)).Bytes(); err == nil {
+			var cached MembershipStatus
+			if json.Unmarshal(data, &cached) == nil {
+				return &cached, nil
+			}
+		}
+	}
+
 	sub, err := s.repo.GetOrCreate(userID)
 	if err != nil {
 		return nil, err
@@ -60,13 +108,23 @@ func (s *Service) GetStatus(userID int64) (*MembershipStatus, error) {
 		expiredStr = &str
 	}
 
-	return &MembershipStatus{
+	status := &MembershipStatus{
 		Plan:           sub.Plan,
 		MessagesToday:  sub.MessagesToday,
 		MessagesLimit:  limit,
 		CanSendMessage: canSend,
 		ExpiredAt:      expiredStr,
-	}, nil
+	}
+
+	// Populate the cache for subsequent reads. GetOrCreate never returns nil
+	// (it upserts), so status is always complete here.
+	if s.cache != nil {
+		if data, err := json.Marshal(status); err == nil {
+			_ = s.cache.Set(ctx, cacheKey(userID), data, statusCacheTTL).Err()
+		}
+	}
+
+	return status, nil
 }
 
 func (s *Service) CreateCheckoutSession(userID int64, successURL, cancelURL string) (string, error) {
@@ -114,8 +172,12 @@ func (s *Service) HandleWebhook(payload []byte, sig string) error {
 
 		userIDStr := checkout.Metadata["user_id"]
 		var userID int64
-		fmt.Sscanf(userIDStr, "%d", &userID)
+		if _, err := fmt.Sscanf(userIDStr, "%d", &userID); err != nil {
+			log.Printf("stripe webhook malformed user_id=%q: %v", userIDStr, err)
+			return nil
+		}
 		if userID == 0 {
+			log.Printf("stripe webhook user_id=%q parsed as zero — skipping", userIDStr)
 			return nil
 		}
 
@@ -127,14 +189,25 @@ func (s *Service) HandleWebhook(payload []byte, sig string) error {
 		expiredAt := time.Now().AddDate(0, 1, 0)
 		sub.Plan = PlanPro
 		sub.ExpiredAt = &expiredAt
-		return s.repo.Update(sub)
+		if err := s.repo.Update(sub); err != nil {
+			return err
+		}
+		// Plan changed — drop the cached status so the user sees Pro
+		// immediately (instead of up to 5 minutes later).
+		s.invalidate(context.Background(), userID)
+		return nil
 	}
 
 	return nil
 }
 
 func (s *Service) RecordMessage(userID int64) error {
-	return s.repo.IncrementMessages(userID)
+	if err := s.repo.IncrementMessages(userID); err != nil {
+		return err
+	}
+	// The daily count changed, so the cached status is stale.
+	s.invalidate(context.Background(), userID)
+	return nil
 }
 
 // IncrementCumulative bumps an all-time counter (total_messages_all /

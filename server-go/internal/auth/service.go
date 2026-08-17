@@ -39,22 +39,25 @@ func NewService(userRepo *user.Repository, jwtSecret, googleClientID, wechatAppI
 		googleClientID: googleClientID,
 		wechatAppID:    wechatAppID,
 		wechatSecret:   wechatSecret,
-		httpClient:     &http.Client{Timeout: 10 * time.Second},
+		httpClient: &http.Client{
+			Timeout: 10 * time.Second,
+			Transport: &http.Transport{
+				MaxIdleConns:        10,
+				MaxIdleConnsPerHost: 10,
+				IdleConnTimeout:     90 * time.Second,
+				TLSHandshakeTimeout: 10 * time.Second,
+			},
+		},
 	}
 }
 
 func (s *Service) LoginOrCreateByEmail(email string) (string, *user.User, error) {
 	u, err := s.userRepo.GetByEmail(email)
-	if err == nil {
-		token, err := jwt.GenerateToken(s.jwtSecret, u.ID)
-		if err != nil {
-			return "", nil, fmt.Errorf("generate token: %w", err)
-		}
-		return token, u, nil
-	}
-	u, err = s.userRepo.CreateByEmail(email)
 	if err != nil {
-		return "", nil, fmt.Errorf("create user: %w", err)
+		u, err = s.userRepo.CreateByEmail(email)
+		if err != nil {
+			return "", nil, fmt.Errorf("create user: %w", err)
+		}
 	}
 	token, err := jwt.GenerateToken(s.jwtSecret, u.ID)
 	if err != nil {
@@ -65,16 +68,11 @@ func (s *Service) LoginOrCreateByEmail(email string) (string, *user.User, error)
 
 func (s *Service) LoginByGoogle(googleID, email string) (string, *user.User, error) {
 	u, err := s.userRepo.GetByGoogleID(googleID)
-	if err == nil {
-		token, err := jwt.GenerateToken(s.jwtSecret, u.ID)
-		if err != nil {
-			return "", nil, fmt.Errorf("generate token: %w", err)
-		}
-		return token, u, nil
-	}
-	u, err = s.userRepo.CreateByGoogle(googleID, email)
 	if err != nil {
-		return "", nil, fmt.Errorf("create user: %w", err)
+		u, err = s.userRepo.CreateByGoogle(googleID, email)
+		if err != nil {
+			return "", nil, fmt.Errorf("create user: %w", err)
+		}
 	}
 	token, err := jwt.GenerateToken(s.jwtSecret, u.ID)
 	if err != nil {

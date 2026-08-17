@@ -29,17 +29,26 @@ func NewHandler(service *Service, aiBaseURL string) *Handler {
 	return &Handler{
 		service:   service,
 		aiBaseURL: aiBaseURL,
+		// Dedicated client with a tuned connection pool for forwarding PDF /
+		// URL import payloads to the AI service. Reuses TCP connections across
+		// requests instead of the default Transport's MaxIdleConns=2.
 		httpClient: &http.Client{
 			Timeout: 120 * time.Second,
+			Transport: &http.Transport{
+				MaxIdleConns:        10,
+				MaxIdleConnsPerHost: 10,
+				IdleConnTimeout:     90 * time.Second,
+				TLSHandshakeTimeout: 10 * time.Second,
+			},
 		},
 	}
 }
 
 type CreateSourceRequest struct {
-	Title       string `json:"title" binding:"required"`
-	Description string `json:"description"`
-	SourceType  string `json:"source_type"`
-	Language    string `json:"language"`
+	Title       string `json:"title" binding:"required,max=255"`
+	Description string `json:"description" binding:"max=1000"`
+	SourceType  string `json:"source_type" binding:"max=50"`
+	Language    string `json:"language" binding:"max=20"`
 }
 
 func (h *Handler) CreateSource(c *gin.Context) {
@@ -85,7 +94,20 @@ func (h *Handler) GetSource(c *gin.Context) {
 func (h *Handler) ListSources(c *gin.Context) {
 	userID := c.GetInt64("userID")
 
-	sources, err := h.service.ListSources(userID)
+	limit := 50
+	if l := c.Query("limit"); l != "" {
+		if parsed, err := strconv.Atoi(l); err == nil && parsed > 0 && parsed <= 200 {
+			limit = parsed
+		}
+	}
+	offset := 0
+	if o := c.Query("offset"); o != "" {
+		if parsed, err := strconv.Atoi(o); err == nil && parsed >= 0 {
+			offset = parsed
+		}
+	}
+
+	sources, err := h.service.ListSources(userID, limit, offset)
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, "list sources failed")
 		return
@@ -178,25 +200,30 @@ func (h *Handler) ImportFromPDF(c *gin.Context) {
 		return
 	}
 
-	var buf bytes.Buffer
-	writer := multipart.NewWriter(&buf)
-	part, err := writer.CreateFormFile("file", "document.pdf")
-	if err != nil {
-		response.Error(c, http.StatusInternalServerError, "create form failed")
-		return
-	}
-	if _, err := io.CopyN(part, file, maxImportBodyBytes+1); err != nil {
-		response.Error(c, http.StatusInternalServerError, "copy file failed")
-		return
-	}
-	writer.Close()
+	// Stream the multipart body directly to the AI service instead of
+	// buffering the whole file (up to maxImportBodyBytes) in memory.
+	pr, pw := io.Pipe()
+	writer := multipart.NewWriter(pw)
+	contentType := writer.FormDataContentType()
+
+	go func() {
+		part, err := writer.CreateFormFile("file", "document.pdf")
+		if err == nil {
+			_, err = io.CopyN(part, file, maxImportBodyBytes+1)
+		}
+		// Close the writer (and thus close the pipe) on completion so the
+		// HTTP client knows the body has ended.
+		_ = writer.Close()
+		_ = pw.CloseWithError(err)
+	}()
 
 	resp, err := h.httpClient.Post(
 		h.aiBaseURL+"/api/knowledge/parse-pdf",
-		writer.FormDataContentType(),
-		&buf,
+		contentType,
+		pr,
 	)
 	if err != nil {
+		pr.Close() // unblock the producer goroutine so it can exit
 		response.Error(c, http.StatusInternalServerError, fmt.Sprintf("ai service error: %v", err))
 		return
 	}
@@ -298,20 +325,22 @@ func (h *Handler) ImportFromURL(c *gin.Context) {
 func (h *Handler) GetStats(c *gin.Context) {
 	userID := c.GetInt64("userID")
 
-	sources, err := h.service.ListSources(userID)
+	sources, err := h.service.ListSources(userID, 0, 0)
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, "get stats failed")
 		return
 	}
 
-	totalSources := len(sources)
-	totalChunks := 0
-	for _, s := range sources {
-		totalChunks += s.ChunkCount
+	// Count total chunks via a single SQL SUM instead of loading every source
+	// row and summing in Go.
+	totalChunks, err := h.service.CountTotalChunks(userID)
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, "get stats failed")
+		return
 	}
 
 	response.Success(c, gin.H{
-		"total_sources": totalSources,
+		"total_sources": len(sources),
 		"total_chunks":  totalChunks,
 		"sources":       sources,
 	})

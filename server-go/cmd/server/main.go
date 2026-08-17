@@ -58,9 +58,12 @@ func main() {
 
 	// Tune the underlying sql.DB connection pool so the server reuses
 	// Postgres connections instead of churning them under concurrent load.
+	// MaxIdleConns matches MaxOpenConns so bursts don't repeatedly open and
+	// tear down TCP connections — each of the 25 allowed connections is kept
+	// warm in the idle pool, ready for the next query.
 	if sqlDB, err := db.DB(); err == nil {
 		sqlDB.SetMaxOpenConns(25)
-		sqlDB.SetMaxIdleConns(5)
+		sqlDB.SetMaxIdleConns(25)
 		sqlDB.SetConnMaxLifetime(5 * time.Minute)
 	}
 
@@ -108,6 +111,10 @@ func main() {
 		cfg.Stripe.ProPriceID,
 		cfg.Stripe.WebhookSecret,
 	)
+	// Cache membership status snapshots in Redis (5 min TTL) so repeated
+	// /api/membership reads and CheckMessageLimit calls don't hit Postgres on
+	// every request. The hot chat path still uses the atomic UPSERT directly.
+	membershipService.SetCache(rdb)
 	memoryService := memory.NewService(memoryRepo, cfg.AI.BaseURL)
 	memoryService.SetChatProvider(&chatMessageAdapter{repo: chatRepo})
 	knowledgeService := knowledge.NewService(knowledge.NewRepository(db), cfg.AI.BaseURL)
@@ -161,10 +168,10 @@ func main() {
 		{Username: "test2", PasswordHash: string(testPassword), Nickname: "测试用户2"},
 		{Username: "test3", PasswordHash: string(testPassword), Nickname: "测试用户3"},
 	}
-	if created, err := userRepo.SeedTestAccounts(testAccounts); err != nil {
+	if created, total, err := userRepo.SeedTestAccounts(testAccounts); err != nil {
 		log.Printf("WARNING: seed test accounts: %v", err)
 	} else if created > 0 {
-		log.Printf("Seeded %d test accounts", created)
+		log.Printf("Seeded %d/%d test accounts", created, total)
 	}
 
 	// Rate limited auth routes

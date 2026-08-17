@@ -5,7 +5,14 @@ import re
 import unicodedata
 from functools import lru_cache
 
+from openai import (
+    APIConnectionError,
+    APITimeoutError,
+    InternalServerError,
+    RateLimitError,
+)
 from openai import OpenAI
+from tenacity import retry, stop_after_attempt, wait_exponential
 
 from app.core.config import settings
 
@@ -25,6 +32,20 @@ TONE_MARKS = {
     "nặng": ".",
 }
 
+# Transient errors worth retrying with exponential backoff. Auth failures,
+# invalid requests, and permission errors are excluded — retrying those only
+# wastes time and pollutes logs.
+_RETRYABLE_OPENAI_ERRORS = (
+    APIConnectionError,
+    APITimeoutError,
+    RateLimitError,
+    InternalServerError,
+)
+
+
+def _retry_if_openai_transient(exc: BaseException) -> bool:
+    return isinstance(exc, _RETRYABLE_OPENAI_ERRORS)
+
 
 @lru_cache(maxsize=1)
 def _openai_client() -> OpenAI:
@@ -36,21 +57,37 @@ def _openai_client() -> OpenAI:
     )
 
 
+# Pre-compiled regexes for normalize_vietnamese. Compiling once at module load
+# instead of on every pronunciation-score call avoids repeated pattern parsing
+# on the hot scoring path (every voice-follow-along attempt).
+_RE_NON_VI_CHARS = re.compile(r"[^\w\s\u0300\u0301\u0303\u0309\u0323]")
+_RE_WHITESPACE = re.compile(r"\s+")
+
+
 def normalize_vietnamese(text: str) -> str:
     """Normalize Vietnamese text for comparison."""
     text = unicodedata.normalize("NFC", text)
     text = text.strip().lower()
-    text = re.sub(r"[^\w\s\u0300\u0301\u0303\u0309\u0323]", "", text)
-    text = re.sub(r"\s+", " ", text)
+    text = _RE_NON_VI_CHARS.sub("", text)
+    text = _RE_WHITESPACE.sub(" ", text)
     return text.strip()
 
 
 def extract_tones(text: str) -> list[dict]:
-    """Extract tone information from Vietnamese text."""
+    """Extract tone information from Vietnamese text.
+
+    Vietnamese text from keyboards and most systems is NFC-normalized, where
+    accented vowels are single precomposed codepoints (e.g. U+00E0 "à",
+    category "Ll") rather than base + combining mark. We therefore NFD-decompose
+    first so that tone diacritics appear as standalone combining marks (category
+    "Mn") that can be identified by position.
+    """
+    text = unicodedata.normalize("NFD", text)
     tones = []
     for i, char in enumerate(text):
-        if unicodedata.category(char) == "Mn":
-            name = VIETNAMESE_TONES.get(char, "unknown")
+        if unicodedata.category(char) == "Mn" and char in VIETNAMESE_TONES:
+            name = VIETNAMESE_TONES[char]
+            # In NFD the base character immediately precedes the combining mark.
             base_char = text[i - 1] if i > 0 else "?"
             tones.append({
                 "position": i,
@@ -264,6 +301,12 @@ def score_pronunciation(expected: str, recognized: str, language: str = "vi") ->
     }
 
 
+@retry(
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=1, min=2, max=8),
+    retry=_retry_if_openai_transient,
+    reraise=True,
+)
 def transcribe_audio(
     audio_bytes: bytes,
     language: str = "vi",
@@ -308,8 +351,15 @@ def synthesize_speech(text: str, language: str = "vi") -> bytes:
                 kwargs["instructions"] = instructions_by_language.get(language, "")
             response = client.audio.speech.create(**kwargs)
             return response.read()
-        except Exception:
+        except _RETRYABLE_OPENAI_ERRORS:
+            # Transient error on the primary model — fall back to the mini model
+            # before giving up. If the mini model also hits a transient error,
+            # re-raise so the retry decorator can attempt again.
             if model == "gpt-4o-mini-tts":
-                raise  # both models failed
-            continue  # try fallback model
+                raise
+            continue
+        except Exception:
+            # Non-retryable (auth, bad request, etc.) — no point trying the
+            # fallback model with the same bad credentials/request.
+            raise
     return b""  # unreachable

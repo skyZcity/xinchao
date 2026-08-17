@@ -20,10 +20,23 @@ func NewService(repo *Repository, aiBaseURL string) *Service {
 	return &Service{
 		repo:      repo,
 		aiBaseURL: aiBaseURL,
-		// Embedding generation can be slow for large batches; a dedicated
-		// client with a timeout and connection pool avoids blocking on the
-		// global default client and reuses TCP connections across imports.
-		httpClient: &http.Client{Timeout: 60 * time.Second},
+		// Embedding generation sits on the hot RAG path — every chat message
+		// that triggers knowledge retrieval makes an embedding HTTP call to
+		// the AI service. A dedicated client with a tuned connection pool
+		// reuses TCP connections instead of paying a TCP+TLS handshake on
+		// every request. MaxIdleConnsPerHost matches MaxIdleConns because
+		// this client talks to a single host (the AI service); leaving it at
+		// the default of 2 would cap reuse and force the rest to be torn
+		// down and re-established under concurrent chat load.
+		httpClient: &http.Client{
+			Timeout: 60 * time.Second,
+			Transport: &http.Transport{
+				MaxIdleConns:        25,
+				MaxIdleConnsPerHost: 25,
+				IdleConnTimeout:     90 * time.Second,
+				TLSHandshakeTimeout: 10 * time.Second,
+			},
+		},
 	}
 }
 
@@ -69,8 +82,15 @@ func (s *Service) GetSource(id, userID int64) (*KnowledgeSource, error) {
 	return s.repo.GetSourceByIDAndUser(id, userID)
 }
 
-func (s *Service) ListSources(userID int64) ([]KnowledgeSource, error) {
-	return s.repo.ListSourcesByUser(userID)
+func (s *Service) ListSources(userID int64, limit, offset int) ([]KnowledgeSource, error) {
+	return s.repo.ListSourcesByUser(userID, limit, offset)
+}
+
+// CountTotalChunks returns the sum of chunk_count across all of a user's
+// knowledge sources via a single SQL aggregate, avoiding a full-table scan in
+// the application layer.
+func (s *Service) CountTotalChunks(userID int64) (int, error) {
+	return s.repo.CountChunksByUser(userID)
 }
 
 func (s *Service) DeleteSource(id, userID int64) error {
@@ -119,7 +139,7 @@ func (s *Service) Search(query string, userID int64, limit int) ([]RAGChunk, err
 		return nil, fmt.Errorf("no embedding generated")
 	}
 
-	chunks, err := s.repo.SearchSimilarChunksByUser(userID, embeddings[0], limit)
+	chunks, scores, err := s.repo.SearchSimilarChunksByUser(userID, embeddings[0], limit)
 	if err != nil {
 		return nil, fmt.Errorf("search chunks: %w", err)
 	}
@@ -128,7 +148,7 @@ func (s *Service) Search(query string, userID int64, limit int) ([]RAGChunk, err
 	for i, chunk := range chunks {
 		results[i] = RAGChunk{
 			Content:  chunk.Content,
-			Score:    0.0,
+			Score:    scores[i], // cosine distance from pgvector (0 = identical)
 			SourceID: chunk.SourceID,
 		}
 	}
@@ -172,7 +192,11 @@ func formatEmbedding(e []float32) string {
 func splitIntoChunks(text string, maxLen int) []string {
 	paragraphs := strings.Split(text, "\n\n")
 	var chunks []string
-	current := ""
+	// Use a strings.Builder instead of repeated += concatenation. The latter
+	// is O(n^2) in the number of paragraphs because each += may copy the
+	// entire accumulated string. For large imports (hundreds of paragraphs)
+	// this matters on the knowledge-import path.
+	var current strings.Builder
 
 	for _, p := range paragraphs {
 		p = strings.TrimSpace(p)
@@ -180,20 +204,20 @@ func splitIntoChunks(text string, maxLen int) []string {
 			continue
 		}
 
-		if len(current)+len(p)+2 > maxLen && current != "" {
-			chunks = append(chunks, current)
-			current = p
+		if current.Len() > 0 && current.Len()+2+len(p) > maxLen {
+			chunks = append(chunks, current.String())
+			current.Reset()
+			current.WriteString(p)
 		} else {
-			if current != "" {
-				current += "\n\n" + p
-			} else {
-				current = p
+			if current.Len() > 0 {
+				current.WriteString("\n\n")
 			}
+			current.WriteString(p)
 		}
 	}
 
-	if current != "" {
-		chunks = append(chunks, current)
+	if current.Len() > 0 {
+		chunks = append(chunks, current.String())
 	}
 
 	if len(chunks) == 0 && text != "" {

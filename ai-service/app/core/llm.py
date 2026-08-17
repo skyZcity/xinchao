@@ -11,6 +11,10 @@ from app.schemas.output import LLMConfig
 # so even with several tasks this stays small.
 _MAX_LLM_CACHE = 32
 
+# Request timeout (seconds) for LLM API calls. Prevents hanging requests from
+# blocking the worker indefinitely when the upstream provider is slow or down.
+_LLM_TIMEOUT = 120.0
+
 
 def _effective(value: str, fallback: str) -> str:
     """Return the request override if set, otherwise the env default."""
@@ -36,6 +40,13 @@ def _new_chat_openai(
         "model": model,
         "temperature": temperature,
         "max_tokens": max_tokens,
+        # Retry transient failures (rate limits, timeouts, 5xx) with exponential
+        # backoff so a brief provider hiccup doesn't surface as a 500 to the
+        # user. langchain retries the non-streaming invoke path; streaming uses
+        # the underlying OpenAI client's own retry configuration.
+        "max_retries": 3,
+        # Hard timeout so a stalled provider doesn't hold the worker forever.
+        "timeout": _LLM_TIMEOUT,
     }
     if api_key:
         kwargs["api_key"] = api_key

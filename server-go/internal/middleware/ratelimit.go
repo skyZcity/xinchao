@@ -1,7 +1,6 @@
 package middleware
 
 import (
-	"hash/fnv"
 	"net/http"
 	"sync"
 	"time"
@@ -21,10 +20,10 @@ type visitor struct {
 }
 
 type RateLimiter struct {
-	mu      []sync.Mutex
-	visitors  map[string]*visitor
-	limit     int
-	window    time.Duration
+	mu       []sync.Mutex
+	visitors map[string]*visitor
+	limit    int
+	window   time.Duration
 }
 
 func NewRateLimiter(limit int, window time.Duration) *RateLimiter {
@@ -41,21 +40,27 @@ func NewRateLimiter(limit int, window time.Duration) *RateLimiter {
 	return rl
 }
 
-// shard returns the lock stripe index for an IP, spreading contention across
-// numLockShards independent mutexes.
+// shard returns the lock stripe index for an IP using an inline FNV-32a hash.
+// We avoid fnv.New32a() here because the middleware is on the hot path for
+// every request — allocating a new hasher per call would generate significant
+// GC pressure. FNV-32a is a few integer ops with no heap allocation.
 func (rl *RateLimiter) shard(ip string) uint64 {
-	h := fnv.New32a()
-	_, _ = h.Write([]byte(ip))
-	return uint64(h.Sum32()) % numLockShards
+	var h uint32 = 2166136261
+	for i := 0; i < len(ip); i++ {
+		h ^= uint32(ip[i])
+		h *= 16777619
+	}
+	return uint64(h) % numLockShards
 }
 
 func (rl *RateLimiter) cleanup() {
 	for {
 		time.Sleep(time.Minute)
 		for i := range rl.mu {
-			// Collect expired keys under the lock, then delete outside it so
-			// we don't block concurrent requests to this shard while walking
-			// a potentially large map.
+			// Collect expired keys under the lock, then delete them all in a
+			// single locked pass. The previous implementation re-acquired the
+			// lock once per expired key, multiplying lock traffic by the number
+			// of evictions.
 			rl.mu[i].Lock()
 			var expired []string
 			now := time.Now()
@@ -64,12 +69,10 @@ func (rl *RateLimiter) cleanup() {
 					expired = append(expired, ip)
 				}
 			}
-			rl.mu[i].Unlock()
 			for _, ip := range expired {
-				rl.mu[i].Lock()
 				delete(rl.visitors, ip)
-				rl.mu[i].Unlock()
 			}
+			rl.mu[i].Unlock()
 		}
 	}
 }

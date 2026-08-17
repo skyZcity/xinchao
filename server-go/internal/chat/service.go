@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"sync"
 
 	"github.com/xinchao/server-go/internal/membership"
 	"github.com/xinchao/server-go/internal/memory"
@@ -23,6 +24,10 @@ type Service struct {
 	memorySvc    *memory.Service
 	settingsRepo *settings.Repository
 	knowledgeSvc KnowledgeSearcher
+	// memoryUpdating tracks which users currently have an in-flight background
+	// memory-profile update, so we don't spawn overlapping goroutines when
+	// multiple messages for the same user cross the %20 threshold concurrently.
+	memoryUpdating sync.Map // userID (int64) -> *struct{}
 }
 
 type KnowledgeSearcher interface {
@@ -136,16 +141,67 @@ func (s *Service) validateAndPrepare(userID int64, convID int64, message string)
 		return nil, fmt.Errorf("conversation not found")
 	}
 
-	// Save user message
+	// Save the user message first — this must succeed before we do any other
+	// work, so do it up front rather than after launching expensive goroutines.
 	if _, err := s.repo.CreateMessage(convID, "user", message); err != nil {
 		return nil, fmt.Errorf("save user message: %w", err)
 	}
 
-	// Get history (last 10 messages)
-	history, err := s.repo.GetMessagesByConversation(convID, 10)
-	if err != nil {
-		return nil, fmt.Errorf("get history: %w", err)
+	// The learning profile, user LLM settings, and RAG knowledge search depend
+	// only on userID and message — both known now — and are independent of the
+	// history fetch below. Start them in parallel so the RAG embedding HTTP
+	// call (typically the slowest leg, 200-500ms) overlaps with the DB
+	// round-trip instead of adding its full latency on top.
+	var (
+		profile   *memory.LearningProfile
+		ragChunks []RAGChunk
+		profileWg sync.WaitGroup
+		ragWg     sync.WaitGroup
+	)
+	if s.memorySvc != nil {
+		profileWg.Add(1)
+		go func() {
+			defer profileWg.Done()
+			p, _ := s.memorySvc.GetProfile(userID)
+			if p != nil && (p.Summary != "" || p.Weaknesses != "") {
+				profile = p
+			}
+		}()
 	}
+	if s.knowledgeSvc != nil {
+		ragWg.Add(1)
+		go func() {
+			defer ragWg.Done()
+			results, err := s.knowledgeSvc.Search(message, userID, 3)
+			if err == nil && len(results) > 0 {
+				ragChunks = make([]RAGChunk, len(results))
+				for i, r := range results {
+					ragChunks[i] = RAGChunk{Content: r.Content, Score: r.Score, SourceID: r.SourceID}
+				}
+			}
+		}()
+	}
+	// buildLLMConfig is a quick DB lookup — result is ready by the time we
+	// wait on the two heavier lookups below.
+	llmCfgCh := make(chan *LLMConfig, 1)
+	go func() { llmCfgCh <- s.buildLLMConfig(userID) }()
+
+	// Fetch history in parallel with the context lookups above.
+	type msgResult struct {
+		history []Message
+		err     error
+	}
+	msgCh := make(chan msgResult, 1)
+	go func() {
+		h, err := s.repo.GetMessagesByConversation(convID, 10)
+		msgCh <- msgResult{history: h, err: err}
+	}()
+
+	mr := <-msgCh
+	if mr.err != nil {
+		return nil, fmt.Errorf("get history: %w", mr.err)
+	}
+	history := mr.history
 
 	aiHistory := make([]AIMsg, len(history))
 	for i, msg := range history {
@@ -161,33 +217,27 @@ func (s *Service) validateAndPrepare(userID int64, convID int64, message string)
 		History:        aiHistory,
 	}
 
-	// Inject learning profile
-	if s.memorySvc != nil {
-		profile, _ := s.memorySvc.GetProfile(userID)
-		if profile != nil && (profile.Summary != "" || profile.Weaknesses != "") {
-			aiReq.LearningProfile = &LearningProfile{
-				Summary:    profile.Summary,
-				Strengths:  profile.Strengths,
-				Weaknesses: profile.Weaknesses,
-			}
+	// Wait for the three context lookups (profile, LLM config, RAG) to finish.
+	// By starting them before the DB round-trips above, the embedding HTTP call
+	// runs concurrently with CreateMessage + GetMessagesByConversation.
+	profileWg.Wait()
+	ragWg.Wait()
+	llmCfg := <-llmCfgCh
+
+	if profile != nil {
+		aiReq.LearningProfile = &LearningProfile{
+			Summary:    profile.Summary,
+			Strengths:  profile.Strengths,
+			Weaknesses: profile.Weaknesses,
 		}
 	}
 
-	// Inject user LLM settings
-	if llmCfg := s.buildLLMConfig(userID); llmCfg != nil {
+	if llmCfg != nil {
 		aiReq.LLMConfig = llmCfg
 	}
 
-	// Inject RAG context from knowledge base
-	if s.knowledgeSvc != nil {
-		results, err := s.knowledgeSvc.Search(message, userID, 3)
-		if err == nil && len(results) > 0 {
-			ragChunks := make([]RAGChunk, len(results))
-			for i, r := range results {
-				ragChunks[i] = RAGChunk{Content: r.Content, Score: r.Score, SourceID: r.SourceID}
-			}
-			aiReq.RAGContext = ragChunks
-		}
+	if len(ragChunks) > 0 {
+		aiReq.RAGContext = ragChunks
 	}
 
 	return &sendContext{
@@ -221,8 +271,18 @@ func (s *Service) recordSideEffects(ctx *sendContext) error {
 		_ = s.repo.UpdateConversationTitle(ctx.convID, title)
 	}
 
-	// Record stats and membership usage
-	_ = s.statsSvc.RecordMessage(ctx.userID)
+	// Record stats and membership usage. When the response also produced a
+	// vocabulary correction we bump message_count and vocabulary_count in a
+	// single round-trip rather than two separate upserts on the same
+	// (user_id, stat_date) row.
+	if output.Correction != nil {
+		_ = s.statsSvc.BatchRecordDailyStats(ctx.userID, []stats.FieldIncrement{
+			{Field: "message_count", Value: 1},
+			{Field: "vocabulary_count", Value: 1},
+		})
+	} else {
+		_ = s.statsSvc.RecordMessage(ctx.userID)
+	}
 	if s.membership != nil && !ctx.counted {
 		_ = s.membership.RecordMessage(ctx.userID)
 	}
@@ -230,25 +290,28 @@ func (s *Service) recordSideEffects(ctx *sendContext) error {
 	// Auto-save correction to vocabulary
 	if output.Correction != nil {
 		_, _ = s.repo.CreateVocabulary(ctx.userID, output.Correction.Corrected, output.Correction.Original, "")
-		_ = s.statsSvc.RecordVocabulary(ctx.userID)
 		// Maintain the all-time cumulative counter on the subscription row.
 		_ = s.membership.IncrementCumulative(ctx.userID, "total_vocab_all")
 	}
 
-	// Periodic memory update
+	// Periodic memory update — guard against overlapping goroutines for the
+	// same user (e.g. concurrent streams both crossing the %20 threshold).
 	if s.memorySvc != nil {
 		totalMsgs, _ := s.statsSvc.GetTotalMessageCount(ctx.userID)
 		if totalMsgs > 0 && totalMsgs%20 == 0 {
-			go func() {
-				// Recover from panics so a bad memory-update can't crash the
-				// whole server process from a background goroutine.
-				defer func() {
-					if r := recover(); r != nil {
-						log.Printf("memory update panic (userID=%d, conv=%d): %v", ctx.userID, ctx.convID, r)
-					}
+			if _, loaded := s.memoryUpdating.LoadOrStore(ctx.userID, &struct{}{}); !loaded {
+				go func() {
+					defer s.memoryUpdating.Delete(ctx.userID)
+					// Recover from panics so a bad memory-update can't crash the
+					// whole server process from a background goroutine.
+					defer func() {
+						if r := recover(); r != nil {
+							log.Printf("memory update panic (userID=%d, conv=%d): %v", ctx.userID, ctx.convID, r)
+						}
+					}()
+					_ = s.memorySvc.TriggerUpdate(ctx.userID, ctx.convID)
 				}()
-				_ = s.memorySvc.TriggerUpdate(ctx.userID, ctx.convID)
-			}()
+			}
 		}
 	}
 

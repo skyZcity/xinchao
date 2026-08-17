@@ -20,13 +20,28 @@ func (s *Service) RecordAction(userID int64, action string) (int, int, []DailyTa
 		return 0, 0, nil, nil
 	}
 
-	if err := s.repo.UpdateTaskProgress(userID, taskType, 1); err != nil {
+	// Atomically increment the task progress and, if the new progress reaches
+	// the target, mark it completed — all in one DB round-trip. This replaces
+	// the previous UpdateTaskProgress (1 RT) + CheckAndCompleteTasks (1 RT)
+	// pair, cutting the per-action gamification overhead in half.
+	completedTask, err := s.repo.IncrementAndCheckTask(userID, taskType, 1)
+	if err != nil {
 		return 0, 0, nil, err
 	}
 
-	completed, err := s.repo.CheckAndCompleteTasks(userID)
-	if err != nil {
-		return 0, 0, nil, err
+	var completed []DailyTask
+	if completedTask != nil {
+		// The task we just bumped crossed its threshold — already marked done
+		// by IncrementAndCheckTask.
+		completed = []DailyTask{*completedTask}
+	} else {
+		// Progress increased but didn't complete this task. Other tasks for
+		// this user could still be completable if an external process updated
+		// their progress (rare — normally every increment flows through here).
+		completed, err = s.repo.CheckAndCompleteTasks(userID)
+		if err != nil {
+			return 0, 0, nil, err
+		}
 	}
 
 	totalPoints := 0
@@ -92,15 +107,21 @@ func (s *Service) CheckAchievements(userID int64, stats AchievementStats) ([]Ach
 		if _, exists := have[check.badgeType]; exists {
 			continue
 		}
-		if err := s.repo.AwardAchievement(userID, check.badgeType, check.name, check.desc); err != nil {
-			continue
-		}
 		newBadges = append(newBadges, Achievement{
 			UserID:      userID,
 			BadgeType:   check.badgeType,
 			BadgeName:   check.name,
 			Description: check.desc,
 		})
+	}
+
+	// Single batch insert for all newly earned badges instead of one INSERT
+	// round-trip per badge. ON CONFLICT DO NOTHING (in the repository) makes
+	// this safe against concurrent duplicate awards.
+	if len(newBadges) > 0 {
+		if err := s.repo.BatchAwardAchievements(newBadges); err != nil {
+			return nil, err
+		}
 	}
 
 	return newBadges, nil

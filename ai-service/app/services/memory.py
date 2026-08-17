@@ -20,21 +20,18 @@ MEMORY_SYSTEM_PROMPT = """你是一个学习分析助手。根据用户的学习
 """
 
 
-def _build_memory_prompt() -> ChatPromptTemplate:
-    """Build the LCEL prompt template for memory summary generation."""
-    return ChatPromptTemplate.from_messages([
-        ("system", MEMORY_SYSTEM_PROMPT),
-        ("human", "{context}"),
-    ])
+MEMORY_PROMPT = ChatPromptTemplate.from_messages([
+    ("system", MEMORY_SYSTEM_PROMPT),
+    ("human", "{context}"),
+])
 
 
 def generate_summary(history_messages: list[dict], existing_summary: str = "") -> dict:
     """Generate a learning profile summary using LCEL chain with structured output."""
     llm = create_llm(temperature=0.3, max_tokens=300)
     structured_llm = llm.with_structured_output(LearningProfile)
-    prompt = _build_memory_prompt()
 
-    chain = prompt | structured_llm
+    chain = MEMORY_PROMPT | structured_llm
 
     context = ""
     if existing_summary:

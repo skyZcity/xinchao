@@ -25,8 +25,14 @@ func NewAIClient(baseURL string) *AIClient {
 			Transport: &http.Transport{
 				// Reuse connections to the AI service across requests instead of
 				// paying a TCP+TLS handshake on every chat call.
-				MaxIdleConns:        100,
-				MaxIdleConnsPerHost: 10,
+				//
+				// MaxIdleConnsPerHost matches MaxIdleConns because this client
+				// talks to a single host (the AI service). Leaving it at the
+				// default of 2 would cap reuse at 2 idle connections and force
+				// the rest to be torn down and re-established under concurrent
+				// chat load.
+				MaxIdleConns:        25,
+				MaxIdleConnsPerHost: 25,
 				IdleConnTimeout:     90 * time.Second,
 				TLSHandshakeTimeout: 10 * time.Second,
 			},
@@ -117,7 +123,17 @@ func (c *AIClient) ChatStream(req *AIRequest, ctx context.Context) (<-chan Strea
 		return nil, fmt.Errorf("marshal request: %w", err)
 	}
 
-	resp, err := c.httpClient.Post(c.baseURL+"/api/chat/stream", "application/json", bytes.NewReader(body))
+	// Use NewRequestWithContext + Do instead of Post so the outbound request is
+	// bound to ctx. If the caller's context is cancelled before or during the
+	// HTTP call (e.g. the client disconnected), the request is aborted rather
+	// than proceeding unbound.
+	reqHTTP, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+"/api/chat/stream", bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("build request: %w", err)
+	}
+	reqHTTP.Header.Set("Content-Type", "application/json")
+
+	resp, err := c.httpClient.Do(reqHTTP)
 	if err != nil {
 		return nil, fmt.Errorf("call ai stream: %w", err)
 	}
@@ -142,23 +158,32 @@ func (c *AIClient) ChatStream(req *AIRequest, ctx context.Context) (<-chan Strea
 			resp.Body.Close()
 		}()
 
+		// Use a bytes.Buffer to accumulate partial SSE lines across reads.
+		// String concatenation (pending += ...) would copy the entire buffer on
+		// every append, degrading to O(n^2) for long streams.
+		var pending bytes.Buffer
 		buf := make([]byte, 4096)
-		var pending string
 
 		for {
 			n, err := resp.Body.Read(buf)
 			if n > 0 {
-				pending += string(buf[:n])
+				pending.Write(buf[:n])
 			}
 
+			// Process every complete line in the pending buffer.
 			for {
-				idx := strings.Index(pending, "\n")
-				if idx == -1 {
+				line, err := pending.ReadString('\n')
+				if err == io.EOF {
+					// Not enough data for a full line yet — keep the partial
+					// bytes in the buffer and read more from the stream.
 					break
 				}
-				line := strings.TrimSpace(pending[:idx])
-				pending = pending[idx+1:]
+				if err != nil {
+					log.Printf("stream read error: %v", err)
+					break
+				}
 
+				line = strings.TrimSpace(line)
 				if !strings.HasPrefix(line, "data: ") {
 					continue
 				}
@@ -182,30 +207,42 @@ func (c *AIClient) ChatStream(req *AIRequest, ctx context.Context) (<-chan Strea
 			}
 
 			if err != nil {
+				if err == io.EOF {
+					break
+				}
+				// Any real read error (connection reset, etc.) — exit after the
+				// ctx-cancelled check so we don't send a spurious "ended
+				// unexpectedly" when the client simply disconnected.
+				if ctx.Err() != nil {
+					return
+				}
 				break
 			}
 		}
 
-		// Flush remaining pending buffer
-		if pending = strings.TrimSpace(pending); pending != "" && strings.HasPrefix(pending, "data: ") {
-			line := strings.TrimPrefix(pending, "data: ")
-			var chunk StreamChunk
-			if jsonErr := json.Unmarshal([]byte(line), &chunk); jsonErr == nil {
-				select {
-				case ch <- chunk:
-				case <-ctx.Done():
-					return
-				}
-				if chunk.Type == "done" || chunk.Type == "error" {
-					return
+		// Flush any remaining complete line in the buffer (the final "data: ..."
+		// may not end with a newline).
+		if remaining := pending.Bytes(); len(remaining) > 0 {
+			line := strings.TrimSpace(string(remaining))
+			if strings.HasPrefix(line, "data: ") {
+				line = strings.TrimPrefix(line, "data: ")
+				var chunk StreamChunk
+				if jsonErr := json.Unmarshal([]byte(line), &chunk); jsonErr == nil {
+					select {
+					case ch <- chunk:
+					case <-ctx.Done():
+					}
 				}
 			}
 		}
 
-		// Stream ended without done/error - send error
-		select {
-		case ch <- StreamChunk{Type: "error", Message: "stream ended unexpectedly"}:
-		case <-ctx.Done():
+		// Stream ended without done/error - send error (only if the client is
+		// still listening; skip if the context was cancelled).
+		if ctx.Err() == nil {
+			select {
+			case ch <- StreamChunk{Type: "error", Message: "stream ended unexpectedly"}:
+			case <-ctx.Done():
+			}
 		}
 	}()
 

@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 type Repository struct {
@@ -72,34 +71,32 @@ func (r *Repository) IncrementCumulative(userID int64, field string) error {
 func (r *Repository) IncrementAndCheckMessage(userID int64) (bool, error) {
 	today := time.Now().Truncate(24 * time.Hour)
 
-	// Ensure a subscription row exists for the user (free plan by default).
-	if _, err := r.GetOrCreate(userID); err != nil {
-		return false, fmt.Errorf("get or create subscription: %w", err)
+	// Single round-trip UPSERT: insert a free-plan row for new users, or
+	// increment the daily counter for existing users (resetting when the date
+	// rolls over). The RETURNING clause gives us plan + messages_today without
+	// a follow-up SELECT. Previously this was GetOrCreate (1-2 RTs) + UPDATE
+	// (1 RT) + SELECT (1 RT) = 3-4 round-trips on the hot chat path.
+	type subResult struct {
+		Plan          string
+		MessagesToday int
+	}
+	var result subResult
+	if err := r.db.Raw(`
+		INSERT INTO subscriptions (user_id, plan, messages_today, last_message_date)
+		VALUES (?, 'free', 1, ?)
+		ON CONFLICT (user_id) DO UPDATE SET
+			messages_today = CASE WHEN subscriptions.last_message_date = ?
+				THEN subscriptions.messages_today + 1 ELSE 1 END,
+			last_message_date = ?
+		RETURNING plan, messages_today
+	`, userID, today, today, today).Scan(&result).Error; err != nil {
+		return false, fmt.Errorf("increment messages: %w", err)
 	}
 
-	// Atomically: reset the daily counter if the date rolled over, increment,
-	// then read back the new count and plan in the same round-trip.
-	result := r.db.Model(&Subscription{}).
-		Where("user_id = ?", userID).
-		Updates(map[string]interface{}{
-			"messages_today": gorm.Expr(`
-				CASE WHEN last_message_date = ? THEN messages_today + 1 ELSE 1 END
-			`, today),
-			"last_message_date": today,
-		})
-	if result.Error != nil {
-		return false, fmt.Errorf("increment messages: %w", result.Error)
-	}
-
-	var sub Subscription
-	if err := r.db.Where("user_id = ?", userID).First(&sub).Error; err != nil {
-		return false, fmt.Errorf("read subscription: %w", err)
-	}
-
-	if sub.Plan == PlanPro {
+	if result.Plan == PlanPro {
 		return true, nil
 	}
-	return sub.MessagesToday <= FreeMessagesLimit, nil
+	return result.MessagesToday <= FreeMessagesLimit, nil
 }
 
 func (r *Repository) ResetDailyMessages() error {
@@ -122,18 +119,20 @@ func (r *Repository) GetCumulativeTotals(userID int64) (msgs, convs, vocab int64
 }
 
 func (r *Repository) GetOrCreate(userID int64) (*Subscription, error) {
-	// Atomic UPSERT: insert a free-plan row, or do nothing if a concurrent
-	// request already created one. The unique index on user_id (0015) makes
-	// this safe — previously a racy SELECT-then-INSERT could create duplicates
-	// or fail the caller on the hot chat path.
-	sub := &Subscription{UserID: userID, Plan: PlanFree}
-	if err := r.db.Clauses(clause.OnConflict{
-		Columns:   []clause.Column{{Name: "user_id"}},
-		DoNothing: true,
-	}).Create(sub).Error; err != nil {
-		return nil, fmt.Errorf("create subscription: %w", err)
+	// Single round-trip UPSERT: insert a free-plan row for new users, or touch
+	// the existing row (RETURNING gives us the canonical values either way).
+	// Previously this was INSERT ... DO NOTHING (1 RT) + SELECT (1 RT) = 2
+	// round-trips for the common case where the row already exists.
+	var sub Subscription
+	if err := r.db.Raw(`
+		INSERT INTO subscriptions (user_id, plan, updated_at)
+		VALUES (?, 'free', NOW())
+		ON CONFLICT (user_id) DO UPDATE SET updated_at = NOW()
+		RETURNING id, user_id, plan, messages_today, last_message_date,
+		          expired_at, total_messages_all, total_convs_all,
+		          total_vocab_all, created_at
+	`, userID).Scan(&sub).Error; err != nil {
+		return nil, fmt.Errorf("upsert subscription: %w", err)
 	}
-	// On conflict the returned row may not reflect the persisted values, so
-	// always re-read to get the canonical row (plan, messages_today, etc.).
-	return r.GetByUserID(userID)
+	return &sub, nil
 }

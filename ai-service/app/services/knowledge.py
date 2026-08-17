@@ -22,6 +22,9 @@ MAX_PDF_PAGES = 200
 # single cached instance is safe.
 _EMBEDDING_CACHE_MAX = 4
 
+# Request timeout (seconds) for embedding API calls.
+_EMBEDDING_TIMEOUT = 60.0
+
 
 @lru_cache(maxsize=_EMBEDDING_CACHE_MAX)
 def _new_embedding(api_key: str, base_url: str) -> OpenAIEmbeddings:
@@ -29,7 +32,14 @@ def _new_embedding(api_key: str, base_url: str) -> OpenAIEmbeddings:
     if api_key:
         kwargs["openai_api_key"] = api_key
     if base_url:
-        kwargs["openai_api_base"] = base_url
+        # `base_url` is the current parameter name; `openai_api_base` is
+        # deprecated in recent langchain-openai and may be removed.
+        kwargs["base_url"] = base_url
+    # Retry transient failures (rate limits, timeouts, 5xx) with exponential
+    # backoff so a brief provider hiccup doesn't surface as a 500.
+    kwargs["max_retries"] = 3
+    # Hard timeout so a stalled provider doesn't hold the worker forever.
+    kwargs["timeout"] = _EMBEDDING_TIMEOUT
     return OpenAIEmbeddings(**kwargs)
 
 
@@ -84,7 +94,13 @@ def extract_text_from_pdf(pdf_bytes: bytes) -> str:
 
 
 def extract_text_from_url(url: str) -> str:
-    """Extract main text content from a web page URL with SSRF protection."""
+    """Extract main text content from a web page URL with SSRF protection.
+
+    The response body is streamed in chunks and the size limit is enforced
+    during download so a malicious server cannot force us to buffer an
+    arbitrarily large payload before we notice (Content-Length is optional and
+    easily spoofed).
+    """
     _validate_url(url)
 
     headers = {
@@ -92,24 +108,34 @@ def extract_text_from_url(url: str) -> str:
     }
     resp = requests.get(url, headers=headers, timeout=30, allow_redirects=False, stream=True)
 
+    # Follow a single redirect manually. The initial request already has
+    # allow_redirects=False so we stay in control of what we fetch.
     if resp.status_code in (301, 302, 303, 307, 308):
         location = resp.headers.get("Location", "")
-        if location:
-            _validate_url(location)
-            resp = requests.get(location, headers=headers, timeout=30, allow_redirects=False)
+        if not location:
+            raise ValueError("Redirect without Location header")
+        _validate_url(location)
+        resp.close()
+        resp = requests.get(location, headers=headers, timeout=30, allow_redirects=False, stream=True)
 
     resp.raise_for_status()
 
-    content_length = resp.headers.get("Content-Length")
-    if content_length and int(content_length) > MAX_URL_RESPONSE_SIZE:
-        raise ValueError(f"Response too large (max {MAX_URL_RESPONSE_SIZE // 1024 // 1024}MB)")
+    # Stream the body and enforce the size cap while reading so we never hold
+    # more than MAX_URL_RESPONSE_SIZE bytes in memory. A bytearray grows in
+    # place (amortized O(1) per append) instead of allocating a list of chunks
+    # plus a final b"".join(...) copy.
+    body = bytearray()
+    total = 0
+    for chunk in resp.iter_content(chunk_size=8192):
+        total += len(chunk)
+        if total > MAX_URL_RESPONSE_SIZE:
+            resp.close()
+            raise ValueError(f"Response too large (max {MAX_URL_RESPONSE_SIZE // 1024 // 1024}MB)")
+        body.extend(chunk)
 
-    content = resp.content
-    if len(content) > MAX_URL_RESPONSE_SIZE:
-        raise ValueError(f"Response too large (max {MAX_URL_RESPONSE_SIZE // 1024 // 1024}MB)")
-
+    resp_encoding = resp.encoding if hasattr(resp, "encoding") else None
     resp.encoding = resp.apparent_encoding
-    soup = BeautifulSoup(content.decode(resp.encoding or "utf-8", errors="replace"), "html.parser")
+    soup = BeautifulSoup(bytes(body).decode(resp_encoding or "utf-8", errors="replace"), "html.parser")
 
     for tag in soup(["script", "style", "nav", "footer", "header", "aside", "form"]):
         tag.decompose()

@@ -1,11 +1,13 @@
 package auth
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/xinchao/server-go/internal/user"
@@ -16,6 +18,9 @@ type Handler struct {
 	service        *Service
 	verifySvc      *VerifyService
 	googleClientID string
+	// httpClient is used for outbound Google token verification. A bounded
+	// timeout prevents a hung Google endpoint from exhausting goroutines.
+	httpClient *http.Client
 }
 
 func NewHandler(service *Service, verifySvc *VerifyService, googleClientID string) *Handler {
@@ -23,6 +28,15 @@ func NewHandler(service *Service, verifySvc *VerifyService, googleClientID strin
 		service:        service,
 		verifySvc:      verifySvc,
 		googleClientID: googleClientID,
+		httpClient: &http.Client{
+			Timeout: 10 * time.Second,
+			Transport: &http.Transport{
+				MaxIdleConns:        10,
+				MaxIdleConnsPerHost: 10,
+				IdleConnTimeout:     90 * time.Second,
+				TLSHandshakeTimeout: 10 * time.Second,
+			},
+		},
 	}
 }
 
@@ -127,7 +141,11 @@ func (h *Handler) LoginByGoogle(c *gin.Context) {
 
 func (h *Handler) verifyGoogleToken(idToken string) (googleID, email string, err error) {
 	url := fmt.Sprintf("https://oauth2.googleapis.com/tokeninfo?id_token=%s", idToken)
-	resp, err := http.Get(url)
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, url, nil)
+	if err != nil {
+		return "", "", fmt.Errorf("verify google token: %w", err)
+	}
+	resp, err := h.httpClient.Do(req)
 	if err != nil {
 		return "", "", fmt.Errorf("verify google token: %w", err)
 	}

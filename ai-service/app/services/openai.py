@@ -36,13 +36,11 @@ def _build_system_prompt(request: dict) -> str:
     return SYSTEM_PROMPT.format(scene_prompt=scene_prompt, profile_section=profile_section, rag_section=rag_section)
 
 
-def _build_prompt_template() -> ChatPromptTemplate:
-    """Build the LCEL prompt template for the chat chain."""
-    return ChatPromptTemplate.from_messages([
-        ("system", "{system_prompt}"),
-        MessagesPlaceholder(variable_name="history"),
-        ("human", "{message}"),
-    ])
+CHAT_PROMPT_TEMPLATE = ChatPromptTemplate.from_messages([
+    ("system", "{system_prompt}"),
+    MessagesPlaceholder(variable_name="history"),
+    ("human", "{message}"),
+])
 
 
 def _prepare_chain_input(request: dict) -> dict:
@@ -69,7 +67,7 @@ def chat_with_ai(request: dict) -> AIMessageOutput:
     """Non-streaming chat using LCEL chain with structured output."""
     llm = create_llm(config=request.get("llm_config"))
     structured_llm = llm.with_structured_output(AIMessageOutput)
-    prompt = _build_prompt_template()
+    prompt = CHAT_PROMPT_TEMPLATE
 
     chain = prompt | structured_llm
     chain_input = _prepare_chain_input(request)
@@ -81,7 +79,7 @@ def chat_with_ai(request: dict) -> AIMessageOutput:
 def chat_stream_with_ai(request: dict) -> Generator:
     """Streaming chat using LCEL chain. Yields token strings, then final AIMessageOutput."""
     llm = create_llm(config=request.get("llm_config"))
-    prompt = _build_prompt_template()
+    prompt = CHAT_PROMPT_TEMPLATE
 
     chain = prompt | llm | StrOutputParser()
     chain_input = _prepare_chain_input(request)

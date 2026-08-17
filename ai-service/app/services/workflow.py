@@ -9,7 +9,7 @@ from langgraph.graph import END, START, StateGraph
 
 from app.core.llm import create_llm
 from app.schemas.output import AIMessageOutput
-from app.services.openai import _build_prompt_template, _prepare_chain_input
+from app.services.openai import CHAT_PROMPT_TEMPLATE, _prepare_chain_input
 
 
 # --- State schema ---
@@ -35,7 +35,7 @@ def invoke_llm(state: ChatState) -> dict:
     """Call the LCEL chain with structured output."""
     llm = create_llm(config=state["request"].get("llm_config"))
     structured_llm = llm.with_structured_output(AIMessageOutput)
-    chain = _build_prompt_template() | structured_llm
+    chain = CHAT_PROMPT_TEMPLATE | structured_llm
     return {"response": chain.invoke(state["chain_input"])}
 
 

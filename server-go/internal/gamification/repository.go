@@ -17,30 +17,64 @@ func NewRepository(db *gorm.DB) *Repository {
 }
 
 func (r *Repository) GetOrCreateDailyTasks(userID int64, date time.Time) ([]DailyTask, error) {
+	// Single round-trip: INSERT all 7 task templates with ON CONFLICT
+	// DO UPDATE SET <no-op> RETURNING *. The no-op update (task_date = task_date)
+	// is required for Postgres to return the existing row on conflict — plain
+	// DO NOTHING returns nothing for conflicting rows, forcing a follow-up
+	// SELECT. This collapses the previous find (1 RT) + insert-missing (1 RT)
+	// + re-read (1 RT) = 2-3 round-trips into one, and the bulk insert replaces
+	// the old per-template loop (7 INSERTs). The UNIQUE(user_id, task_date,
+	// task_type) constraint makes concurrent duplicates safe.
+	tasksToInsert := make([]DailyTask, 0, len(TaskTemplates))
+	for _, tmpl := range TaskTemplates {
+		tasksToInsert = append(tasksToInsert, DailyTask{
+			UserID:   userID,
+			TaskDate: date,
+			TaskType: tmpl.Type,
+			Target:   tmpl.Target,
+			Reward:   tmpl.Reward,
+		})
+	}
 	var tasks []DailyTask
-	dateStr := date.Format("2006-01-02")
-
-	if err := r.db.Where("user_id = ? AND task_date = ?", userID, dateStr).Find(&tasks).Error; err != nil {
-		return nil, fmt.Errorf("get tasks: %w", err)
+	err := r.db.Model(&DailyTask{}).
+		Clauses(clause.OnConflict{
+			Columns:   []clause.Column{{Name: "user_id"}, {Name: "task_date"}, {Name: "task_type"}},
+			DoUpdates: clause.AssignmentColumns([]string{"task_date"}),
+		}).
+		Clauses(clause.Returning{}).
+		Create(&tasksToInsert).
+		Scan(&tasks).Error
+	if err != nil {
+		return nil, fmt.Errorf("upsert daily tasks: %w", err)
 	}
-
-	if len(tasks) == 0 {
-		for _, tmpl := range TaskTemplates {
-			task := DailyTask{
-				UserID:   userID,
-				TaskDate: date,
-				TaskType: tmpl.Type,
-				Target:   tmpl.Target,
-				Reward:   tmpl.Reward,
-			}
-			if err := r.db.Create(&task).Error; err != nil {
-				return nil, fmt.Errorf("create task: %w", err)
-			}
-			tasks = append(tasks, task)
-		}
-	}
-
 	return tasks, nil
+}
+
+// IncrementAndCheckTask atomically increments a task's progress counter and,
+// if the new progress meets or exceeds the target, marks it completed and
+// returns the updated row. This collapses the former UpdateTaskProgress
+// (UPDATE, 1 RT) + CheckAndCompleteTasks (UPDATE ... RETURNING, 1 RT) pair
+// into a single round-trip on the hot path after every user action.
+// Returns nil, nil when the task is not yet complete.
+func (r *Repository) IncrementAndCheckTask(userID int64, taskType string, increment int) (*DailyTask, error) {
+	today := time.Now().Format("2006-01-02")
+	var completed DailyTask
+	err := r.db.Raw(`
+		WITH updated AS (
+			UPDATE daily_tasks
+			SET progress = progress + ?
+			WHERE user_id = ? AND task_date = ? AND task_type = ? AND completed = FALSE
+			RETURNING *
+		)
+		SELECT * FROM updated WHERE progress >= target
+	`, increment, userID, today, taskType).Scan(&completed).Error
+	if err == gorm.ErrRecordNotFound {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("increment and check task: %w", err)
+	}
+	return &completed, nil
 }
 
 func (r *Repository) UpdateTaskProgress(userID int64, taskType string, increment int) error {
@@ -52,20 +86,18 @@ func (r *Repository) UpdateTaskProgress(userID int64, taskType string, increment
 
 func (r *Repository) CheckAndCompleteTasks(userID int64) ([]DailyTask, error) {
 	today := time.Now().Format("2006-01-02")
-	var tasks []DailyTask
-
-	if err := r.db.Where("user_id = ? AND task_date = ? AND completed = FALSE AND progress >= target", userID, today).Find(&tasks).Error; err != nil {
-		return nil, fmt.Errorf("find completable: %w", err)
-	}
-
 	var completed []DailyTask
-	for _, task := range tasks {
-		if err := r.db.Model(&task).Update("completed", true).Error; err != nil {
-			continue
-		}
-		completed = append(completed, task)
+	// Single round-trip: UPDATE ... RETURNING * marks completable tasks done
+	// and returns the updated rows, collapsing the previous find + update +
+	// re-read sequence (3 queries) into one.
+	err := r.db.Raw(`
+		UPDATE daily_tasks SET completed = TRUE
+		WHERE user_id = ? AND task_date = ? AND completed = FALSE AND progress >= target
+		RETURNING *
+	`, userID, today).Scan(&completed).Error
+	if err != nil {
+		return nil, fmt.Errorf("complete tasks: %w", err)
 	}
-
 	return completed, nil
 }
 
@@ -102,14 +134,15 @@ func (r *Repository) ListBadgeTypes(userID int64) (map[string]struct{}, error) {
 	return have, nil
 }
 
-func (r *Repository) AwardAchievement(userID int64, badgeType, badgeName, description string) error {
-	achievement := Achievement{
-		UserID:      userID,
-		BadgeType:   badgeType,
-		BadgeName:   badgeName,
-		Description: description,
+// BatchAwardAchievements inserts multiple achievements in a single round-trip.
+// ON CONFLICT DO NOTHING tolerates the race where two concurrent requests both
+// pass the ListBadgeTypes pre-check for the same badge — the loser is silently
+// skipped instead of failing the whole batch.
+func (r *Repository) BatchAwardAchievements(achievements []Achievement) error {
+	if len(achievements) == 0 {
+		return nil
 	}
-	return r.db.Create(&achievement).Error
+	return r.db.Clauses(clause.OnConflict{DoNothing: true}).Create(&achievements).Error
 }
 
 func (r *Repository) AddPoints(userID int64, points int) (int, int, error) {
