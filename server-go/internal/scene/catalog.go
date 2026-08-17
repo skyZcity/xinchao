@@ -41,11 +41,25 @@ var catalog = []Scene{
 	{Key: "pet", Icon: "🐾", Name: "宠物医院", Description: "宠物症状、疫苗、护理", Group: "special", Difficulty: 3, Duration: "10-15分钟", Keywords: []Keyword{{"Thú cưng", "ペット", "Pet", "宠物"}}},
 }
 
+// sceneByKey indexes the catalog by scene key so Get is an O(1) map lookup
+// instead of a linear scan on every chat-send validation. Built once at init.
+var sceneByKey map[string]Scene
+
+func init() {
+	m := make(map[string]Scene, len(catalog))
+	for _, item := range catalog {
+		m[item.Key] = item
+	}
+	sceneByKey = m
+}
+
+// List returns all scenes, optionally filtered by group. The returned slice
+// is read-only static data — callers must not mutate it.
 func List(group string) []Scene {
 	if group == "" || group == "all" {
-		return append([]Scene(nil), catalog...)
+		return catalog
 	}
-	result := make([]Scene, 0)
+	var result []Scene
 	for _, item := range catalog {
 		if item.Group == group {
 			result = append(result, item)
@@ -54,11 +68,8 @@ func List(group string) []Scene {
 	return result
 }
 
+// Get returns a single scene by key.
 func Get(key string) (Scene, bool) {
-	for _, item := range catalog {
-		if item.Key == key {
-			return item, true
-		}
-	}
-	return Scene{}, false
+	s, ok := sceneByKey[key]
+	return s, ok
 }

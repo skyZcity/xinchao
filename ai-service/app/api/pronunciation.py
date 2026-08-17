@@ -1,11 +1,17 @@
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Response
+from functools import partial
+import logging
 from pydantic import BaseModel, Field
+
+from starlette.concurrency import run_in_threadpool
 
 from app.schemas.pronunciation import (
     PronunciationScoreRequest,
     PronunciationScoreResponse,
 )
 from app.services.pronunciation import transcribe_audio, score_pronunciation, synthesize_speech
+
+logger = logging.getLogger("xinchao")
 
 router = APIRouter(prefix="/api", tags=["pronunciation"])
 
@@ -31,7 +37,11 @@ async def _read_audio_limited(audio: UploadFile) -> bytes:
 @router.post("/pronunciation/score", response_model=PronunciationScoreResponse)
 async def score_pronunciation_endpoint(request: PronunciationScoreRequest):
     try:
-        result = score_pronunciation(request.expected_text, request.user_text, "vi")
+        # score_pronunciation is synchronous — run it in a threadpool so it
+        # doesn't block the asyncio event loop while computing the score.
+        result = await run_in_threadpool(
+            partial(score_pronunciation, request.expected_text, request.user_text, "vi")
+        )
         return PronunciationScoreResponse(
             score=result["score"],
             expected=request.expected_text,
@@ -40,6 +50,7 @@ async def score_pronunciation_endpoint(request: PronunciationScoreRequest):
             details=result["details"],
         )
     except Exception as e:
+        logger.exception("pronunciation scoring failed")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -50,16 +61,22 @@ async def transcribe_endpoint(
 ):
     try:
         audio_bytes = await _read_audio_limited(audio)
-        text = transcribe_audio(
-            audio_bytes,
-            language,
-            audio.filename or "audio.wav",
-            audio.content_type or "application/octet-stream",
+        # transcribe_audio is synchronous (calls the Whisper API) — run it in a
+        # threadpool so it doesn't block the asyncio event loop.
+        text = await run_in_threadpool(
+            partial(
+                transcribe_audio,
+                audio_bytes,
+                language,
+                audio.filename or "audio.wav",
+                audio.content_type or "application/octet-stream",
+            )
         )
         return {"text": text}
     except HTTPException:
         raise
     except Exception as e:
+        logger.exception("audio transcription failed")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -71,13 +88,21 @@ async def evaluate_endpoint(
 ):
     try:
         audio_bytes = await _read_audio_limited(audio)
-        recognized = transcribe_audio(
-            audio_bytes,
-            language,
-            audio.filename or "audio.wav",
-            audio.content_type or "application/octet-stream",
+        # Both transcribe_audio and score_pronunciation are synchronous and call
+        # external APIs — run them in a threadpool so they don't block the
+        # asyncio event loop.
+        recognized = await run_in_threadpool(
+            partial(
+                transcribe_audio,
+                audio_bytes,
+                language,
+                audio.filename or "audio.wav",
+                audio.content_type or "application/octet-stream",
+            )
         )
-        result = score_pronunciation(expected_text, recognized, language)
+        result = await run_in_threadpool(
+            partial(score_pronunciation, expected_text, recognized, language)
+        )
         return {
             "score": result["score"],
             "expected": expected_text,
@@ -88,13 +113,19 @@ async def evaluate_endpoint(
     except HTTPException:
         raise
     except Exception as e:
+        logger.exception("pronunciation evaluation failed")
         raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.post("/pronunciation/tts")
 async def tts_endpoint(request: TTSRequest):
     try:
-        audio = synthesize_speech(request.text, request.language)
+        # synthesize_speech is synchronous (calls the TTS API) — run it in a
+        # threadpool so it doesn't block the asyncio event loop.
+        audio = await run_in_threadpool(
+            partial(synthesize_speech, request.text, request.language)
+        )
         return Response(content=audio, media_type="audio/mpeg")
     except Exception as e:
+        logger.exception("TTS synthesis failed")
         raise HTTPException(status_code=500, detail=str(e))

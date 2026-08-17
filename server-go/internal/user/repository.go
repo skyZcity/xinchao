@@ -2,6 +2,7 @@ package user
 
 import (
 	"fmt"
+	"strings"
 
 	"gorm.io/gorm"
 )
@@ -106,30 +107,33 @@ func (r *Repository) Update(u *User) error {
 }
 
 // SeedTestAccounts creates test accounts if they don't exist.
-// Returns the number of accounts created.
-func (r *Repository) SeedTestAccounts(accounts []TestAccount) (int, error) {
-	created := 0
-	for _, acc := range accounts {
-		var existing User
-		err := r.db.Where("username = ?", acc.Username).First(&existing).Error
-		if err == nil {
-			continue // already exists
-		}
-		if err != gorm.ErrRecordNotFound {
-			return created, fmt.Errorf("check username %s: %w", acc.Username, err)
-		}
-		u := &User{
-			Username:          &acc.Username,
-			PasswordHash:      acc.PasswordHash,
-			Nickname:          acc.Nickname,
-			PreferredLanguage: "vi",
-		}
-		if err := r.db.Create(u).Error; err != nil {
-			return created, fmt.Errorf("create test user %s: %w", acc.Username, err)
-		}
-		created++
+// Returns the number of accounts created. Uses a single INSERT...ON CONFLICT
+// query instead of one SELECT + one INSERT per account (2N round-trips).
+func (r *Repository) SeedTestAccounts(accounts []TestAccount) (int, int, error) {
+	if len(accounts) == 0 {
+		return 0, 0, nil
 	}
-	return created, nil
+	// Build a single INSERT ... ON CONFLICT (username) DO NOTHING query with
+	// all rows. The number of rows actually inserted equals the number of
+	// affected rows returned by the query.
+	valueStrings := make([]string, 0, len(accounts))
+	valueArgs := make([]interface{}, 0, len(accounts)*3)
+	for _, acc := range accounts {
+		valueStrings = append(valueStrings, "(?, ?, ?, 'vi', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)")
+		valueArgs = append(valueArgs, acc.Username, acc.PasswordHash, acc.Nickname)
+	}
+	query := fmt.Sprintf(
+		`INSERT INTO "%s" (username, password_hash, nickname, preferred_language, created_at, updated_at)
+		 VALUES %s ON CONFLICT (username) DO NOTHING`,
+		(&User{}).TableName(),
+		strings.Join(valueStrings, ", "),
+	)
+	res := r.db.Exec(query, valueArgs...)
+	if err := res.Error; err != nil {
+		return 0, len(accounts), fmt.Errorf("seed test accounts: %w", err)
+	}
+	inserted := int(res.RowsAffected)
+	return inserted, len(accounts), nil
 }
 
 type TestAccount struct {

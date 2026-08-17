@@ -20,16 +20,18 @@ func (r *Repository) GetByUserID(userID int64) (*LearningProfile, error) {
 }
 
 func (r *Repository) Upsert(profile *LearningProfile) error {
-	var existing LearningProfile
-	err := r.db.Where("user_id = ?", profile.UserID).First(&existing).Error
-	if err == gorm.ErrRecordNotFound {
-		return r.db.Create(profile).Error
-	}
-	if err != nil {
-		return err
-	}
-	existing.Summary = profile.Summary
-	existing.Strengths = profile.Strengths
-	existing.Weaknesses = profile.Weaknesses
-	return r.db.Save(&existing).Error
+	// Single round-trip: INSERT ... ON CONFLICT (user_id) DO UPDATE. The
+	// learning_profiles table has user_id BIGINT NOT NULL UNIQUE (migration
+	// 003), so the conflict target is well-defined. Previously this was
+	// GetByUserID (SELECT, 1 RT) + Create or Save (1 RT) = 2 round-trips with
+	// a read-modify-write race window between the SELECT and the write.
+	return r.db.Raw(`
+		INSERT INTO learning_profiles (user_id, summary, strengths, weaknesses)
+		VALUES (?, ?, ?, ?)
+		ON CONFLICT (user_id) DO UPDATE SET
+			summary    = EXCLUDED.summary,
+			strengths  = EXCLUDED.strengths,
+			weaknesses = EXCLUDED.weaknesses,
+			updated_at = NOW()
+	`, profile.UserID, profile.Summary, profile.Strengths, profile.Weaknesses).Error
 }

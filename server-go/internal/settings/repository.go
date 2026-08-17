@@ -32,12 +32,22 @@ func (r *Repository) Upsert(userID int64, apiKey, baseURL, model string) (*UserL
 		BaseURL: baseURL,
 		Model:   model,
 	}
-	err := r.db.Where("user_id = ?", userID).Assign(map[string]interface{}{
-		"api_key":  apiKey,
-		"base_url": baseURL,
-		"model":    model,
-	}).FirstOrCreate(s).Error
+	// Single-round-trip UPSERT. FirstOrCreate+Assign only applies Assign on
+	// INSERT, so updates to an existing row were silently dropped.
+	err := r.db.Exec(
+		`INSERT INTO user_llm_settings (user_id, api_key, base_url, model)
+		 VALUES (?, ?, ?, ?)
+		 ON CONFLICT (user_id) DO UPDATE
+		 SET api_key = EXCLUDED.api_key,
+		     base_url = EXCLUDED.base_url,
+		     model = EXCLUDED.model`,
+		userID, apiKey, baseURL, model,
+	).Error
 	if err != nil {
+		return nil, fmt.Errorf("upsert llm settings: %w", err)
+	}
+	// Reload so the caller gets the persisted struct (incl. generated ID).
+	if err := r.db.Where("user_id = ?", userID).First(s).Error; err != nil {
 		return nil, fmt.Errorf("upsert llm settings: %w", err)
 	}
 	return s, nil

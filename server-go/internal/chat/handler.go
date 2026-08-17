@@ -31,15 +31,15 @@ type SendMessageRequest struct {
 }
 
 type SaveVocabularyRequest struct {
-	Vietnamese      string `json:"vietnamese" binding:"required"`
-	Japanese        string `json:"japanese"`
-	English         string `json:"english"`
-	ChineseText     string `json:"chinese_text" binding:"required"`
-	Pronunciation   string `json:"pronunciation"`
-	PronunciationJA string `json:"pronunciation_ja"`
-	PronunciationEN string `json:"pronunciation_en"`
-	Furigana        string `json:"furigana"`
-	Pinyin          string `json:"pinyin"`
+	Vietnamese      string `json:"vietnamese" binding:"required,max=500"`
+	Japanese        string `json:"japanese" binding:"max=500"`
+	English         string `json:"english" binding:"max=500"`
+	ChineseText     string `json:"chinese_text" binding:"required,max=500"`
+	Pronunciation   string `json:"pronunciation" binding:"max=300"`
+	PronunciationJA string `json:"pronunciation_ja" binding:"max=300"`
+	PronunciationEN string `json:"pronunciation_en" binding:"max=300"`
+	Furigana        string `json:"furigana" binding:"max=500"`
+	Pinyin          string `json:"pinyin" binding:"max=300"`
 }
 
 func (h *Handler) CreateConversation(c *gin.Context) {
@@ -152,21 +152,44 @@ func (h *Handler) GetConversation(c *gin.Context) {
 		return
 	}
 
-	conv, err := h.service.GetConversation(id, userID)
-	if err != nil {
+	// The conversation metadata and its messages are independent lookups — the
+	// convID is known from the URL param, so fire both in parallel and wait for
+	// whichever finishes last rather than paying both latencies sequentially.
+	type convResult struct {
+		conv *Conversation
+		err  error
+	}
+	convCh := make(chan convResult, 1)
+	go func() {
+		conv, err := h.service.GetConversation(id, userID)
+		convCh <- convResult{conv: conv, err: err}
+	}()
+
+	type msgResult struct {
+		msgs []Message
+		err  error
+	}
+	msgCh := make(chan msgResult, 1)
+	go func() {
+		msgs, err := h.service.GetMessages(id, 50)
+		msgCh <- msgResult{msgs: msgs, err: err}
+	}()
+
+	cr := <-convCh
+	if cr.err != nil {
 		response.Error(c, http.StatusNotFound, "conversation not found")
 		return
 	}
 
-	messages, err := h.service.GetMessages(id, 50)
-	if err != nil {
-		messages = []Message{}
+	messages := []Message{}
+	if mr := <-msgCh; mr.err == nil {
+		messages = mr.msgs
 	}
 
 	response.Success(c, gin.H{
-		"id":       conv.ID,
-		"scene":    conv.Scene,
-		"title":    conv.Title,
+		"id":       cr.conv.ID,
+		"scene":    cr.conv.Scene,
+		"title":    cr.conv.Title,
 		"messages": messages,
 	})
 }

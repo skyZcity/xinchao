@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"sync"
 	"time"
 )
 
@@ -13,6 +14,12 @@ type Service struct {
 	aiBaseURL  string
 	httpClient *http.Client
 	chatRepo   ChatMessageProvider
+	// profileCache stores the most recently fetched learning profile per user.
+	// Profiles change only every ~20 messages (TriggerUpdate), so caching them
+	// here saves a DB round-trip on every chat send — the hot path.
+	// Invalidated on write by TriggerUpdate.
+	profileCache   map[int64]*LearningProfile
+	profileCacheMu sync.RWMutex
 }
 
 type ChatMessageProvider interface {
@@ -26,11 +33,23 @@ type ChatMessage struct {
 
 func NewService(repo *Repository, aiBaseURL string) *Service {
 	return &Service{
-		repo:      repo,
-		aiBaseURL: aiBaseURL,
+		repo:           repo,
+		aiBaseURL:      aiBaseURL,
+		profileCache:   make(map[int64]*LearningProfile),
 		// Reuse the HTTP client (and its connection pool) across memory
 		// updates instead of constructing one per TriggerUpdate call.
-		httpClient: &http.Client{Timeout: 30 * time.Second},
+		// A tuned Transport avoids the default MaxIdleConns=2, which would
+		// force repeated TCP+TLS handshakes when many users hit their
+		// periodic memory-update threshold around the same time.
+		httpClient: &http.Client{
+			Timeout: 30 * time.Second,
+			Transport: &http.Transport{
+				MaxIdleConns:        10,
+				MaxIdleConnsPerHost: 10,
+				IdleConnTimeout:     90 * time.Second,
+				TLSHandshakeTimeout: 10 * time.Second,
+			},
+		},
 	}
 }
 
@@ -39,10 +58,23 @@ func (s *Service) SetChatProvider(provider ChatMessageProvider) {
 }
 
 func (s *Service) GetProfile(userID int64) (*LearningProfile, error) {
+	// Fast path: serve from the in-memory cache to avoid a DB round-trip on
+	// every chat message. The cache is invalidated on write (TriggerUpdate).
+	s.profileCacheMu.RLock()
+	if cached, ok := s.profileCache[userID]; ok {
+		s.profileCacheMu.RUnlock()
+		return cached, nil
+	}
+	s.profileCacheMu.RUnlock()
+
 	profile, err := s.repo.GetByUserID(userID)
 	if err != nil {
 		return &LearningProfile{UserID: userID}, nil
 	}
+	// Populate the cache so the next call hits memory.
+	s.profileCacheMu.Lock()
+	s.profileCache[userID] = profile
+	s.profileCacheMu.Unlock()
 	return profile, nil
 }
 
@@ -108,5 +140,13 @@ func (s *Service) TriggerUpdate(userID, conversationID int64) error {
 		Strengths:  result.Data.Strengths,
 		Weaknesses: result.Data.Weaknesses,
 	}
-	return s.repo.Upsert(profile)
+	if err := s.repo.Upsert(profile); err != nil {
+		return err
+	}
+	// Invalidate the in-memory cache so the next GetProfile picks up the
+	// freshly upserted summary/strengths/weaknesses.
+	s.profileCacheMu.Lock()
+	s.profileCache[userID] = profile
+	s.profileCacheMu.Unlock()
+	return nil
 }
