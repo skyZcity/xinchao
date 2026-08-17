@@ -98,7 +98,7 @@ uvicorn main:app --port 8000
 
 ## Current Status
 
-Phase 1-11 completed. Full MVP + beginner learning expansion + performance pass + frontend testing + PWA + CI/CD:
+Phase 1-11 completed. Full MVP + beginner learning expansion + performance pass + frontend testing + PWA + CI/CD + listening comprehension:
 
 - **Auth**: Email verification code, Google OAuth, JWT
 - **AI Chat**: 6 scenes, Socket.IO streaming, structured JSON, LangGraph workflow; parallel context lookups (profile/LLM/RAG/history)
@@ -111,6 +111,7 @@ Phase 1-11 completed. Full MVP + beginner learning expansion + performance pass 
 - **Learning Features**: Vocabulary, stats (O(1) cumulative reads), learning profiles, auto-correction
 - **Membership**: Free/Pro plans, Stripe checkout, message limits; Redis-cached status (5 min TTL, write-invalidated)
 - **Pronunciation**: Whisper transcription, pronunciation scoring, recording UI, voice follow-along; streaming audio proxy
+- **Listening Comprehension**: deterministic exercise generator (`internal/listening/generator.go`, zero LLM calls) from grammar/flashcard catalog; multiple-choice + dictation types; `/learn/listening` page with TTS playback, scoring, and progress; `GET /api/listening/:lang/exercise`
 - **Gamification**: Daily tasks (single-round-trip upsert + atomic increment-and-complete), achievements (batch award, async re-evaluation after every action), points/levels; **all** user actions wired (chat messages, vocabulary, conversations, flashcards, grammar, alphabet)
 - **AI Course Generation**: Auto-create lessons by topic (cached)
 - **User LLM Settings**: Custom API Key/Base URL/Model per user
@@ -151,6 +152,7 @@ Phase 1-11 completed. Full MVP + beginner learning expansion + performance pass 
 | **Phonetics** | GET /api/phonetics/:lang/alphabet, /tones; GET /api/phonetics/ja/kana/:script |
 | **Flashcard** | GET /api/flashcard/decks, /review; GET /api/flashcard/decks/:id/cards, /stats; POST /api/flashcard/review, /seed, /decks/:id/add-from-vocabulary; DELETE /api/flashcard/reset |
 | **Learn Path** | GET /api/learn/path (cross-module progress + weak-point recommendations) |
+| **Listening** | GET /api/listening/:lang/exercise (multiple_choice / dictation, deterministic generation) |
 | WebSocket | GET/POST /ws/chat (Socket.IO) |
 
 ## Database Migrations
