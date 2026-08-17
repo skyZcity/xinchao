@@ -23,6 +23,7 @@ import (
 	"github.com/xinchao/server-go/internal/grammar"
 	"github.com/xinchao/server-go/internal/knowledge"
 	"github.com/xinchao/server-go/internal/learn"
+	"github.com/xinchao/server-go/internal/listening"
 	"github.com/xinchao/server-go/internal/membership"
 	"github.com/xinchao/server-go/internal/memory"
 	"github.com/xinchao/server-go/internal/middleware"
@@ -182,6 +183,10 @@ func main() {
 	learnSvc.SetGrammarDueCounter(grammarSvc)
 	learnHandler := learn.NewHandler(learnSvc)
 
+	// Listening comprehension — generates exercises from grammar/flashcard data.
+	listeningGen := listening.NewGenerator(flashcardRepo)
+	listeningHandler := listening.NewHandler(listeningGen)
+
 	// Wire phonetics catalog reads into gamification (learn_alphabet action +
 	// alphabet completion flags for the beginner alphabet_master_* badges).
 	phoneticsHandler.SetGamificationService(gamificationService)
@@ -311,6 +316,9 @@ func main() {
 
 		// Unified learning path — cross-module progress + recommendations.
 		api.GET("/learn/path", learnHandler.GetLearningPath)
+
+		// Listening comprehension — generate exercises from study data.
+		api.GET("/listening/:lang/exercise", listeningHandler.GetExercises)
 
 		// Beginner learning routes — flashcard SRS
 		api.GET("/flashcard/decks", flashcardHandler.ListDecks)

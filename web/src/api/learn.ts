@@ -271,3 +271,23 @@ export interface LearningPath {
 export function getLearningPath(): Promise<LearningPath> {
   return request.get('/learn/path').then(r => r.data)
 }
+
+// ─── Listening Comprehension ────────────────────────────────────────────────
+
+export interface ListeningExercise {
+  type: 'multiple_choice' | 'dictation'
+  audio_text: string
+  question: string
+  options?: string[]
+  answer: string
+  explanation: string
+  source: string
+}
+
+export function getListeningExercises(
+  lang: string,
+  typ: 'multiple_choice' | 'dictation' = 'multiple_choice',
+  count = 5,
+): Promise<{ exercises: ListeningExercise[]; lang: string; type: string; count: number }> {
+  return request.get(`/listening/${lang}/exercise`, { params: { type: typ, count } }).then(r => r.data)
+}
