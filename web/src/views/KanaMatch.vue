@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
@@ -187,6 +187,12 @@ onMounted(() => {
   const saved = localStorage.getItem('kana-match-best')
   if (saved) bestScore.value = parseInt(saved, 10)
 })
+
+// Stop the game timer if the user navigates away mid-game so the interval
+// doesn't keep firing on a detached component.
+onUnmounted(() => {
+  stopTimer()
+})
 </script>
 
 <template>
@@ -195,7 +201,7 @@ onMounted(() => {
       <button class="back-btn" @click="goBack">← 返回</button>
       <h1 class="page-title">🎴 假名配对游戏</h1>
       <div class="top-stats">
-        <span>👆 {{ moves }} 步</span>
+        <span>{{ moves }} 步</span>
         <span>⏱ {{ formatTime(timer) }}</span>
       </div>
     </div>
@@ -219,7 +225,7 @@ onMounted(() => {
           <span class="btn-sub">15 对 · 30 张</span>
         </button>
       </div>
-      <div v-if="bestScore !== null" class="best-score">🏆 最佳记录：{{ bestScore }} 步</div>
+      <div v-if="bestScore !== null" class="best-score">最佳记录：{{ bestScore }} 步</div>
     </div>
 
     <!-- Game board -->
@@ -257,7 +263,7 @@ onMounted(() => {
     <Teleport to="body">
       <div v-if="gameFinished" class="finish-overlay">
         <div class="finish-panel">
-          <div class="finish-icon">🎉</div>
+          <div class="finish-icon"></div>
           <h2 class="finish-title">恭喜完成！</h2>
           <div class="finish-stats">
             <div class="f-stat">
@@ -273,7 +279,7 @@ onMounted(() => {
               <span class="f-label">配对</span>
             </div>
           </div>
-          <div v-if="bestScore === moves" class="best-badge">🏆 新纪录！</div>
+          <div v-if="bestScore === moves" class="best-badge">新纪录！</div>
           <div class="finish-buttons">
             <button class="f-btn" @click="initGame(gamePairs.length)">再来一局</button>
             <button class="f-btn secondary" @click="goBack">返回</button>
@@ -361,10 +367,10 @@ onMounted(() => {
 .start-btn {
   padding: 16px 24px;
   border: 2px solid var(--color-border);
-  border-radius: 16px;
+  border-radius: 8px;
   background: #fff;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -373,8 +379,7 @@ onMounted(() => {
 
 .start-btn:hover {
   border-color: var(--color-primary);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-label {
@@ -430,24 +435,6 @@ onMounted(() => {
   aspect-ratio: 1;
   perspective: 800px;
   cursor: pointer;
-  animation: cardEntrance 0.4s ease both;
-}
-.match-card:nth-child(1)  { animation-delay: 0ms; }
-.match-card:nth-child(2)  { animation-delay: 60ms; }
-.match-card:nth-child(3)  { animation-delay: 120ms; }
-.match-card:nth-child(4)  { animation-delay: 180ms; }
-.match-card:nth-child(5)  { animation-delay: 240ms; }
-.match-card:nth-child(6)  { animation-delay: 300ms; }
-.match-card:nth-child(7)  { animation-delay: 360ms; }
-.match-card:nth-child(8)  { animation-delay: 420ms; }
-.match-card:nth-child(9)  { animation-delay: 480ms; }
-.match-card:nth-child(10) { animation-delay: 540ms; }
-.match-card:nth-child(11) { animation-delay: 600ms; }
-.match-card:nth-child(12) { animation-delay: 660ms; }
-
-@keyframes cardEntrance {
-  from { opacity: 0; transform: scale(0.85) rotateY(60deg); }
-  to   { opacity: 1; transform: scale(1) rotateY(0); }
 }
 
 .match-card-inner {
@@ -523,27 +510,15 @@ onMounted(() => {
   justify-content: center;
   z-index: 9999;
   padding: 20px;
-  animation: fadeIn 0.3s ease;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
 }
 
 .finish-panel {
   background: #fff;
-  border-radius: 24px;
-  padding: 40px 32px;
+  border-radius: 12px;
+  padding: 32px 24px;
   max-width: 380px;
   width: 100%;
   text-align: center;
-  animation: slideUp 0.4s ease;
-}
-
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(30px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 .finish-icon {
@@ -606,7 +581,7 @@ onMounted(() => {
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: opacity 0.15s ease;
 }
 
 .f-btn {
@@ -620,8 +595,7 @@ onMounted(() => {
 }
 
 .f-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  opacity: 0.9;
 }
 
 @media (max-width: 768px) {

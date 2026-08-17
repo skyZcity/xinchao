@@ -257,13 +257,7 @@ onMounted(loadData)
 .alphabet-page {
   max-width: 900px;
   margin: 0 auto;
-  padding: 40px 20px;
-  animation: fadeInUp 0.6s ease;
-}
-
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+  padding: 32px 20px;
 }
 
 .page-header {
@@ -289,7 +283,7 @@ onMounted(loadData)
 }
 
 .page-title {
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 800;
   color: var(--color-text);
   margin: 0 0 8px;
@@ -328,7 +322,7 @@ onMounted(loadData)
 
 .loading {
   text-align: center;
-  padding: 40px;
+  padding: 32px;
   color: var(--color-text-secondary);
 }
 
@@ -386,12 +380,11 @@ onMounted(loadData)
 /* Quiz panel */
 .quiz-panel {
   padding: 24px;
-  background: linear-gradient(135deg, #FFF7ED, #FEF3C7);
-  border-radius: 20px;
+  background: #FFF7ED;
+  border-radius: 10px;
   border: 2px solid #FCD34D;
   margin-bottom: 32px;
   text-align: center;
-  animation: fadeInUp 0.4s ease;
 }
 
 .quiz-question-label {
@@ -482,32 +475,13 @@ onMounted(loadData)
   border-radius: 14px;
   border: 1px solid var(--color-border);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   position: relative;
-  animation: cardEntrance 0.3s ease both;
-}
-.letter-card:nth-child(1)  { animation-delay: 0ms; }
-.letter-card:nth-child(2)  { animation-delay: 40ms; }
-.letter-card:nth-child(3)  { animation-delay: 80ms; }
-.letter-card:nth-child(4)  { animation-delay: 120ms; }
-.letter-card:nth-child(5)  { animation-delay: 160ms; }
-.letter-card:nth-child(6)  { animation-delay: 200ms; }
-.letter-card:nth-child(7)  { animation-delay: 240ms; }
-.letter-card:nth-child(8)  { animation-delay: 280ms; }
-.letter-card:nth-child(9)  { animation-delay: 320ms; }
-.letter-card:nth-child(10) { animation-delay: 360ms; }
-.letter-card:nth-child(11) { animation-delay: 400ms; }
-.letter-card:nth-child(12) { animation-delay: 440ms; }
-
-@keyframes cardEntrance {
-  from { opacity: 0; transform: scale(0.94); }
-  to   { opacity: 1; transform: scale(1); }
 }
 
 .letter-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
-  border-color: var(--color-primary);
+  border-color: #CBD5E1;
+  box-shadow: var(--shadow-sm);
 }
 
 .letter-char {
@@ -563,14 +537,14 @@ onMounted(loadData)
   border-radius: 14px;
   border: 1px solid var(--color-border);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   text-align: center;
   position: relative;
 }
 
 .tone-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+  border-color: #CBD5E1;
+  box-shadow: var(--shadow-sm);
 }
 
 .tone-num {

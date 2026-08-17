@@ -282,7 +282,7 @@ function goBack() {
   <div class="conj-page">
     <div class="top-bar">
       <button class="back-btn" @click="goBack">← 返回语法</button>
-      <h1 class="page-title">📖 动词变形速查表</h1>
+      <h1 class="page-title">动词变形速查表</h1>
     </div>
 
     <!-- Group tabs -->
@@ -317,7 +317,7 @@ function goBack() {
           <code class="rule-text">{{ conj.rule }}</code>
         </div>
         <div class="conj-usage">
-          <span class="usage-label">💡 用法：</span>
+          <span class="usage-label">用法：</span>
           <span class="usage-text">{{ conj.usage }}</span>
         </div>
         <div class="conj-examples">
@@ -407,29 +407,16 @@ function goBack() {
 }
 
 .conj-card {
-  padding: 20px 22px;
+  padding: 18px 20px;
   background: #fff;
-  border-radius: 18px;
+  border-radius: 10px;
   border: 1px solid var(--color-border);
-  transition: all 0.2s;
-  animation: cardEntrance 0.35s ease both;
-}
-.conj-card:nth-child(1)  { animation-delay: 0ms; }
-.conj-card:nth-child(2)  { animation-delay: 50ms; }
-.conj-card:nth-child(3)  { animation-delay: 100ms; }
-.conj-card:nth-child(4)  { animation-delay: 150ms; }
-.conj-card:nth-child(5)  { animation-delay: 200ms; }
-.conj-card:nth-child(6)  { animation-delay: 250ms; }
-.conj-card:nth-child(7)  { animation-delay: 300ms; }
-.conj-card:nth-child(8)  { animation-delay: 350ms; }
-
-@keyframes cardEntrance {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .conj-card:hover {
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  border-color: #CBD5E1;
+  box-shadow: var(--shadow-sm);
 }
 
 .conj-header {

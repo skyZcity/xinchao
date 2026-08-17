@@ -123,13 +123,13 @@ onMounted(loadDetail)
 
       <!-- Explanation -->
       <div class="section">
-        <h2 class="section-title">📝 解释</h2>
+        <h2 class="section-title">解释</h2>
         <div class="explanation">{{ point.explanation }}</div>
       </div>
 
       <!-- Pattern -->
       <div class="section">
-        <h2 class="section-title">🔤 结构</h2>
+        <h2 class="section-title">结构</h2>
         <div class="pattern-box">
           <code class="pattern-text">{{ point.pattern }}</code>
         </div>
@@ -137,7 +137,7 @@ onMounted(loadDetail)
 
       <!-- Examples -->
       <div class="section">
-        <h2 class="section-title">💬 例句</h2>
+        <h2 class="section-title">例句</h2>
         <div v-for="(ex, i) in point.examples" :key="i" class="example-card" @click="play(ex.target)">
           <div class="ex-row">
             <span class="ex-target">{{ ex.target }}</span>
@@ -150,7 +150,7 @@ onMounted(loadDetail)
 
       <!-- Notes -->
       <div v-if="point.notes" class="section">
-        <h2 class="section-title">💡 注意</h2>
+        <h2 class="section-title">注意</h2>
         <div class="notes">{{ point.notes }}</div>
       </div>
 
@@ -161,7 +161,7 @@ onMounted(loadDetail)
           :disabled="exerciseLoading"
           @click="startExercises"
         >
-          {{ exerciseLoading ? '生成中...' : '📝 开始练习' }}
+          {{ exerciseLoading ? '生成中...' : '开始练习' }}
         </button>
       </div>
     </template>
@@ -229,17 +229,11 @@ onMounted(loadDetail)
 .detail-page {
   max-width: 700px;
   margin: 0 auto;
-  padding: 40px 20px;
-  animation: fadeInUp 0.6s ease;
-}
-
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+  padding: 32px 20px;
 }
 
 .page-header {
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .back-btn {
@@ -253,7 +247,7 @@ onMounted(loadDetail)
 }
 
 .page-title {
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 800;
   color: var(--color-text);
   margin: 0;
@@ -262,21 +256,21 @@ onMounted(loadDetail)
 .meta-tags {
   display: flex;
   gap: 8px;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .level-tag {
   font-size: 12px;
   font-weight: 600;
   padding: 4px 12px;
-  border-radius: 8px;
+  border-radius: 6px;
 }
 
 .topic-tag {
   font-size: 12px;
   color: var(--color-text-secondary);
   padding: 4px 12px;
-  border-radius: 8px;
+  border-radius: 6px;
   background: #F3F4F6;
 }
 
@@ -284,18 +278,18 @@ onMounted(loadDetail)
   font-size: 12px;
   font-weight: 700;
   padding: 4px 10px;
-  border-radius: 8px;
+  border-radius: 6px;
 }
 
 .section {
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
 .section-title {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--color-text);
-  margin: 0 0 12px;
+  margin: 0 0 10px;
 }
 
 .explanation {
@@ -308,7 +302,7 @@ onMounted(loadDetail)
 .pattern-box {
   padding: 16px 20px;
   background: rgba(109, 92, 231, 0.06);
-  border-radius: 12px;
+  border-radius: 8px;
   border-left: 4px solid #6D5CE7;
 }
 
@@ -321,18 +315,18 @@ onMounted(loadDetail)
 }
 
 .example-card {
-  padding: 16px;
+  padding: 14px 16px;
   background: #fff;
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1px solid var(--color-border);
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .example-card:hover {
   border-color: var(--color-primary);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-sm);
 }
 
 .ex-row {
@@ -384,20 +378,19 @@ onMounted(loadDetail)
 }
 
 .exercise-btn {
-  padding: 14px 40px;
-  background: linear-gradient(135deg, #6D5CE7, #A78BFA);
+  padding: 12px 32px;
+  background: #6D5CE7;
   color: #fff;
   border: none;
-  border-radius: 14px;
-  font-size: 16px;
+  border-radius: 8px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: opacity 0.2s;
 }
 
 .exercise-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(109, 92, 231, 0.3);
+  opacity: 0.85;
 }
 
 .exercise-btn:disabled {

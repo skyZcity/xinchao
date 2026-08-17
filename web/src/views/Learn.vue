@@ -3,7 +3,6 @@
     <AppHeader />
     <div class="learn-container">
       <div class="learn-header">
-        <span class="section-tag">COURSES</span>
         <h1 class="page-title">基础知识与语法</h1>
         <p class="page-desc">系统掌握字母表、音标发音与核心句型语法</p>
       </div>
@@ -23,12 +22,9 @@
       </div>
 
       <!-- Due count banner -->
-      <div v-if="dueCount > 0" class="due-banner hover-card" @click="go('/learn/flashcards')">
-        <div class="due-info">
-          <span class="due-title">待复习词汇卡片</span>
-          <span class="due-count">你有 <strong>{{ dueCount }}</strong> 张卡片等待复习</span>
-        </div>
-        <span class="due-action">立即复习 →</span>
+      <div v-if="dueCount > 0" class="due-banner" @click="go('/learn/flashcards')">
+        <span>有 <strong>{{ dueCount }}</strong> 张卡片待复习</span>
+        <span class="due-action">复习 →</span>
       </div>
 
       <!-- Module cards -->
@@ -106,51 +102,43 @@ onMounted(loadDueCount)
   background: var(--color-bg);
 }
 .learn-container {
-  max-width: 820px;
+  max-width: 720px;
   margin: 0 auto;
-  padding: 50px 24px 80px;
+  padding: 36px 24px 56px;
 }
 .learn-header {
   text-align: center;
-  margin-bottom: 32px;
-}
-.section-tag {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
-  color: #EA580C;
-  margin-bottom: 8px;
+  margin-bottom: 24px;
 }
 .page-title {
-  font-size: 32px;
-  font-weight: 800;
+  font-size: 26px;
+  font-weight: 700;
   color: #0F172A;
-  margin: 0 0 8px;
-  letter-spacing: -0.5px;
+  margin: 0 0 6px;
+  letter-spacing: -0.4px;
 }
 .page-desc {
-  font-size: 15px;
+  font-size: 14px;
   color: #64748B;
 }
 
 .lang-switcher {
   display: flex;
-  gap: 10px;
-  margin-bottom: 32px;
+  gap: 8px;
+  margin-bottom: 24px;
   justify-content: center;
 }
 .lang-btn {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 20px;
+  gap: 6px;
+  padding: 6px 16px;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: 6px;
   background: #FFFFFF;
   cursor: pointer;
   transition: all 0.15s ease;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   color: #475569;
 }
@@ -165,9 +153,9 @@ onMounted(loadDueCount)
   font-weight: 600;
 }
 .lang-code-tag {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
-  padding: 1px 5px;
+  padding: 1px 4px;
   border-radius: 4px;
   background: #F1F5F9;
   color: #475569;
@@ -178,74 +166,65 @@ onMounted(loadDueCount)
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 24px;
+  padding: 10px 16px;
   background: #FFF7ED;
   border: 1px solid #FFEDD5;
-  border-radius: 14px;
+  border-radius: 8px;
   cursor: pointer;
-  margin-bottom: 28px;
-}
-.due-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.due-title {
-  font-size: 15px;
-  font-weight: 700;
+  margin-bottom: 24px;
+  font-size: 14px;
   color: #C2410C;
+  transition: background 0.15s ease;
 }
-.due-count {
-  font-size: 13px;
-  color: #9A3412;
+.due-banner:hover {
+  background: #FFEDD5;
+}
+.due-banner strong {
+  color: #EA580C;
 }
 .due-action {
   font-size: 13px;
   font-weight: 700;
   color: #EA580C;
+  white-space: nowrap;
 }
 
 .module-grid {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 .module-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 24px 28px;
+  padding: 18px 22px;
   background: #FFFFFF;
-  border-radius: 14px;
+  border-radius: 10px;
   border: 1px solid var(--color-border);
   cursor: pointer;
-  animation: cardEntrance 0.4s ease both;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.module-card:nth-child(1) { animation-delay: 0ms; }
-.module-card:nth-child(2) { animation-delay: 80ms; }
-.module-card:nth-child(3) { animation-delay: 160ms; }
-.module-card:nth-child(4) { animation-delay: 240ms; }
-
-@keyframes cardEntrance {
-  from { opacity: 0; transform: translateX(-12px); }
-  to   { opacity: 1; transform: translateX(0); }
+.module-card:hover {
+  border-color: #CBD5E1;
+  box-shadow: var(--shadow-sm);
 }
 .mod-main {
   flex: 1;
 }
 .mod-title {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
   color: #0F172A;
-  margin: 0 0 4px;
+  margin: 0 0 2px;
 }
 .mod-desc {
-  font-size: 14px;
+  font-size: 13px;
   color: #64748B;
   margin: 0;
 }
 .mod-arrow {
-  font-size: 18px;
+  font-size: 16px;
   color: #94A3B8;
   font-weight: 700;
   transition: transform 0.15s ease;
@@ -260,10 +239,10 @@ onMounted(loadDueCount)
     padding: 24px 16px;
   }
   .page-title {
-    font-size: 24px;
+    font-size: 22px;
   }
   .module-card {
-    padding: 18px;
+    padding: 14px 16px;
   }
 }
 </style>

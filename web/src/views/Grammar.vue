@@ -76,7 +76,7 @@ onMounted(loadData)
     <div class="page-header">
       <button class="back-btn" @click="router.push({ path: '/learn', query: { lang: lang } })">← 返回学习中心</button>
       <h1 class="page-title">
-        {{ lang === 'vi' ? '🇻🇳 越南语语法' : lang === 'ja' ? '🇯🇵 日语语法' : '🇬🇧 英语语法' }}
+        {{ lang === 'vi' ? '越南语语法' : lang === 'ja' ? '日语语法' : '英语语法' }}
       </h1>
       <p class="page-desc">{{ points.length }} 个语法点，系统掌握核心结构</p>
     </div>
@@ -182,7 +182,6 @@ onMounted(loadData)
       </div>
 
       <div v-if="filtered.length === 0" class="empty">
-        <span class="empty-icon">📝</span>
         <p>暂无匹配的语法点</p>
       </div>
     </div>
@@ -193,18 +192,12 @@ onMounted(loadData)
 .grammar-page {
   max-width: 900px;
   margin: 0 auto;
-  padding: 40px 20px;
-  animation: fadeInUp 0.6s ease;
-}
-
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+  padding: 36px 20px;
 }
 
 .page-header {
   text-align: center;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .back-btn {
@@ -226,7 +219,7 @@ onMounted(loadData)
 }
 
 .page-title {
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 800;
   color: var(--color-text);
   margin: 0 0 8px;
@@ -246,9 +239,9 @@ onMounted(loadData)
 }
 
 .lang-tab {
-  padding: 8px 20px;
+  padding: 6px 18px;
   border: 2px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: 8px;
   background: #fff;
   cursor: pointer;
   font-size: 14px;
@@ -263,7 +256,7 @@ onMounted(loadData)
 }
 
 .filters {
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .filter-group {
@@ -317,34 +310,17 @@ onMounted(loadData)
 }
 
 .grammar-card {
-  padding: 20px;
+  padding: 18px;
   background: #fff;
-  border-radius: 16px;
+  border-radius: 10px;
   border: 1px solid var(--color-border);
   cursor: pointer;
-  transition: all 0.3s;
-  animation: cardEntrance 0.35s ease both;
-}
-.grammar-card:nth-child(1)  { animation-delay: 0ms; }
-.grammar-card:nth-child(2)  { animation-delay: 50ms; }
-.grammar-card:nth-child(3)  { animation-delay: 100ms; }
-.grammar-card:nth-child(4)  { animation-delay: 150ms; }
-.grammar-card:nth-child(5)  { animation-delay: 200ms; }
-.grammar-card:nth-child(6)  { animation-delay: 250ms; }
-.grammar-card:nth-child(7)  { animation-delay: 300ms; }
-.grammar-card:nth-child(8)  { animation-delay: 350ms; }
-.grammar-card:nth-child(9)  { animation-delay: 400ms; }
-.grammar-card:nth-child(10) { animation-delay: 450ms; }
-
-@keyframes cardEntrance {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .grammar-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
-  border-color: transparent;
+  border-color: #CBD5E1;
+  box-shadow: var(--shadow-sm);
 }
 
 .card-top {
@@ -376,7 +352,7 @@ onMounted(loadData)
 }
 
 .card-title {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--color-text);
   margin: 0 0 8px;
@@ -389,7 +365,7 @@ onMounted(loadData)
   margin: 0 0 8px;
   padding: 6px 10px;
   background: rgba(109, 92, 231, 0.06);
-  border-radius: 8px;
+  border-radius: 6px;
 }
 
 .card-examples {
@@ -417,6 +393,9 @@ onMounted(loadData)
 @media (max-width: 768px) {
   .grammar-list {
     grid-template-columns: 1fr;
+  }
+  .page-title {
+    font-size: 20px;
   }
 }
 </style>

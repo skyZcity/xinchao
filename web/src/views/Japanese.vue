@@ -118,36 +118,16 @@ onMounted(loadData)
 
     <!-- Hero -->
     <div class="hero">
-      <div class="hero-bg">
-        <div class="hero-circle c1"></div>
-        <div class="hero-circle c2"></div>
-        <div class="hero-circle c3"></div>
-      </div>
       <div class="hero-content">
-        <div class="hero-badge">🇯🇵 日语学习中心</div>
         <h1 class="hero-title">日本語を学ぼう</h1>
         <p class="hero-desc">系统化日语学习路径 — 从五十音到 JLPT 能力考，AI 全程陪练</p>
-        <div class="hero-stats">
-          <div class="stat">
-            <span class="stat-num">50</span>
-            <span class="stat-label">语法点</span>
-          </div>
-          <div class="stat">
-            <span class="stat-num">420</span>
-            <span class="stat-label">词汇卡</span>
-          </div>
-          <div class="stat">
-            <span class="stat-num">N5-N2</span>
-            <span class="stat-label">覆盖级别</span>
-          </div>
-        </div>
       </div>
     </div>
 
     <div class="content">
       <!-- Learning Path -->
       <div class="section">
-        <h2 class="section-title">📍 学习路径</h2>
+        <h2 class="section-title">学习路径</h2>
         <div class="path-grid">
           <div
             v-for="step in learningPath"
@@ -158,9 +138,7 @@ onMounted(loadData)
           >
             <div class="path-stage">
               <span class="stage-num">{{ step.stage }}</span>
-              <span class="stage-badge">{{ step.badge }}</span>
             </div>
-            <div class="path-icon" :style="{ background: step.gradient }">{{ step.icon }}</div>
             <div class="path-info">
               <h3 class="path-title">{{ step.title }}</h3>
               <p class="path-subtitle">{{ step.subtitle }}</p>
@@ -173,7 +151,7 @@ onMounted(loadData)
 
       <!-- JLPT Levels -->
       <div class="section">
-        <h2 class="section-title">📊 JLPT 能力考级别</h2>
+        <h2 class="section-title">JLPT 能力考级别</h2>
         <div class="jlpt-grid">
           <div
             v-for="jlpt in jlptLevels"
@@ -181,7 +159,6 @@ onMounted(loadData)
             class="jlpt-card"
             :style="{ borderLeftColor: jlpt.color }"
           >
-            <span class="jlpt-icon">{{ jlpt.icon }}</span>
             <div class="jlpt-info">
               <span class="jlpt-level" :style="{ color: jlpt.color }">{{ jlpt.level }}</span>
               <span class="jlpt-label">{{ jlpt.label }}</span>
@@ -194,8 +171,8 @@ onMounted(loadData)
       <!-- Vocabulary Decks -->
       <div class="section">
         <div class="section-header">
-          <h2 class="section-title">🃏 词汇卡组</h2>
-          <span class="section-count">{{ decks.length }} 个卡组</span>
+          <h2 class="section-title">词汇卡组</h2>
+          <span class="section-count">{{ decks.length }} 个</span>
         </div>
         <div v-if="loading" class="loading">加载中...</div>
         <div v-else class="deck-grid">
@@ -230,7 +207,7 @@ onMounted(loadData)
 <style scoped>
 .jp-page {
   min-height: 100vh;
-  background: linear-gradient(180deg, #FFF5F5 0%, #FAF8F5 40%, #F0F9FF 100%);
+  background: var(--color-bg);
 }
 
 .back-btn {
@@ -241,7 +218,7 @@ onMounted(loadData)
   cursor: pointer;
   font-weight: 600;
   padding: 0;
-  margin: 0 0 16px 24px;
+  margin: 16px 0 0 24px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -251,121 +228,60 @@ onMounted(loadData)
   opacity: 0.75;
 }
 
-/* Staggered card entrance animation */
-@keyframes cardEntrance {
-  from { opacity: 0; transform: translateY(12px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
 /* Hero */
 .hero {
-  position: relative;
-  padding: 64px 24px 80px;
+  padding: 48px 24px 40px;
   text-align: center;
-  overflow: hidden;
+  border-bottom: 1px solid var(--color-border);
 }
 
-.hero-bg {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-
-.hero-circle {
-  position: absolute;
-  border-radius: 50%;
-  opacity: 0.15;
-}
-.c1 { width: 400px; height: 400px; background: #FF6B45; top: -100px; left: 50%; transform: translateX(-50%); }
-.c2 { width: 250px; height: 250px; background: #3B82F6; top: 50px; left: 15%; }
-.c3 { width: 200px; height: 200px; background: #F59E0B; top: 80px; right: 15%; }
-
-.hero-content {
-  position: relative;
-  z-index: 1;
-}
-
-.hero-badge {
-  display: inline-block;
-  font-size: 13px;
-  font-weight: 700;
-  color: #FF6B45;
-  background: rgba(255, 107, 69, 0.1);
-  padding: 6px 16px;
-  border-radius: 9999px;
-  margin-bottom: 16px;
-  letter-spacing: 1px;
-}
+.hero-content {}
 
 .hero-title {
-  font-size: 48px;
-  font-weight: 900;
+  font-size: 36px;
+  font-weight: 800;
   color: #1E1915;
-  margin: 0 0 12px;
+  margin: 0 0 10px;
   letter-spacing: -1px;
 }
 
 .hero-desc {
-  font-size: 16px;
+  font-size: 15px;
   color: #574F4A;
-  margin: 0 0 32px;
+  margin: 0;
   line-height: 1.6;
-}
-
-.hero-stats {
-  display: flex;
-  gap: 40px;
-  justify-content: center;
-}
-
-.stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.stat-num {
-  font-size: 28px;
-  font-weight: 900;
-  color: #FF6B45;
-}
-
-.stat-label {
-  font-size: 13px;
-  color: #574F4A;
 }
 
 /* Content */
 .content {
-  max-width: 960px;
+  max-width: 860px;
   margin: 0 auto;
-  padding: 0 24px 80px;
+  padding: 0 24px 56px;
 }
 
 .section {
-  margin-bottom: 56px;
+  margin-bottom: 44px;
 }
 
 .section-title {
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 20px;
+  font-weight: 700;
   color: #1E1915;
-  margin: 0 0 24px;
+  margin: 0 0 18px;
 }
 
 .section-header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 24px;
+  gap: 10px;
+  margin-bottom: 18px;
 }
 
 .section-count {
-  font-size: 13px;
+  font-size: 12px;
   color: #9E948D;
   background: #F3F4F6;
-  padding: 4px 12px;
+  padding: 3px 10px;
   border-radius: 9999px;
 }
 
@@ -373,28 +289,22 @@ onMounted(loadData)
 .path-grid {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .path-card {
   display: flex;
   align-items: center;
-  gap: 20px;
-  padding: 20px 24px;
+  gap: 16px;
+  padding: 16px 20px;
   background: #fff;
-  border-radius: 20px;
+  border-radius: 10px;
   border: 1px solid #EFE7E1;
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   overflow: hidden;
-  animation: cardEntrance 0.4s ease both;
 }
-.path-card:nth-child(1) { animation-delay: 0ms; }
-.path-card:nth-child(2) { animation-delay: 80ms; }
-.path-card:nth-child(3) { animation-delay: 160ms; }
-.path-card:nth-child(4) { animation-delay: 240ms; }
-.path-card:nth-child(5) { animation-delay: 320ms; }
 
 .path-card::before {
   content: '';
@@ -402,15 +312,15 @@ onMounted(loadData)
   left: 0;
   top: 0;
   bottom: 0;
-  width: 4px;
+  width: 3px;
   background: var(--path-color);
   opacity: 0;
-  transition: opacity 0.3s;
+  transition: opacity 0.2s;
 }
 
 .path-card:hover {
-  transform: translateX(4px);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+  transform: translateX(3px);
+  box-shadow: var(--shadow-sm);
   border-color: transparent;
 }
 
@@ -419,45 +329,20 @@ onMounted(loadData)
 }
 
 .path-stage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
   flex-shrink: 0;
 }
 
 .stage-num {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   background: var(--path-color);
   color: #fff;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.stage-badge {
-  font-size: 10px;
-  color: var(--path-color);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.path-icon {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
-  font-weight: 900;
-  color: #fff;
-  flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .path-info {
@@ -466,16 +351,16 @@ onMounted(loadData)
 }
 
 .path-title {
-  font-size: 17px;
-  font-weight: 800;
+  font-size: 16px;
+  font-weight: 700;
   color: #1E1915;
   margin: 0 0 2px;
 }
 
 .path-subtitle {
-  font-size: 13px;
+  font-size: 12px;
   color: #9E948D;
-  margin: 0 0 4px;
+  margin: 0 0 2px;
 }
 
 .path-desc {
@@ -486,50 +371,40 @@ onMounted(loadData)
 }
 
 .path-arrow {
-  font-size: 20px;
+  font-size: 18px;
   color: #9E948D;
   font-weight: 700;
-  transition: transform 0.3s;
+  transition: transform 0.2s;
   flex-shrink: 0;
 }
 
 .path-card:hover .path-arrow {
-  transform: translateX(6px);
+  transform: translateX(4px);
   color: var(--path-color);
 }
 
 /* JLPT Levels */
 .jlpt-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
 }
 
 .jlpt-card {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 16px;
+  padding: 14px;
   background: #fff;
-  border-radius: 14px;
+  border-radius: 8px;
   border: 1px solid #EFE7E1;
-  border-left: 4px solid;
+  border-left: 3px solid;
   transition: all 0.2s;
-  animation: cardEntrance 0.4s ease both;
 }
-.jlpt-card:nth-child(1) { animation-delay: 0ms; }
-.jlpt-card:nth-child(2) { animation-delay: 60ms; }
-.jlpt-card:nth-child(3) { animation-delay: 120ms; }
-.jlpt-card:nth-child(4) { animation-delay: 180ms; }
-.jlpt-card:nth-child(5) { animation-delay: 240ms; }
 
 .jlpt-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
-}
-
-.jlpt-icon {
-  font-size: 22px;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-xs);
 }
 
 .jlpt-info {
@@ -543,7 +418,7 @@ onMounted(loadData)
 }
 
 .jlpt-label {
-  font-size: 12px;
+  font-size: 11px;
   color: #9E948D;
 }
 
@@ -558,29 +433,22 @@ onMounted(loadData)
 /* Decks */
 .deck-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
 }
 
 .deck-card {
-  padding: 18px;
+  padding: 16px;
   background: #fff;
-  border-radius: 16px;
+  border-radius: 10px;
   border: 1px solid #EFE7E1;
   cursor: pointer;
-  transition: all 0.3s;
-  animation: cardEntrance 0.4s ease both;
+  transition: all 0.2s;
 }
-.deck-card:nth-child(1) { animation-delay: 0ms; }
-.deck-card:nth-child(2) { animation-delay: 70ms; }
-.deck-card:nth-child(3) { animation-delay: 140ms; }
-.deck-card:nth-child(4) { animation-delay: 210ms; }
-.deck-card:nth-child(5) { animation-delay: 280ms; }
-.deck-card:nth-child(6) { animation-delay: 350ms; }
 
 .deck-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
   border-color: transparent;
 }
 
@@ -588,14 +456,14 @@ onMounted(loadData)
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .deck-jlpt {
   font-size: 11px;
   font-weight: 800;
-  padding: 3px 10px;
-  border-radius: 6px;
+  padding: 2px 8px;
+  border-radius: 4px;
   background: rgba(16, 185, 129, 0.1);
   color: #10B981;
 }
@@ -617,22 +485,22 @@ onMounted(loadData)
 }
 
 .deck-title {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   color: #1E1915;
-  margin: 0 0 4px;
+  margin: 0 0 2px;
 }
 
 .deck-desc {
   font-size: 12px;
   color: #9E948D;
-  margin: 0 0 12px;
+  margin: 0 0 10px;
 }
 
 .deck-footer {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .deck-count {
@@ -643,7 +511,7 @@ onMounted(loadData)
 
 .progress-bar {
   flex: 1;
-  height: 4px;
+  height: 3px;
   background: #E5E7EB;
   border-radius: 2px;
   overflow: hidden;
@@ -670,23 +538,20 @@ onMounted(loadData)
 
 @media (max-width: 768px) {
   .hero {
-    padding: 48px 16px 60px;
+    padding: 36px 16px 32px;
   }
   .hero-title {
-    font-size: 32px;
-  }
-  .hero-stats {
-    gap: 24px;
+    font-size: 28px;
   }
   .content {
-    padding: 0 16px 60px;
+    padding: 0 16px 44px;
   }
   .path-card {
-    padding: 16px;
-    gap: 12px;
+    padding: 14px;
+    gap: 10px;
   }
   .jlpt-grid {
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
   }
   .deck-grid {
     grid-template-columns: 1fr;
