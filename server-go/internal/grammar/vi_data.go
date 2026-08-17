@@ -11,7 +11,7 @@ var viGrammarPoints = []GrammarPoint{
 			{Target: "ba quả cam", Chinese: "三个橙子", Pinyin: "ba qua cam"},
 		},
 		Notes: "量词不能省略。cái 是最通用的量词，在不清楚具体用哪个时可以使用。\n口语中 quả 和 trái 都表示水果类，北方多用 quả，南方多用 trái。",
-		RelatedIDs: []string{"vi-classifier-people", "vi-classifier-objects"}, SortOrder: 1,
+		RelatedIDs: []string{"vi-classifier-people"}, SortOrder: 1,
 	},
 	{
 		ID: "vi-tense", Language: "vi", Title: "时态标记", Level: "beginner", Topic: "tense",

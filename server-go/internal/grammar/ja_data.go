@@ -59,7 +59,7 @@ var jaGrammarPoints = []GrammarPoint{
 			{Target: "友達に会います", Chinese: "见朋友", Pinyin: "tomodachi ni aimasu"},
 		},
 		Notes: "に不用于不具体的时间(今日、明日、毎日)。存在句(ある/いる)的地点也用に。",
-		RelatedIDs: []string{"ja-de", "ja-e"}, SortOrder: 5,
+		RelatedIDs: []string{"ja-de"}, SortOrder: 5,
 	},
 	{
 		ID: "ja-de", Language: "ja", Title: "で (手段/地点)", Level: "beginner", JLPTLevel: "N5", Topic: "particles",
