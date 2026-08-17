@@ -45,7 +45,7 @@ xinchao/
 │   │   ├── stats/          # Learning statistics (O(1) cumulative reads)
 │   │   ├── user/           # User CRUD
 │   │   └── ws/             # Socket.IO WebSocket handler
-│   ├── migrations/         # SQL init scripts (001-0021)
+│   ├── migrations/         # SQL init scripts (001-0022)
 │   └── configs/            # config.yaml
 ├── ai-service/             # Python AI service
 │   ├── app/
@@ -109,7 +109,7 @@ Phase 1-6 completed. Full MVP + beginner learning expansion + performance pass:
 - **Learning Features**: Vocabulary, stats (O(1) cumulative reads), learning profiles, auto-correction
 - **Membership**: Free/Pro plans, Stripe checkout, message limits; Redis-cached status (5 min TTL, write-invalidated)
 - **Pronunciation**: Whisper transcription, pronunciation scoring, recording UI, voice follow-along; streaming audio proxy
-- **Gamification**: Daily tasks (single-round-trip upsert + atomic increment-and-complete), achievements (batch award), points/levels
+- **Gamification**: Daily tasks (single-round-trip upsert + atomic increment-and-complete), achievements (batch award, async re-evaluation after every action), points/levels; **all** user actions wired (chat messages, vocabulary, conversations, flashcards, grammar, alphabet)
 - **AI Course Generation**: Auto-create lessons by topic (cached)
 - **User LLM Settings**: Custom API Key/Base URL/Model per user
 - **Docker Deployment**: 5 services + nginx reverse proxy
@@ -172,6 +172,7 @@ Phase 1-6 completed. Full MVP + beginner learning expansion + performance pass:
 | 019_flashcard_deck_dedup.sql | UNIQUE(flashcard_decks.language, title) WHERE is_prebuilt + dedup |
 | 020_vocabulary_unique_dedup.sql | UNIQUE vocabulary dedup indexes (partial WHERE non-empty) |
 | 021_list_sort_indexes.sql | idx_cards_deck_sort, idx_achievements_user_earned |
+| 022_gamification_cumulative.sql | subscriptions cumulative columns (cards/grammar/decks/alphabet), user_grammar_progress, user_deck_completions |
 
 ## Gotchas
 
@@ -184,3 +185,5 @@ Phase 1-6 completed. Full MVP + beginner learning expansion + performance pass:
 - Flashcard prebuilt decks auto-seed on server startup (log: "Seeded N pre-built flashcard decks"); manual re-seed via `POST /api/flashcard/seed`
 - Grammar `RelatedIDs` are static cross-references within each language's catalog — a dangling ref causes a 404 on the related-points nav (audited, all 110 resolve)
 - Migration 0020 creates partial UNIQUE indexes on vocabulary; if duplicate rows exist for a key the migration fails — clean dupes first on an existing DB
+- Migration 0022 adds cumulative counter columns to `subscriptions` plus `user_grammar_progress` / `user_deck_completions` tracking tables; run on existing databases before the new build ships
+- Achievement badges are re-evaluated asynchronously after every `RecordAction` call (background goroutine); a badge may appear a moment after the triggering action, and `ON CONFLICT DO NOTHING` makes concurrent duplicate awards safe
