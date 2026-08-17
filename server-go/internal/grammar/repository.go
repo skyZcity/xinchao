@@ -133,3 +133,31 @@ func (r *Repository) HasReview(userID int64, grammarID string) (bool, error) {
 	}
 	return count > 0, nil
 }
+
+// CountReviewedByLang returns the number of distinct grammar points the user
+// has reviewed (i.e. has a grammar_reviews row for) in the given language.
+// Grammar IDs are prefixed with the language code (e.g. "vi-…"), so we filter
+// with a LIKE predicate rather than a separate language column.
+func (r *Repository) CountReviewedByLang(userID int64, lang string) (int64, error) {
+	var count int64
+	err := r.db.Model(&GrammarReview{}).
+		Where("user_id = ? AND grammar_id LIKE ?", userID, lang+"-%").
+		Count(&count).Error
+	if err != nil {
+		return 0, fmt.Errorf("count grammar reviews by lang: %w", err)
+	}
+	return count, nil
+}
+
+// DueCount returns the number of grammar points due for review for a user
+// (next_review <= today). Used by the learn-path "today todo" aggregator.
+func (r *Repository) DueCount(userID int64) (int64, error) {
+	var count int64
+	err := r.db.Model(&GrammarReview{}).
+		Where("user_id = ? AND next_review <= ?", userID, time.Now().Format("2006-01-02")).
+		Count(&count).Error
+	if err != nil {
+		return 0, fmt.Errorf("count grammar due: %w", err)
+	}
+	return count, nil
+}

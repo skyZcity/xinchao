@@ -81,6 +81,26 @@
             </span>
           </div>
         </section>
+
+        <!-- Weak-point analysis -->
+        <section v-if="weakPoints.length > 0" class="stats-section weak-section">
+          <h2>🎯 弱项分析与推荐</h2>
+          <p class="weak-desc">AI 根据你的学习记录识别出以下薄弱环节，点击可直达对应练习</p>
+          <div class="weak-grid">
+            <div
+              v-for="(wp, idx) in weakPoints"
+              :key="idx"
+              class="weak-card hover-card"
+              @click="wp.recommended_grammar_id && $router.push(`/learn/grammar/${wp.recommended_grammar_id}`)"
+            >
+              <div class="weak-topic">{{ wp.topic }}</div>
+              <p class="weak-desc-text">{{ wp.description || '该知识点需要加强练习' }}</p>
+              <div v-if="wp.recommended_grammar_id" class="weak-action">
+                练习该语法点 →
+              </div>
+            </div>
+          </div>
+        </section>
       </template>
     </div>
   </div>
@@ -91,10 +111,13 @@ import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import AppHeader from '@/components/AppHeader.vue'
 import { getStatsSummary, getDailyStats, type StatsSummary, type DailyStats } from '@/api/stats'
+import { getLearningPath } from '@/api/learn'
+import type { WeakPoint } from '@/api/learn'
 
 const summary = ref<StatsSummary | null>(null)
 const dailyStats = ref<DailyStats[]>([])
 const loading = ref(true)
+const weakPoints = ref<WeakPoint[]>([])
 
 // Precompute the peak message count once per load so getBarHeight is O(1)
 // instead of scanning the full array on every v-for iteration (O(n^2) total).
@@ -136,6 +159,11 @@ async function loadStats() {
   } finally {
     loading.value = false
   }
+  // Weak-point analysis is best-effort and independent of the main stats.
+  try {
+    const path = await getLearningPath()
+    weakPoints.value = path.weak_points
+  } catch { /* ignore */ }
 }
 
 onMounted(() => {
@@ -301,6 +329,49 @@ onMounted(() => {
   font-size: 12px;
   color: #9CA3AF;
   text-align: center;
+}
+
+/* ── Weak-point analysis ───────────────────────────── */
+.weak-section h2 { margin-bottom: 4px; }
+.weak-desc {
+  font-size: 13px;
+  color: #6B7280;
+  margin-bottom: 14px;
+}
+.weak-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+.weak-card {
+  background: white;
+  border-radius: 10px;
+  padding: 16px;
+  border: 1px solid #E5E7EB;
+  border-left: 4px solid #EF4444;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.weak-card:hover {
+  border-color: #CBD5E1;
+  box-shadow: var(--shadow-sm);
+}
+.weak-topic {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0F172A;
+  margin-bottom: 4px;
+}
+.weak-desc-text {
+  font-size: 12px;
+  color: #6B7280;
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+.weak-action {
+  font-size: 12px;
+  font-weight: 700;
+  color: #6D5CE7;
 }
 
 @media (max-width: 768px) {

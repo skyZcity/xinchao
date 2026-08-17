@@ -200,3 +200,54 @@ export function getDueGrammarPoints(lang: string, limit = 20): Promise<GrammarRe
 export function submitGrammarReview(lang: string, grammarId: string, quality: number): Promise<GrammarReviewResult> {
   return request.post(`/grammar/${lang}/review`, { grammar_id: grammarId, quality }).then(r => r.data)
 }
+
+// ─── Unified Learning Path ──────────────────────────────────────────────────
+
+export interface ModuleProgress {
+  key: string
+  title: string
+  language: string
+  route: string
+  icon: string
+  progress: number
+  status: 'not_started' | 'in_progress' | 'completed'
+}
+
+export interface Recommendation {
+  module_key: string
+  title: string
+  reason: string
+  route: string
+  color: string
+}
+
+export interface TaskProgress {
+  type: string
+  target: number
+  progress: number
+  completed: boolean
+  reward: number
+}
+
+export interface TodayTodo {
+  flashcard_due: number
+  grammar_due: number
+  tasks: TaskProgress[]
+}
+
+export interface WeakPoint {
+  topic: string
+  description: string
+  recommended_grammar_id?: string
+}
+
+export interface LearningPath {
+  completed_modules: ModuleProgress[]
+  recommended_next: Recommendation
+  today_todo: TodayTodo
+  weak_points: WeakPoint[]
+}
+
+export function getLearningPath(): Promise<LearningPath> {
+  return request.get('/learn/path').then(r => r.data)
+}

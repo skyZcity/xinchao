@@ -22,6 +22,7 @@ import (
 	"github.com/xinchao/server-go/internal/gamification"
 	"github.com/xinchao/server-go/internal/grammar"
 	"github.com/xinchao/server-go/internal/knowledge"
+	"github.com/xinchao/server-go/internal/learn"
 	"github.com/xinchao/server-go/internal/membership"
 	"github.com/xinchao/server-go/internal/memory"
 	"github.com/xinchao/server-go/internal/middleware"
@@ -176,6 +177,11 @@ func main() {
 	grammarSvc.SetGamificationService(gamificationService)
 	grammarHandler.SetGrammarService(grammarSvc)
 
+	// Unified learning path — cross-module progress + weak-point recommendations.
+	learnSvc := learn.NewService(flashcardRepo, grammarSvc, gamificationService, memoryService, membershipRepo)
+	learnSvc.SetGrammarDueCounter(grammarSvc)
+	learnHandler := learn.NewHandler(learnSvc)
+
 	// Wire phonetics catalog reads into gamification (learn_alphabet action +
 	// alphabet completion flags for the beginner alphabet_master_* badges).
 	phoneticsHandler.SetGamificationService(gamificationService)
@@ -302,6 +308,9 @@ func main() {
 		// Grammar SRS review
 		api.GET("/grammar/:lang/due", grammarHandler.GetDueGrammar)
 		api.POST("/grammar/:lang/review", grammarHandler.SubmitGrammarReview)
+
+		// Unified learning path — cross-module progress + recommendations.
+		api.GET("/learn/path", learnHandler.GetLearningPath)
 
 		// Beginner learning routes — flashcard SRS
 		api.GET("/flashcard/decks", flashcardHandler.ListDecks)

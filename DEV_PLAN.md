@@ -1,6 +1,6 @@
 # XinChao 开发计划
 
-> 更新于 2026-08-17。Phase 1-7.4 已完成，前端测试框架落地（53 个测试全绿）。
+> 更新于 2026-08-17。Phase 1-7.3 已完成。统一学习路径 + AI 弱项推荐落地，Learn 门户三维度聚合（路径进度条 / 今日学习卡片 / 弱项分析）。
 
 ---
 
@@ -21,10 +21,11 @@
 | 用户自定义 LLM 配置 | ✅ | |
 | Docker Compose 五服务 + Nginx | ✅ | |
 | 闪卡 SRS（SM-2 单轮 UPSERT，~1800 预置卡） | ✅ | vi 24组/599卡，ja 26组/589卡，en 23组/605卡 |
-| 语法学习中心（vi/ja/en 110 点，AI 练习，缓存 1h） | ✅ | RelatedIDs 已全部审计有效；**无 SRS 复习**（见 G-3） |
+| 语法学习中心（vi/ja/en 110 点，AI 练习，缓存 1h） | ✅ | RelatedIDs 已全部审计有效；**SRS 复习已接入**（Phase 7.2） |
 | 字母/音韵（vi 字母+六声调，ja 五十音，en IPA） | ✅ | |
 | 日语学习中心（学习路径 / JLPT / 动词变形 / 假名配对） | ✅ | 6 阶段路径，JLPT N5-N1，词汇卡组进度条 |
-| Learn 门户（/learn 聚合四大模块，待复习横幅） | ✅ | 仅闪卡待复习横幅；**无语法待复习横幅**（见 G-3） |
+| Learn 门户（/learn 聚合四大模块，待复习横幅） | ✅ | 闪卡 + 语法双待复习横幅（Phase 7.2） |
+| **统一学习路径 + 弱项推荐（/api/learn/path）** | ✅ | 跨模块进度聚合 + AI 弱项检测 + 下一步推荐（Phase 7.3） |
 | Furigana 注音工具（`漢{かん}字{じ}` → `<ruby>`） | ✅ | MessageCard/Flashcard/Vocabulary 复用 |
 | 前端测试（vitest + jsdom，53 测试） | ✅ | furigana / audio / i18n 三个模块 |
 
@@ -38,7 +39,7 @@
 
 ### 测试状态
 
-- Go：9 个测试包全绿（auth/chat/flashcard/grammar/phonetics/pronunciation/scene/user/jwt）
+- Go：10 个测试包全绿（auth/chat/flashcard/grammar/learn/phonetics/pronunciation/scene/srs/user/jwt）
 - Python：16 个测试（grammar_exercise 缓存+JSON 提取 14 个，pronunciation 2 个）
 - 前端：53 个测试全绿（furigana 12 / audio 21 / i18n 20）
 
@@ -62,9 +63,9 @@
 | ~~**G-1**~~ | ~~**游戏化事件未全量接入**~~ | ~~每日任务永远无法完成；成就无法解锁~~ | ~~低~~ ✅ Phase 7.1 已修复 |
 | ~~**G-2**~~ | ~~**成就统计字段未维护**~~ | ~~新手成就永不触发~~ | ~~低~~ ✅ Phase 7.1 已修复 |
 | ~~**G-9**~~ | ~~**前端无测试**~~ | ~~UI 回归全靠手工~~ | ~~中~~ ✅ Phase 7.4 已修复 |
-| **G-3** | **语法无 SRS 复习**：语法点学完即止，没有间隔重复机制；闪卡 SRS 只覆盖词汇 | 语法遗忘率高，学习闭环不完整 | 中（需新增 grammar_reviews 表 + SM-2 调度 + 复习 UI） | **P0** |
-| **G-5** | **无统一学习路径**：各模块（字母/语法/闪卡/对话）彼此孤立，用户不知道下一步该学什么 | 新手迷茫，留存率低 | 中（跨模块进度聚合 + 推荐引擎；日语学习中心已有路径 UI 可复用） | **P0** |
-| **G-10** | **无弱项检测与个性化推荐**：学习档案有 summary/weaknesses，但未驱动任何推荐或练习 | AI 能力未充分利用 | 中（从 chat Correction + grammar exercise 错误中提取弱项 → 推荐语法/闪卡） | **P0** |
+| ~~**G-3**~~ | ~~**语法无 SRS 复习**~~ | ~~语法遗忘率高，学习闭环不完整~~ | ~~中~~ ✅ Phase 7.2 已修复 |
+| ~~**G-5**~~ | ~~**无统一学习路径**~~ | ~~新手迷茫，留存率低~~ | ~~中~~ ✅ Phase 7.3 已修复 |
+| ~~**G-10**~~ | ~~**无弱项检测与个性化推荐**~~ | ~~AI 能力未充分利用~~ | ~~中~~ ✅ Phase 7.3 已修复 |
 | **G-4** | **无听力理解练习**：平台只有发音评分（说），没有听力理解（听） | 语言学习四大技能缺一 | 中（TTS 生成音频 + 选择题/听写 UI） | P1 |
 | **G-6** | **无 JLPT/VSTEP 模考**：日语和越南语能力考是核心用户目标，但无模拟测试 | 错失高价值用户群 | 中（题库 + 计时 + 评分 + 弱点分析） | P1 |
 | **G-7** | **无 PWA / 离线支持**：纯 Web SPA，无离线能力，闪卡/语法无法在无网时使用 | 移动端体验差，通勤场景流失 | 中（Vite PWA 插件 + IndexedDB 缓存） | P1 |
@@ -74,45 +75,57 @@
 
 ## 三、Phase 7 剩余工作
 
-### Phase 7.2：语法 SRS 复习（G-3）— 预计 3-4 天
+### Phase 7.2：语法 SRS 复习（G-3）— ✅ 已完成
 
-**目标：** 语法点像闪卡一样有间隔重复复习，形成完整学习闭环。
+**提交：** `3d3bc63 feat(grammar-srs): Phase 7.2 — grammar spaced repetition review`
+
+**完成内容：**
+- 提取共享 SM-2 调度包 `internal/srs/`（flashcard 和 grammar 共用）
+- 新增 migration 0023（grammar_reviews 表，复合索引 user_id + next_review）
+- 单轮 SM-2 UPSERT（与闪卡相同的原子 read-compute-write 模式）
+- `GET /api/grammar/:lang/due`：查询待复习语法点（含 title/pattern/explanation 元数据）
+- `POST /api/grammar/:lang/review`：记录复习质量，SM-2 调度
+- 新增每日任务类型 `review_grammar`（target 5, reward 10）
+- GrammarDetail.vue 加入复习按钮 + 下次复习时间显示
+- Learn.vue 语法待复习横幅（绿色，与闪卡横幅并列）
+- GrammarReview.vue 完整复习流（自测 → 显示解释 → 质量 0-5 评分 → 进度条 → 完成摘要）
+- 路由 `/learn/grammar/review`
+
+### Phase 7.3：统一学习路径与弱项推荐（G-5 + G-10）— ✅ 已完成
+
+**提交：** `feat(learn-path): Phase 7.3 — unified learning path + weak-point recommendations`
 
 **后端：**
-1. 新增迁移：`grammar_reviews` 表（user_id, grammar_id, ease_factor, interval, repetitions, next_review, last_review），复合索引 `(user_id, next_review)`
-2. 提取共享 SM-2 调度包 `internal/srs/`（flashcard 和 grammar 共用，避免逻辑重复）
-3. `POST /api/grammar/:lang/review`：记录语法点复习质量（0-5），SM-2 调度
-4. `GET /api/grammar/:lang/due`：查询待复习语法点
-5. 游戏化挂钩：复习语法点触发 `RecordAction("review_grammar")`（需新增 task type）
+- 新增 `internal/learn/` 包（service + handler），聚合跨模块数据
+- `GET /api/learn/path` 返回：
+  - `completed_modules`：字母（vi/ja 标记位）/ 语法（grammar_reviews 计数 / 目录总量）/ 闪卡（BatchDeckStats learned%）/ 对话（累计会话数）
+  - `recommended_next`：规则引擎 — 取学习路径中第一个未完成模块
+  - `today_todo`：闪卡待复习数 + 语法待复习数 + 每日任务进度
+  - `weak_points`：从 learning_profiles.weaknesses 文本中关键词匹配语法 topic（中英双语），输出推荐语法点
+- 语法仓库新增 `CountReviewedByLang`（按 lang 前缀 LIKE 过滤）和 `DueCount`
+- 语法服务新增 `CountReviewedByLang` / `GrammarDueCount`
+- 共享 SM-2 包 `internal/srs/` 复用（flashcard + grammar）
 
 **前端：**
-1. GrammarDetail.vue 增加"加入复习"按钮 + 下次复习时间显示（若已加入）
-2. Learn.vue 增加"语法待复习"横幅（与闪卡待复习并列）
-3. 新增 GrammarReview.vue：语法点复习流（展示语法点 → 用户自测 → 标记掌握程度 0-5）
-4. 路由：`/learn/grammar/review`
+- `api/learn.ts` 新增 `getLearningPath` 及 ModuleProgress / Recommendation / TodayTodo / WeakPoint 类型
+- Home.vue：新增"今日学习"卡片（推荐下一步 + 闪卡/语法待复习统计），登录后展示
+- Learn.vue：新增"学习路径"进度条（字母 → 语法 → 闪卡 → 对话），按当前语言过滤，含下一步推荐横幅
+- Stats.vue：新增"弱项分析与推荐"板块，从学习档案 weaknesses 提取，点击直达对应语法练习
 
-**验收：** 学完一个语法点后加入复习；下次登录时 Learn 门户显示语法待复习数；完成复习后下次时间正确推算
+**验收：** 新用户看到"从越南语字母开始"；学完字母后推荐"基础语法"；聊天中频繁被纠正量词后（weaknesses 含"量词/classifier"关键词）Stats 页推荐"量词"语法点
 
 ---
 
-### Phase 7.3：统一学习路径与弱项推荐（G-5 + G-10）— 预计 4-5 天
+### Phase 7.4：前端测试框架（G-9）— ✅ 已完成
 
-**目标：** 把孤立的模块串成一条清晰的学习路径，AI 驱动个性化推荐。日语学习中心已有 6 阶段路径 UI，可作为模板扩展为跨语言统一路径。
+**提交：** `test(web): Phase 7.4 — vitest + jsdom test framework (53 tests)`
 
-**后端：**
-1. `GET /api/learn/path`：返回用户当前学习路径，包含：
-   - 已完成模块（字母/语法/闪卡进度，按语言区分）
-   - 推荐下一步（基于学习档案 weakpoints + 未完成模块 + 当日待复习）
-   - 今日待办（闪卡待复习数 + 语法待复习数 + 每日任务进度）
-2. 弱项检测：从 chat Correction（AI 纠正的用户错误）和 grammar exercise 错误答案中提取高频错误模式，写入学习档案 weaknesses
-3. 推荐引擎：根据 weakpoints 推荐对应的语法点 + 闪卡卡组（基于 topic 匹配）
-
-**前端：**
-1. Home.vue 增加"今日学习"卡片：展示待复习数 + 推荐下一步（调用 `/api/learn/path`）
-2. Learn.vue 增加学习路径进度条（字母 → 语法 → 词汇 → 对话），复用 Japanese.vue 的 path-card 设计
-3. Stats.vue 增加"弱项分析"板块（从学习档案 weaknesses 读取，展示高频错误模式 + 推荐练习）
-
-**验收：** 新用户看到"从越南语字母开始"；学完字母后推荐"基础语法"；聊天中频繁被纠正量词后推荐"量词"语法点
+**完成内容：**
+- vitest + jsdom 测试框架搭建（setup file 中 mock speechSynthesis / Audio / URL）
+- furigana 模块 12 个测试（注音转换、ruby 标签生成、边界情况）
+- audio 模块 21 个测试（TTS 模式、速率选择、语音偏好、stopAll）
+- i18n 模块 20 个测试（t() / tLang() / setUILang / useUI）
+- 53 个测试全绿，为后续前端改动提供回归保障
 
 ---
 
@@ -189,11 +202,12 @@ Phase 11 (CI/CD) ──→ 所有后续 Phase 的部署自动化
 ## 六、下一步行动
 
 **立即执行（本周）：**
-1. [ ] **Phase 7.2**：语法 SRS 复习（G-3）— 最高用户价值的功能缺口
-2. [ ] **Phase 7.3**：统一学习路径（G-5 + G-10）— 复用 Japanese.vue 的路径 UI
+1. [x] **Phase 7.2**：语法 SRS 复习（G-3）— ✅ 已完成
+2. [x] **Phase 7.3**：统一学习路径（G-5 + G-10）— ✅ 已完成
+3. [x] **Phase 7.4**：前端测试框架（G-9）— ✅ 已完成
 
 **下周：**
-3. [ ] **Phase 11**：PWA + CI/CD（G-7 + G-8）— 在 Phase 8+ 之前搭建基础设施
+4. [ ] **Phase 11**：PWA + CI/CD（G-7 + G-8）— 在 Phase 8+ 之前搭建基础设施
 
 **本月内：**
 4. [ ] **Phase 8**：听力与口语（G-4）

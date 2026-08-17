@@ -22,6 +22,33 @@
       </div>
     </section>
 
+    <!-- 今日学习 card (logged-in users) -->
+    <section v-if="userStore.isLoggedIn && pathLoaded" class="today-section">
+      <div class="today-section__container">
+        <div v-if="recommendation" class="today-card hover-card" @click="$router.push(recommendation.route)">
+          <div class="today-card__header">
+            <span class="today-card__label">📋 今日学习</span>
+            <span class="today-card__arrow">→</span>
+          </div>
+          <div class="today-card__title" :style="{ color: recommendation.color }">
+            {{ recommendation.title }}
+          </div>
+          <p class="today-card__reason">{{ recommendation.reason }}</p>
+          <div class="today-card__stats">
+            <span v-if="todayTodo.flashcard_due > 0" class="stat-chip flashcard-chip">
+              闪卡待复习 {{ todayTodo.flashcard_due }}
+            </span>
+            <span v-if="todayTodo.grammar_due > 0" class="stat-chip grammar-chip">
+              语法待复习 {{ todayTodo.grammar_due }}
+            </span>
+            <span v-if="todayTodo.flashcard_due === 0 && todayTodo.grammar_due === 0" class="stat-chip done-chip">
+              ✓ 今天暂无待复习
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Learning Hub Section -->
     <section class="learning">
       <div class="learning__container">
@@ -76,7 +103,8 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import AppHeader from '@/components/AppHeader.vue'
-import { listDecks } from '@/api/learn'
+import { listDecks, getLearningPath } from '@/api/learn'
+import type { Recommendation, TodayTodo } from '@/api/learn'
 import { useUI } from '@/i18n/ui'
 
 const { t } = useUI()
@@ -84,6 +112,19 @@ const { t } = useUI()
 const router = useRouter()
 const userStore = useUserStore()
 const dueCount = ref(0)
+const pathLoaded = ref(false)
+const recommendation = ref<Recommendation | null>(null)
+const todayTodo = ref<TodayTodo>({ flashcard_due: 0, grammar_due: 0, tasks: [] })
+
+async function loadLearningPath() {
+  if (!userStore.isLoggedIn.value) return
+  try {
+    const path = await getLearningPath()
+    recommendation.value = path.recommended_next
+    todayTodo.value = path.today_todo
+  } catch { /* best-effort */ }
+  pathLoaded.value = true
+}
 
 const learningCards = [
   { titleKey: 'home.learning.ja', descKey: 'home.learning.jaDesc', route: '/learn/alphabet', color: '#FF6B45' },
@@ -100,7 +141,7 @@ async function loadDueCount() {
   } catch { /* ignore */ }
 }
 
-onMounted(loadDueCount)
+onMounted(() => { loadDueCount(); loadLearningPath() })
 
 import { scenes as allScenes } from '@/data/scenes'
 const scenes = allScenes.slice(0, 8)
@@ -199,6 +240,75 @@ function goScene(_key: string) {
   text-align: center;
   margin-bottom: 28px;
 }
+
+/* ── 今日学习 Section ─────────────────────────────── */
+.today-section {
+  padding: 0 24px 8px;
+}
+.today-section__container {
+  max-width: 960px;
+  margin: 0 auto;
+}
+.today-card {
+  padding: 20px 24px;
+  background: white;
+  border-radius: 14px;
+  border: 1px solid #E5E7EB;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+.today-card:hover {
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  border-color: #D1D5DB;
+}
+.today-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.today-card__label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #9CA3AF;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.today-card__arrow {
+  font-size: 16px;
+  color: #9CA3AF;
+  opacity: 0;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.today-card:hover .today-card__arrow {
+  opacity: 1;
+  transform: translateX(3px);
+}
+.today-card__title {
+  font-size: 18px;
+  font-weight: 800;
+  margin: 2px 0 4px;
+}
+.today-card__reason {
+  font-size: 13px;
+  color: #6B7280;
+  margin: 0 0 12px;
+}
+.today-card__stats {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.stat-chip {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 9999px;
+}
+.flashcard-chip { background: #FEF3C7; color: #92400E; }
+.grammar-chip { background: #D1FAE5; color: #065F46; }
+.done-chip { background: #F3F4F6; color: #6B7280; }
 
 /* ── Learning Hub Section ──────────────────────────── */
 .learning {

@@ -46,6 +46,41 @@
           <span class="mod-arrow">→</span>
         </div>
       </div>
+
+      <!-- Learning path progress bar -->
+      <div v-if="pathLoaded" class="path-section">
+        <h3 class="path-section-title">🗺️ 学习路径</h3>
+        <div class="path-steps">
+          <div
+            v-for="step in pathSteps"
+            :key="step.key"
+            class="path-step"
+            :class="step.status"
+            @click="$router.push(step.route)"
+          >
+            <div class="step-icon" :style="{ background: stepColor(step.status) }">
+              {{ step.icon }}
+            </div>
+            <div class="step-info">
+              <div class="step-title">{{ step.title }}</div>
+              <div class="step-progress-bar">
+                <div
+                  class="step-progress-fill"
+                  :style="{ width: step.progress + '%', background: stepColor(step.status) }"
+                ></div>
+              </div>
+              <div class="step-status-text">
+                {{ step.status === 'completed' ? '✅ 已完成' : step.status === 'in_progress' ? `进行中 ${step.progress}%` : '未开始' }}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div v-if="recommendation" class="path-recommendation" :style="{ borderLeftColor: recommendation.color }">
+          <span class="rec-label" :style="{ color: recommendation.color }">下一步推荐</span>
+          <span class="rec-title">{{ recommendation.title }}</span>
+          <span class="rec-reason">{{ recommendation.reason }}</span>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -54,13 +89,17 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AppHeader from '@/components/AppHeader.vue'
-import { listDecks, getDueGrammarPoints } from '@/api/learn'
+import { listDecks, getDueGrammarPoints, getLearningPath } from '@/api/learn'
+import type { ModuleProgress, Recommendation } from '@/api/learn'
 
 const router = useRouter()
 const language = ref('vi')
 const dueCount = ref(0)
 const grammarDueCount = ref(0)
 const loading = ref(false)
+const pathLoaded = ref(false)
+const pathSteps = ref<ModuleProgress[]>([])
+const recommendation = ref<Recommendation | null>(null)
 
 const languages = [
   { code: 'vi', name: '越南语', label: 'VI' },
@@ -93,16 +132,35 @@ async function loadDueCount() {
   loading.value = false
 }
 
+async function loadPath() {
+  try {
+    const path = await getLearningPath()
+    // Show only steps relevant to the current language plus conversation.
+    pathSteps.value = path.completed_modules.filter(
+      m => m.language === '' || m.language === language.value,
+    )
+    recommendation.value = path.recommended_next
+  } catch { /* best-effort */ }
+  pathLoaded.value = true
+}
+
 function switchLang(lang: string) {
   language.value = lang
   loadDueCount()
+  loadPath()
 }
 
 function go(route: string) {
   router.push({ path: route, query: { lang: language.value } })
 }
 
-onMounted(loadDueCount)
+function stepColor(status: string): string {
+  if (status === 'completed') return '#10B981'
+  if (status === 'in_progress') return '#3B82F6'
+  return '#CBD5E1'
+}
+
+onMounted(() => { loadDueCount(); loadPath() })
 </script>
 
 <style scoped>
@@ -265,5 +323,103 @@ onMounted(loadDueCount)
   .module-card {
     padding: 14px 16px;
   }
+}
+
+/* ── Learning Path ─────────────────────────────────── */
+.path-section {
+  margin-top: 32px;
+}
+.path-section-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0F172A;
+  margin-bottom: 14px;
+}
+.path-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.path-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: white;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  opacity: 0.6;
+}
+.path-step.in_progress, .path-step.completed {
+  opacity: 1;
+}
+.path-step:hover {
+  border-color: #CBD5E1;
+  box-shadow: var(--shadow-sm);
+}
+.path-step.locked { cursor: default; }
+.step-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 800;
+  color: white;
+  flex-shrink: 0;
+}
+.step-info { flex: 1; min-width: 0; }
+.step-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0F172A;
+  margin-bottom: 4px;
+}
+.step-progress-bar {
+  height: 4px;
+  background: #E5E7EB;
+  border-radius: 9999px;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+.step-progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 0.3s ease;
+}
+.step-status-text {
+  font-size: 11px;
+  color: #6B7280;
+  font-weight: 500;
+}
+.path-recommendation {
+  margin-top: 14px;
+  padding: 12px 16px;
+  background: white;
+  border-radius: 10px;
+  border: 1px solid #E5E7EB;
+  border-left: 4px solid #6D5CE7;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rec-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.rec-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0F172A;
+}
+.rec-reason {
+  font-size: 12px;
+  color: #6B7280;
 }
 </style>

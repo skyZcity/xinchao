@@ -107,7 +107,7 @@ Phase 1-7.4 completed. Full MVP + beginner learning expansion + performance pass
 - **Grammar Learning**: vi/ja/en catalog (110 points), AI-generated practice exercises (fill-blank/sentence-build/error-correction) with 1h cache, verb conjugation reference
 - **Phonetics / Beginner**: Vietnamese alphabet + 6 tones, Japanese kana (hiragana/katakana), English IPA; kana memory-match game
 - **Japanese Learning Center**: learning path, JLPT levels, vocab deck progress, verb conjugation, games
-- **Learn Portal**: `/learn` hub aggregating alphabet/grammar/flashcard/Japanese modules
+- **Learn Portal**: `/learn` hub aggregating alphabet/grammar/flashcard/Japanese modules; **unified learning path** (`GET /api/learn/path`) with cross-module progress, next-step recommendation, today's todo, and AI weak-point detection
 - **Learning Features**: Vocabulary, stats (O(1) cumulative reads), learning profiles, auto-correction
 - **Membership**: Free/Pro plans, Stripe checkout, message limits; Redis-cached status (5 min TTL, write-invalidated)
 - **Pronunciation**: Whisper transcription, pronunciation scoring, recording UI, voice follow-along; streaming audio proxy
@@ -148,6 +148,7 @@ Phase 1-7.4 completed. Full MVP + beginner learning expansion + performance pass
 | **Grammar** | GET /api/grammar/:lang/points, /:id; POST /api/grammar/:lang/exercises |
 | **Phonetics** | GET /api/phonetics/:lang/alphabet, /tones; GET /api/phonetics/ja/kana/:script |
 | **Flashcard** | GET /api/flashcard/decks, /review; GET /api/flashcard/decks/:id/cards, /stats; POST /api/flashcard/review, /seed, /decks/:id/add-from-vocabulary; DELETE /api/flashcard/reset |
+| **Learn Path** | GET /api/learn/path (cross-module progress + weak-point recommendations) |
 | WebSocket | GET/POST /ws/chat (Socket.IO) |
 
 ## Database Migrations

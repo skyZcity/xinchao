@@ -140,3 +140,15 @@ func (s *Service) SubmitReview(userID int64, grammarID string, quality int) (*Gr
 func (s *Service) IsInReview(userID int64, grammarID string) (bool, error) {
 	return s.repo.HasReview(userID, grammarID)
 }
+
+// CountReviewedByLang returns the number of distinct grammar points the user
+// has reviewed in the given language. Satisfies learn.GrammarProgressReader.
+func (s *Service) CountReviewedByLang(userID int64, lang string) (int64, error) {
+	return s.repo.CountReviewedByLang(userID, lang)
+}
+
+// GrammarDueCount returns the number of grammar points due for review for a
+// user across all languages. Used by the learn-path today-todo aggregator.
+func (s *Service) GrammarDueCount(userID int64) (int64, error) {
+	return s.repo.DueCount(userID)
+}
