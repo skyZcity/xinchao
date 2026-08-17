@@ -14,6 +14,12 @@ import { saveVocabulary } from '@/api/vocabulary'
 import { useUserStore } from '@/stores/user'
 import { playAudio } from '@/utils/audio'
 
+// Minimum interval between scroll-to-bottom calls during streaming. Tokens
+// arrive many times per second; throttling avoids queuing hundreds of
+// nextTick callbacks and layout reads while the user is watching the text
+// appear. Non-streaming scrolls (message loaded, send complete) are exempt.
+const SCROLL_THROTTLE_MS = 200
+
 export function useChat() {
   const route = useRoute()
   const router = useRouter()
@@ -35,6 +41,15 @@ export function useChat() {
 
   let socket: Socket | null = null
 
+  // Throttle state for scrollToBottom during streaming token arrival.
+  let lastScrollTime = 0
+  let scrollPending = false
+
+  // AbortController for in-flight loadMessages requests so navigation away
+  // from the chat page cancels the pending fetch instead of mutating state
+  // on an unmounted component.
+  let loadAbort: AbortController | null = null
+
   function connectSocket() {
     if (socket?.connected) return
     const token = userStore.token
@@ -48,7 +63,21 @@ export function useChat() {
 
     socket.on('chat:token', (data: { content: string }) => {
       streamingText.value += data.content
-      nextTick(() => scrollToBottom())
+      // Throttle scroll during streaming: only request a scroll if enough
+      // time has passed since the last one, avoiding hundreds of microtasks
+      // and layout reads while tokens arrive rapidly.
+      const now = Date.now()
+      if (now - lastScrollTime >= SCROLL_THROTTLE_MS) {
+        lastScrollTime = now
+        nextTick(() => scrollToBottom())
+      } else if (!scrollPending) {
+        scrollPending = true
+        setTimeout(() => {
+          scrollPending = false
+          lastScrollTime = Date.now()
+          nextTick(() => scrollToBottom())
+        }, SCROLL_THROTTLE_MS)
+      }
     })
 
     socket.on('chat:done', (data: AIMessage) => {
@@ -60,6 +89,10 @@ export function useChat() {
         const key = messages.value[lastIdx]._key
         messages.value[lastIdx] = { role: 'assistant' as const, content: data, streaming: false, _key: key }
       }
+      // Streaming finished — reset throttle so the final scroll happens
+      // immediately rather than being delayed by the token-throttle window.
+      lastScrollTime = 0
+      scrollPending = false
       nextTick(() => scrollToBottom())
     })
 
@@ -85,11 +118,17 @@ export function useChat() {
   }
 
   async function loadMessages(id: number) {
+    // Cancel any in-flight loadMessages request from a previous conversation
+    // so its response doesn't clobber state after we've already moved on.
+    if (loadAbort) loadAbort.abort()
+    loadAbort = new AbortController()
+    const signal = loadAbort.signal
+
     loading.value = true
     error.value = null
     try {
-      const res = await getConversation(id)
-      if (res.code === 0) {
+      const res = await getConversation(id, { signal })
+      if (res.code === 0 && !signal.aborted) {
         currentConversationId.value = res.data.id
         messages.value = res.data.messages.map(m => {
           if (m.role === 'assistant') {
@@ -104,6 +143,7 @@ export function useChat() {
         nextTick(() => scrollToBottom())
       }
     } catch (e: any) {
+      if (e.name === 'AbortError') return // navigation cancelled the request — no-op
       error.value = e.response?.data?.message || '加载消息失败'
     } finally {
       loading.value = false
@@ -238,6 +278,9 @@ export function useChat() {
       socket.disconnect()
       socket = null
     }
+    // Cancel any in-flight conversation fetch so it doesn't resolve on an
+    // unmounted component.
+    if (loadAbort) loadAbort.abort()
   })
 
   return {

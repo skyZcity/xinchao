@@ -23,11 +23,11 @@
         </div>
         <div class="info-item">
           <span class="info-label">预计时长</span>
-          <span class="info-value">⏱️ {{ scene.duration }}</span>
+          <span class="info-value">{{ scene.duration }}</span>
         </div>
         <div class="info-item">
           <span class="info-label">学习语言</span>
-          <span class="info-value">🇻🇳 日本語 🇬🇧 English</span>
+          <span class="info-value">越南语 · 日语 · 英语</span>
         </div>
       </div>
 
@@ -106,7 +106,7 @@ function startPractice() {
 .detail-content {
   max-width: 720px;
   margin: 0 auto;
-  padding: 40px 24px 80px;
+  padding: 32px 24px 64px;
 }
 .back-btn {
   background: none;
@@ -124,7 +124,7 @@ function startPractice() {
 /* Header card */
 .detail-header {
   position: relative;
-  border-radius: 24px;
+  border-radius: 12px;
   overflow: hidden;
   margin-bottom: 28px;
   min-height: 180px;
@@ -137,7 +137,7 @@ function startPractice() {
 .detail-header__content {
   position: relative;
   z-index: 1;
-  padding: 40px 32px;
+  padding: 32px 24px;
   color: white;
   text-align: center;
 }
@@ -147,7 +147,7 @@ function startPractice() {
   margin-bottom: 12px;
 }
 .detail-header__content h1 {
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 800;
   margin-bottom: 6px;
 }
@@ -165,7 +165,7 @@ function startPractice() {
 .info-item {
   flex: 1;
   background: white;
-  border-radius: 16px;
+  border-radius: 8px;
   padding: 16px;
   text-align: center;
   box-shadow: 0 1px 3px rgba(0,0,0,0.06);
@@ -199,7 +199,7 @@ function startPractice() {
 }
 .keyword-card {
   background: white;
-  border-radius: 16px;
+  border-radius: 8px;
   padding: 16px 20px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.06);
 }
@@ -256,7 +256,7 @@ function startPractice() {
 .start-btn {
   padding: 14px 48px;
   font-size: 18px;
-  border-radius: 16px;
+  border-radius: 8px;
   font-weight: 600;
 }
 

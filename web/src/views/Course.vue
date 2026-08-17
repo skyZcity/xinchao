@@ -3,7 +3,7 @@
     <AppHeader />
     <div class="course-content">
       <div class="page-header">
-        <h1>🎓 AI 课程生成</h1>
+        <h1>AI 课程生成</h1>
         <p>输入主题，AI 自动生成个性化越南语课程</p>
       </div>
 
@@ -22,10 +22,10 @@
               <el-col :span="12">
                 <el-form-item label="难度">
                   <el-select v-model="form.level" style="width: 100%">
-                    <el-option label="🌱 入门" value="beginner" />
-                    <el-option label="📗 初级" value="elementary" />
-                    <el-option label="📘 中级" value="intermediate" />
-                    <el-option label="📕 高级" value="advanced" />
+                    <el-option label="入门" value="beginner" />
+                    <el-option label="初级" value="elementary" />
+                    <el-option label="中级" value="intermediate" />
+                    <el-option label="高级" value="advanced" />
                   </el-select>
                 </el-form-item>
               </el-col>
@@ -168,20 +168,20 @@ function playAudio(text: string) {
 <style scoped>
 .course-page {
   min-height: 100vh;
-  background: linear-gradient(180deg, #FFF7ED 0%, #F9FAFB 100%);
+  background: var(--color-bg);
 }
 .course-content {
-  max-width: 800px;
+  max-width: 720px;
   margin: 0 auto;
-  padding: 40px 24px;
+  padding: 32px 24px;
 }
 .page-header {
-  margin-bottom: 28px;
-  animation: fadeInUp 0.5s ease;
+  margin-bottom: 24px;
+  text-align: center;
 }
 .page-header h1 {
-  font-size: 32px;
-  font-weight: 800;
+  font-size: 26px;
+  font-weight: 700;
   color: #1F2937;
   margin-bottom: 4px;
 }
@@ -189,53 +189,49 @@ function playAudio(text: string) {
   color: #9CA3AF;
   font-size: 14px;
 }
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 /* Generate Card */
 .generate-section {
-  animation: fadeInUp 0.5s ease 0.1s both;
+  margin-bottom: 24px;
 }
 .generate-card {
   background: white;
-  border-radius: 20px;
-  padding: 28px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-  border: 1px solid #F3F4F6;
+  border-radius: 10px;
+  padding: 22px;
+  box-shadow: var(--shadow-xs);
+  border: 1px solid var(--color-border);
 }
 .topic-input :deep(.el-input__wrapper) {
-  border-radius: 12px !important;
+  border-radius: 8px !important;
 }
 .generate-btn {
   width: 100%;
-  border-radius: 12px !important;
-  height: 48px !important;
-  font-size: 16px !important;
+  border-radius: 8px !important;
+  height: 44px !important;
+  font-size: 15px !important;
   font-weight: 600 !important;
-  background: linear-gradient(135deg, #F97316, #EA580C) !important;
-  border: none !important;
-  box-shadow: 0 4px 14px rgba(249,115,22,0.3) !important;
+  background: var(--color-primary) !important;
+  border: 1px solid var(--color-primary-hover) !important;
+  box-shadow: 0 1px 2px rgba(249,115,22,0.2) !important;
 }
 .generate-btn:hover {
-  transform: translateY(-2px) !important;
-  box-shadow: 0 6px 20px rgba(249,115,22,0.4) !important;
+  background: var(--color-primary-hover) !important;
+  box-shadow: 0 4px 12px rgba(249,115,22,0.25) !important;
 }
 .generating-tip {
   text-align: center;
-  padding: 40px 0;
-  color: #F97316;
-  font-size: 15px;
+  padding: 32px 0;
+  color: var(--color-primary);
+  font-size: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
 }
 .generating-spinner {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   border: 3px solid #FED7AA;
-  border-top-color: #F97316;
+  border-top-color: var(--color-primary);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -244,126 +240,122 @@ function playAudio(text: string) {
 }
 /* Course Result */
 .course-result {
-  margin-top: 32px;
-  animation: fadeInUp 0.5s ease;
+  margin-top: 24px;
 }
 .course-header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 24px;
+  gap: 10px;
+  margin-bottom: 20px;
 }
 .course-header h2 {
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 700;
   color: #1F2937;
 }
 .lesson-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 .lesson-card {
   background: white;
-  border-radius: 20px;
-  padding: 24px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-  border: 1px solid #F3F4F6;
-  transition: all 0.3s;
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: var(--shadow-xs);
+  border: 1px solid var(--color-border);
+  transition: all 0.2s;
 }
 .lesson-card:hover {
-  box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+  box-shadow: var(--shadow-sm);
   border-color: #E5E7EB;
 }
 .lesson-header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 10px;
+  margin-bottom: 14px;
 }
 .lesson-number {
-  background: linear-gradient(135deg, #F97316, #EA580C);
+  background: var(--color-primary);
   color: white;
-  padding: 4px 14px;
-  border-radius: 20px;
-  font-size: 12px;
+  padding: 3px 12px;
+  border-radius: 9999px;
+  font-size: 11px;
   font-weight: 700;
 }
 .lesson-title {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
   color: #1F2937;
 }
 .lesson-main {
-  background: linear-gradient(135deg, #FFF7ED, #FFEDD5);
-  border-radius: 14px;
-  padding: 20px;
-  margin-bottom: 16px;
+  background: var(--color-primary-light);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 14px;
   text-align: center;
 }
 .lesson-vietnamese {
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 700;
-  background: linear-gradient(135deg, #F97316, #EA580C);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  margin-bottom: 4px;
+  color: var(--color-primary);
+  margin-bottom: 2px;
 }
 .lesson-pronunciation {
-  font-size: 14px;
+  font-size: 13px;
   color: #9CA3AF;
   font-style: italic;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 .lesson-chinese {
-  font-size: 16px;
+  font-size: 14px;
   color: #374151;
   margin-bottom: 8px;
 }
 .section-label {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   color: #6B7280;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 .section-content {
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.7;
   color: #374151;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 .example-item {
   background: #F9FAFB;
-  padding: 12px 14px;
-  border-radius: 10px;
-  margin-bottom: 8px;
-  border-left: 3px solid #F97316;
+  padding: 10px 12px;
+  border-radius: 6px;
+  margin-bottom: 6px;
+  border-left: 3px solid var(--color-primary);
 }
 .example-vi {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
-  color: #F97316;
+  color: var(--color-primary);
 }
 .example-pron {
-  font-size: 12px;
+  font-size: 11px;
   color: #9CA3AF;
   font-style: italic;
 }
 .example-zh {
-  font-size: 13px;
+  font-size: 12px;
   color: #6B7280;
 }
 .practice-item {
-  font-size: 14px;
-  padding: 10px 0;
+  font-size: 13px;
+  padding: 8px 0;
   border-bottom: 1px solid #F3F4F6;
   color: #374151;
 }
 .lesson-practice {
-  margin-top: 12px;
+  margin-top: 10px;
 }
 
 @media (max-width: 768px) {
@@ -371,13 +363,13 @@ function playAudio(text: string) {
     padding: 24px 16px;
   }
   .page-header h1 {
-    font-size: 24px;
+    font-size: 22px;
   }
   .generate-card {
-    padding: 20px;
+    padding: 18px;
   }
   .lesson-vietnamese {
-    font-size: 20px;
+    font-size: 18px;
   }
 }
 </style>

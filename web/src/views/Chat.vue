@@ -43,15 +43,11 @@
       <main class="chat-main">
         <!-- New conversation prompt -->
         <div v-if="!currentConversationId" class="chat-empty">
-          <div class="empty-hero">
-            <h2>{{ t('chat.emptyTitle') }}</h2>
-            <p>{{ t('chat.emptyDesc') }}</p>
-          </div>
           <div class="scene-grid">
             <div
               v-for="scene in scenes"
               :key="scene.key"
-              class="scene-card hover-card"
+              class="scene-card"
               @click="startNewConversation(scene.key)"
             >
               <span class="scene-icon">{{ scene.icon }}</span>
@@ -62,7 +58,7 @@
 
         <!-- Message list — new messages fade in -->
         <div v-else class="chat-messages" ref="_messagesContainer">
-          <transition-group name="list-stagger">
+          <transition-group name="list-fade">
           <MessageCard
             v-for="msg in messages"
             :key="msg._key"
@@ -155,9 +151,13 @@ const showVoiceMode = ref(false)
 import { scenes as allScenes } from '@/data/scenes'
 const scenes = allScenes.slice(0, 9)
 
+// Precomputed scene-key → icon lookup so the sidebar v-for doesn't run an
+// O(n) .find() over allScenes for every conversation on each re-render.
+const sceneIconMap: Record<string, string> = {}
+for (const s of allScenes) sceneIconMap[s.key] = s.icon
+
 function sceneIcon(sceneKey?: string): string {
-  const found = allScenes.find((s) => s.key === sceneKey)
-  return found?.icon || '💬'
+  return sceneIconMap[sceneKey ?? ''] ?? '💬'
 }
 
 function startNewConversation(sceneKey: string) {
@@ -213,7 +213,7 @@ watch(error, (err) => {
   font-size: 16px;
 }
 .chat-sidebar {
-  width: 270px;
+  width: 240px;
   background: white;
   border-right: 1px solid var(--color-border);
   display: flex;
@@ -221,35 +221,36 @@ watch(error, (err) => {
   flex-shrink: 0;
 }
 .chat-sidebar__header {
-  padding: 16px 20px;
+  padding: 12px 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   border-bottom: 1px solid #F1F5F9;
 }
 .chat-sidebar__header h3 {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: #0F172A;
 }
 .new-chat-btn {
-  border-radius: 8px !important;
+  border-radius: 6px !important;
 }
 .conversation-list {
   flex: 1;
   overflow-y: auto;
-  padding: 8px;
+  padding: 6px;
 }
 .conversation-item {
-  padding: 10px 14px;
-  margin-bottom: 4px;
+  padding: 8px 12px;
+  margin-bottom: 2px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  border-radius: 8px;
+  gap: 8px;
+  border-radius: 6px;
   cursor: pointer;
   transition: all 0.15s ease;
   color: #475569;
+  font-size: 13px;
 }
 .conversation-item:hover {
   background: #F1F5F9;
@@ -292,68 +293,42 @@ watch(error, (err) => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 40px 24px;
-}
-.empty-hero {
-  text-align: center;
-  margin-bottom: 36px;
-}
-.empty-hero h2 {
-  margin-bottom: 8px;
-  font-size: 24px;
-  font-weight: 800;
-  color: #0F172A;
-}
-.empty-hero p {
-  color: #64748B;
-  font-size: 14px;
+  padding: 24px;
 }
 .scene-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-  max-width: 560px;
+  gap: 10px;
+  max-width: 520px;
   width: 100%;
 }
 .scene-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 20px 14px;
+  padding: 16px 12px;
   background: white;
-  border-radius: 12px;
+  border-radius: 8px;
   cursor: pointer;
   border: 1px solid var(--color-border);
-  animation: cardEntrance 0.35s ease both;
-}
-.scene-card:nth-child(1) { animation-delay: 0ms; }
-.scene-card:nth-child(2) { animation-delay: 60ms; }
-.scene-card:nth-child(3) { animation-delay: 120ms; }
-.scene-card:nth-child(4) { animation-delay: 180ms; }
-.scene-card:nth-child(5) { animation-delay: 240ms; }
-.scene-card:nth-child(6) { animation-delay: 300ms; }
-
-@keyframes cardEntrance {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: translateY(0); }
 }
 .scene-icon {
-  font-size: 32px;
-  margin-bottom: 8px;
+  font-size: 28px;
+  margin-bottom: 6px;
 }
 .scene-name {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   color: #1E293B;
 }
 .chat-messages {
   flex: 1;
   overflow-y: auto;
-  padding: 32px 12% 24px;
+  padding: 20px 8% 16px;
   scroll-behavior: smooth;
 }
 /* New messages fade in smoothly */
-.chat-messages .list-stagger-enter-active {
+.chat-messages .list-fade-enter-active {
   animation: msgEntrance 0.3s ease both;
 }
 @keyframes msgEntrance {
@@ -361,17 +336,16 @@ watch(error, (err) => {
   to   { opacity: 1; transform: translateY(0); }
 }
 .loading-indicator {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   color: #64748B;
-  padding: 12px 16px;
+  padding: 8px 12px;
   font-size: 13px;
   background: white;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
-  display: inline-flex;
-  margin-top: 8px;
+  border-radius: 8px;
+  margin-top: 4px;
 }
 .loading-dots {
   display: flex;
@@ -447,8 +421,8 @@ watch(error, (err) => {
     z-index: 25;
   }
   .chat-messages {
-    padding: 16px;
-    padding-top: 56px;
+    padding: 12px;
+    padding-top: 52px;
   }
   .scene-grid {
     grid-template-columns: repeat(2, 1fr);

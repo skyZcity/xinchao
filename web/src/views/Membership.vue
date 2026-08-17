@@ -53,7 +53,6 @@
             </div>
 
             <div class="plan-card pro" :class="{ active: membership?.plan === 'pro' }">
-              <div class="plan-badge">推荐</div>
               <h3>Pro</h3>
               <div class="plan-price">
                 <span class="price-amount">$9.9</span>
@@ -174,13 +173,13 @@ onMounted(() => {
   background: var(--color-bg);
 }
 .membership-content {
-  max-width: 900px;
+  max-width: 800px;
   margin: 0 auto;
-  padding: 40px 24px;
+  padding: 32px 24px;
 }
 .membership-content h1 {
-  font-size: 28px;
-  margin-bottom: 32px;
+  font-size: 24px;
+  margin-bottom: 24px;
 }
 .loading-container {
   min-height: 200px;
@@ -189,16 +188,17 @@ onMounted(() => {
   color: var(--color-text-secondary);
 }
 .status-section {
-  margin-bottom: 40px;
+  margin-bottom: 32px;
 }
 .status-card {
   background: white;
-  border-radius: 16px;
-  padding: 24px;
+  border-radius: 10px;
+  padding: 20px;
   display: flex;
   align-items: center;
   gap: 16px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  box-shadow: var(--shadow-xs);
+  border: 1px solid var(--color-border);
 }
 .status-card.is-pro {
   background: linear-gradient(135deg, #1F2937 0%, #374151 100%);
@@ -217,11 +217,11 @@ onMounted(() => {
   color: white;
 }
 .status-info h2 {
-  font-size: 20px;
-  margin-bottom: 4px;
+  font-size: 18px;
+  margin-bottom: 2px;
 }
 .status-info p {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--color-text-secondary);
 }
 .status-card.is-pro .status-info p {
@@ -229,29 +229,30 @@ onMounted(() => {
 }
 .status-icon {
   margin-left: auto;
-  font-size: 48px;
+  font-size: 36px;
 }
 .plans-section {
-  margin-bottom: 40px;
+  margin-bottom: 32px;
 }
 .plans-section h2 {
-  font-size: 18px;
-  margin-bottom: 20px;
+  font-size: 16px;
+  margin-bottom: 16px;
 }
 .plans-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
 }
 .plan-card {
   background: white;
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: var(--shadow-xs);
+  border: 1px solid var(--color-border);
   position: relative;
 }
 .plan-card.active {
-  border: 2px solid var(--color-primary);
+  border-color: var(--color-primary);
 }
 .plan-card.pro {
   background: linear-gradient(135deg, #1F2937 0%, #374151 100%);
@@ -260,29 +261,19 @@ onMounted(() => {
 .plan-card.pro.active {
   border-color: #10B981;
 }
-.plan-badge {
-  position: absolute;
-  top: -12px;
-  right: 16px;
-  background: var(--color-primary);
-  color: white;
-  padding: 4px 12px;
-  border-radius: 9999px;
-  font-size: 12px;
-}
 .plan-card h3 {
-  font-size: 24px;
-  margin-bottom: 8px;
+  font-size: 20px;
+  margin-bottom: 6px;
 }
 .plan-price {
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 .price-amount {
-  font-size: 36px;
+  font-size: 28px;
   font-weight: 700;
 }
 .price-period {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--color-text-secondary);
 }
 .plan-card.pro .price-period {
@@ -291,28 +282,29 @@ onMounted(() => {
 .plan-features {
   list-style: none;
   padding: 0;
-  margin: 0 0 20px 0;
+  margin: 0 0 16px 0;
 }
 .plan-features li {
-  padding: 8px 0;
-  font-size: 14px;
+  padding: 6px 0;
+  font-size: 13px;
 }
 .usage-section {
-  margin-bottom: 40px;
+  margin-bottom: 32px;
 }
 .usage-section h2 {
-  font-size: 18px;
-  margin-bottom: 16px;
+  font-size: 16px;
+  margin-bottom: 12px;
 }
 .usage-bar-container {
   background: white;
   border-radius: 8px;
-  padding: 16px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
 }
 .usage-bar {
-  height: 8px;
+  height: 6px;
   background: #E5E7EB;
-  border-radius: 4px;
+  border-radius: 3px;
   overflow: hidden;
 }
 .usage-bar-inner {
@@ -321,14 +313,14 @@ onMounted(() => {
   transition: width 0.3s ease;
 }
 .usage-text {
-  margin-top: 8px;
-  font-size: 14px;
+  margin-top: 6px;
+  font-size: 13px;
   color: var(--color-text-secondary);
   text-align: right;
 }
 .limit-reached {
-  margin-top: 12px;
-  font-size: 14px;
+  margin-top: 8px;
+  font-size: 13px;
   color: #EF4444;
 }
 
@@ -337,7 +329,7 @@ onMounted(() => {
     padding: 24px 16px;
   }
   .membership-content h1 {
-    font-size: 22px;
+    font-size: 20px;
   }
   .plans-grid {
     grid-template-columns: 1fr;
@@ -350,7 +342,7 @@ onMounted(() => {
     margin-left: 0;
   }
   .price-amount {
-    font-size: 28px;
+    font-size: 24px;
   }
 }
 </style>

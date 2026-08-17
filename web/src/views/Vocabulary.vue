@@ -3,12 +3,11 @@
     <AppHeader />
     <div class="vocabulary-content">
       <div class="page-header">
-        <h1>📝 {{ t('vocab.title') }}</h1>
+        <h1>{{ t('vocab.title') }}</h1>
         <p class="page-desc" v-if="items.length > 0">{{ t('vocab.count', { count: items.length }) }}</p>
       </div>
       <div v-if="loading" v-loading="true" element-loading-text="加载中..." class="loading-container"></div>
       <div v-else-if="items.length === 0" class="empty">
-        <div class="empty-icon">📚</div>
         <h3>{{ t('vocab.empty') }}</h3>
         <p>{{ t('vocab.emptyDesc') }}</p>
       </div>
@@ -32,7 +31,7 @@
           <div class="vocab-row" v-if="item.japanese">
             <span class="vocab-flag">🇯🇵</span>
             <div class="vocab-text-wrap">
-              <span class="vocab-text vocab-ja" v-html="furiganaHTML(item.japanese)"></span>
+              <span class="vocab-text vocab-ja" v-html="item.furiganaHtml"></span>
               <span v-if="item.pronunciation_ja" class="vocab-ipa">[{{ item.pronunciation_ja }}]</span>
             </div>
             <button class="vocab-play" @click="play(item.japanese!, 'ja')">▶</button>
@@ -67,35 +66,26 @@ import { ElMessage } from 'element-plus'
 import AppHeader from '@/components/AppHeader.vue'
 import { listVocabulary, type VocabularyItem } from '@/api/vocabulary'
 import { playAudio } from '@/utils/audio'
+import { furiganaHTML } from '@/utils/furigana'
 import { t } from '@/i18n/ui'
 
-const items = ref<VocabularyItem[]>([])
-const loading = ref(false)
+// Local type that carries the pre-rendered furigana HTML so the template
+// never has to call furiganaHTML() during render (that would re-parse every
+// item's Japanese text on each re-render of the v-for list).
+type VocabRow = VocabularyItem & { furiganaHtml?: string }
 
-/** Convert {kanji}reading furigana notation into <ruby> HTML. */
-function furiganaHTML(text: string): string {
-  if (!text) return ''
-  const esc = (s: string) =>
-    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  const parts: string[] = []
-  let remaining = text
-  const re = /^([^{}]*?)\{([^}]+)\}/
-  while (remaining) {
-    const m = remaining.match(re)
-    if (!m) { parts.push(esc(remaining)); break }
-    const [, base, reading] = m
-    parts.push(`<ruby>${esc(base)}<rt>${esc(reading)}</rt></ruby>`)
-    remaining = remaining.slice(m[0].length)
-  }
-  return parts.join('')
-}
+const items = ref<VocabRow[]>([])
+const loading = ref(false)
 
 async function loadVocabulary() {
   loading.value = true
   try {
     const res = await listVocabulary()
     if (res.code === 0) {
-      items.value = res.data
+      items.value = res.data.map(item => ({
+        ...item,
+        furiganaHtml: item.japanese ? furiganaHTML(item.japanese) : undefined,
+      }))
     }
   } catch {
     ElMessage.error('加载生词本失败')
@@ -116,67 +106,56 @@ onMounted(() => {
 <style scoped>
 .vocabulary-page {
   min-height: 100vh;
-  background: linear-gradient(180deg, #F5F3FF 0%, #F9FAFB 100%);
+  background: var(--color-bg);
 }
 .vocabulary-content {
-  max-width: 900px;
+  max-width: 800px;
   margin: 0 auto;
-  padding: 40px 24px;
+  padding: 36px 24px;
 }
 .page-header {
-  margin-bottom: 32px;
-  animation: fadeInUp 0.5s ease;
+  margin-bottom: 24px;
+  text-align: center;
 }
 .page-header h1 {
-  font-size: 32px;
-  font-weight: 800;
+  font-size: 26px;
+  font-weight: 700;
   color: #1F2937;
   margin-bottom: 4px;
 }
 .page-desc {
   color: #9CA3AF;
-  font-size: 14px;
-}
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: translateY(0); }
+  font-size: 13px;
 }
 .empty {
   text-align: center;
-  padding: 80px 0;
-  animation: fadeInUp 0.5s ease;
-}
-.empty-icon {
-  font-size: 64px;
-  margin-bottom: 16px;
+  padding: 64px 0;
 }
 .empty h3 {
-  font-size: 18px;
+  font-size: 16px;
   color: #6B7280;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 .empty p {
   color: #9CA3AF;
-  font-size: 14px;
+  font-size: 13px;
 }
 .vocabulary-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
 }
 .vocab-card {
   background: white;
-  border-radius: 16px;
-  padding: 18px 20px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-  border: 1px solid #F3F4F6;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  animation: fadeInUp 0.5s ease both;
+  border-radius: 10px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-xs);
+  border: 1px solid var(--color-border);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .vocab-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.1);
-  border-color: #C4B5FD;
+  border-color: #CBD5E1;
+  box-shadow: var(--shadow-sm);
 }
 
 /* Language rows */
@@ -184,28 +163,28 @@ onMounted(() => {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  padding: 4px 0;
+  padding: 3px 0;
 }
 .vocab-row--zh {
   border-top: 1px dashed #E5E7EB;
-  padding-top: 8px;
-  margin-top: 6px;
+  padding-top: 6px;
+  margin-top: 4px;
 }
 .vocab-flag {
-  font-size: 18px;
+  font-size: 16px;
   flex-shrink: 0;
-  width: 24px;
+  width: 22px;
   text-align: center;
 }
 .vocab-text-wrap {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 .vocab-text {
   flex: 1;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 600;
 }
 .vocab-vi { color: #DC2626; }
@@ -213,26 +192,26 @@ onMounted(() => {
 .vocab-en { color: #2563EB; }
 .vocab-zh { color: #1F2937; }
 .vocab-ipa {
-  font-size: 12px;
+  font-size: 11px;
   color: #9CA3AF;
   font-family: 'Lucida Sans Unicode', 'Arial Unicode MS', monospace;
   letter-spacing: 0.5px;
 }
 .vocab-pinyin {
-  font-size: 12px;
+  font-size: 11px;
   color: #DC2626;
   font-weight: 500;
   letter-spacing: 0.5px;
 }
 ruby { ruby-position: over; }
 .vocab-play {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   border: 1px solid #E5E7EB;
   background: #F9FAFB;
   cursor: pointer;
-  font-size: 10px;
+  font-size: 9px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -250,7 +229,7 @@ ruby { ruby-position: over; }
     padding: 24px 16px;
   }
   .page-header h1 {
-    font-size: 24px;
+    font-size: 22px;
   }
   .vocabulary-list {
     grid-template-columns: 1fr;

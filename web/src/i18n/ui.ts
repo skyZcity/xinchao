@@ -43,7 +43,7 @@ const D: Record<UILang, Record<string, string>> = {
     'nav.knowledge': '知识库',
     'nav.daily': '每日任务',
     'nav.course': 'AI 课程',
-    'nav.japanese': '🇯🇵 日语学习',
+    'nav.japanese': '日语学习',
     'nav.vocabulary': '生词本',
     'nav.stats': '学习记录',
     'nav.logout': '退出登录',
@@ -515,10 +515,10 @@ export const uiLang = readonly(_uiLangRef)
  * Use in <script setup>: const { t } = useUI()
  */
 export function useUI() {
-  return {
-    lang: uiLang,
-    t: (key: string) => t(key),
-  }
+  // Return the module-level `t` directly rather than a per-call wrapper
+  // closure — the function already closes over the live `currentLang`, so it
+  // stays reactive while avoiding a fresh allocation per component setup.
+  return { lang: uiLang, t }
 }
 
 /** Get the current UI language code. */
@@ -535,8 +535,14 @@ export function getUILang(): UILang {
 export function t(key: string, params?: Record<string, string | number>): string {
   let raw = D[currentLang]?.[key] ?? D.zh[key] ?? key
   if (params) {
-    for (const [k, v] of Object.entries(params)) {
-      raw = raw.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v))
+    // Iterate own keys directly instead of Object.entries to avoid allocating
+    // a [key, value][] array on every interpolation (t() is called on every
+    // render for every translated string). Placeholders are always `{key}` with
+    // no regex metacharacters, so a plain string replace suffices.
+    for (const k in params) {
+      if (Object.prototype.hasOwnProperty.call(params, k)) {
+        raw = raw.split(`{${k}}`).join(String(params[k]))
+      }
     }
   }
   return raw

@@ -95,7 +95,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { evaluatePronunciation, type PronunciationScore } from '@/api/pronunciation'
 
@@ -200,6 +200,14 @@ function reset() {
   breakdown.value = undefined
   recordingTime.value = 0
 }
+
+// Release the microphone MediaStream and stop the recording timer if the
+// component is unmounted mid-recording (e.g. user navigates away). Without
+// this the media stream stays open and the interval keeps firing on a
+// detached component.
+onUnmounted(() => {
+  stopRecording()
+})
 </script>
 
 <style scoped>

@@ -29,7 +29,7 @@
           />
         </el-select>
 
-        <template v-if="userStore.isLoggedIn()">
+        <template v-if="userStore.isLoggedIn">
           <router-link to="/learn" class="nav-item" active-class="nav-item--active">
             {{ t('nav.learn') }}
           </router-link>
@@ -75,7 +75,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useUserStore } from '@/stores/user'
 import { useAuth } from '@/hooks/useAuth'
 import { getUILang, setUILang, LANGUAGES, t } from '@/i18n/ui'
@@ -95,10 +95,16 @@ function handleLogout() {
   logout()
 }
 
+function onLangChange() {
+  currentLang.value = getUILang()
+}
+
 onMounted(() => {
-  window.addEventListener('ui-lang-change', () => {
-    currentLang.value = getUILang()
-  })
+  window.addEventListener('ui-lang-change', onLangChange)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('ui-lang-change', onLangChange)
 })
 </script>
 

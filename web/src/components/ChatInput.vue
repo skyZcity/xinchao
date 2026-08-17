@@ -15,9 +15,9 @@
         type="primary"
         size="default"
         :loading="loading"
+        :disabled="!inputText.trim() || loading"
         @click="handleSend"
         class="send-btn"
-        :disabled="!inputText.trim()"
       >
         发送
       </el-button>

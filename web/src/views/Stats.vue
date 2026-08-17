@@ -3,34 +3,43 @@
     <AppHeader />
     <div class="stats-content">
       <div class="page-header">
-        <h1>📊 学习记录</h1>
+        <h1>学习记录</h1>
         <p class="page-desc">坚持学习，每天进步一点点</p>
       </div>
 
-      <div v-if="loading" v-loading="true" element-loading-text="加载中..." class="loading-container"></div>
+      <div v-if="loading" class="skeleton-section">
+        <div class="skeleton-header"></div>
+        <div class="skeleton-stats-grid">
+          <div class="skeleton-stat-card" v-for="i in 4" :key="i"></div>
+        </div>
+        <div class="skeleton-header skeleton-header--sm"></div>
+        <div class="skeleton-stats-grid">
+          <div class="skeleton-stat-card" v-for="i in 3" :key="i"></div>
+        </div>
+        <div class="skeleton-header skeleton-header--sm"></div>
+        <div class="skeleton-chart">
+          <div class="skeleton-chart-bar" v-for="i in 7" :key="i"></div>
+        </div>
+      </div>
 
       <template v-else>
         <!-- Today's Stats -->
         <section class="stats-section">
           <h2>今日学习</h2>
           <div class="stats-cards">
-            <div class="stat-card stat-card--blue">
-              <div class="stat-card__icon">💬</div>
+            <div class="stat-card">
               <div class="stat-value">{{ summary?.today.conversations || 0 }}</div>
               <div class="stat-label">对话数</div>
             </div>
-            <div class="stat-card stat-card--green">
-              <div class="stat-card__icon">📨</div>
+            <div class="stat-card">
               <div class="stat-value">{{ summary?.today.messages || 0 }}</div>
               <div class="stat-label">消息数</div>
             </div>
-            <div class="stat-card stat-card--purple">
-              <div class="stat-card__icon">📝</div>
+            <div class="stat-card">
               <div class="stat-value">{{ summary?.today.vocabulary || 0 }}</div>
               <div class="stat-label">新单词</div>
             </div>
-            <div class="stat-card stat-card--orange">
-              <div class="stat-card__icon">🔥</div>
+            <div class="stat-card">
               <div class="stat-value">{{ summary?.today.streak || 0 }}</div>
               <div class="stat-label">连续天数</div>
             </div>
@@ -41,15 +50,15 @@
         <section class="stats-section">
           <h2>累计学习</h2>
           <div class="stats-cards">
-            <div class="stat-card stat-card--outline">
+            <div class="stat-card stat-card--muted">
               <div class="stat-value">{{ summary?.total.conversations || 0 }}</div>
               <div class="stat-label">总对话</div>
             </div>
-            <div class="stat-card stat-card--outline">
+            <div class="stat-card stat-card--muted">
               <div class="stat-value">{{ summary?.total.messages || 0 }}</div>
               <div class="stat-label">总消息</div>
             </div>
-            <div class="stat-card stat-card--outline">
+            <div class="stat-card stat-card--muted">
               <div class="stat-value">{{ summary?.total.vocabulary || 0 }}</div>
               <div class="stat-label">总单词</div>
             </div>
@@ -58,18 +67,17 @@
 
         <!-- 7-Day Chart -->
         <section class="stats-section">
-          <h2>📈 近 7 天学习</h2>
+          <h2>近 7 天学习</h2>
           <div class="chart-container">
-            <div class="chart-bar" v-for="(stat, idx) in dailyStats" :key="idx">
-              <div class="chart-bar-inner" :style="{ height: getBarHeight(stat.message_count) }"></div>
-              <div class="chart-label">{{ formatDate(stat.stat_date) }}</div>
-              <div class="chart-count">{{ stat.message_count }}</div>
+            <div class="chart-bar" v-for="(row, idx) in chartRows" :key="idx">
+              <div class="chart-bar-inner" :style="{ height: row.barHeight }"></div>
+              <div class="chart-label">{{ row.formattedDate }}</div>
+              <div class="chart-count">{{ row.message_count }}</div>
             </div>
           </div>
           <div class="chart-legend">
-            <span>消息数</span>
             <span v-if="dailyStats.length > 0">
-              最近 7 天共 {{ getTotalMessages() }} 条
+              最近 7 天共 {{ totalMessages }} 条
             </span>
           </div>
         </section>
@@ -79,7 +87,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import AppHeader from '@/components/AppHeader.vue'
 import { getStatsSummary, getDailyStats, type StatsSummary, type DailyStats } from '@/api/stats'
@@ -87,6 +95,28 @@ import { getStatsSummary, getDailyStats, type StatsSummary, type DailyStats } fr
 const summary = ref<StatsSummary | null>(null)
 const dailyStats = ref<DailyStats[]>([])
 const loading = ref(true)
+
+// Precompute the peak message count once per load so getBarHeight is O(1)
+// instead of scanning the full array on every v-for iteration (O(n^2) total).
+const maxMessageCount = computed(() =>
+  Math.max(...dailyStats.value.map(s => s.message_count), 1)
+)
+
+const totalMessages = computed(() =>
+  dailyStats.value.reduce((sum, s) => sum + s.message_count, 0)
+)
+
+// Enriched chart rows with bar height and formatted date precomputed so the
+// v-for template never calls functions on every render — each row carries its
+// derived values, turning per-frame work into a single computed pass.
+type ChartRow = DailyStats & { barHeight: string; formattedDate: string }
+const chartRows = computed<ChartRow[]>(() =>
+  dailyStats.value.map(s => ({
+    ...s,
+    barHeight: `${Math.max(10, (s.message_count / maxMessageCount.value) * 100)}%`,
+    formattedDate: (() => { const d = new Date(s.stat_date); return `${d.getMonth() + 1}/${d.getDate()}` })(),
+  }))
+)
 
 async function loadStats() {
   loading.value = true
@@ -108,21 +138,6 @@ async function loadStats() {
   }
 }
 
-function getBarHeight(count: number): string {
-  const maxCount = Math.max(...dailyStats.value.map(s => s.message_count), 1)
-  const pct = Math.max(10, (count / maxCount) * 100)
-  return `${pct}%`
-}
-
-function formatDate(date: string): string {
-  const d = new Date(date)
-  return `${d.getMonth() + 1}/${d.getDate()}`
-}
-
-function getTotalMessages(): number {
-  return dailyStats.value.reduce((sum, s) => sum + s.message_count, 0)
-}
-
 onMounted(() => {
   loadStats()
 })
@@ -131,20 +146,20 @@ onMounted(() => {
 <style scoped>
 .stats-page {
   min-height: 100vh;
-  background: linear-gradient(180deg, #EFF6FF 0%, #F9FAFB 100%);
+  background: var(--color-bg);
 }
 .stats-content {
-  max-width: 800px;
+  max-width: 720px;
   margin: 0 auto;
-  padding: 40px 24px;
+  padding: 36px 24px;
 }
 .page-header {
-  margin-bottom: 32px;
-  animation: fadeInUp 0.5s ease;
+  margin-bottom: 28px;
+  text-align: center;
 }
 .page-header h1 {
-  font-size: 32px;
-  font-weight: 800;
+  font-size: 26px;
+  font-weight: 700;
   color: #1F2937;
   margin-bottom: 4px;
 }
@@ -152,73 +167,108 @@ onMounted(() => {
   color: #9CA3AF;
   font-size: 14px;
 }
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: translateY(0); }
+
+/* Skeleton loading */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }
+
+.skeleton-section { animation: fadeInUp 0.3s ease; }
+
+.skeleton-header {
+  height: 24px;
+  width: 40%;
+  margin: 0 auto 20px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #F0F0F0 25%, #E0E0E0 50%, #F0F0F0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+.skeleton-header--sm { height: 18px; width: 30%; }
+
+.skeleton-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.skeleton-stat-card {
+  height: 80px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #F0F0F0 25%, #E0E0E0 50%, #F0F0F0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+.skeleton-chart {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  height: 140px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: #F9FAFB;
+  border: 1px solid var(--color-border);
+}
+
+.skeleton-chart-bar {
+  width: 28px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #E0E0E0 0%, #F0F0F0 100%);
+  animation: shimmer 1.5s infinite;
+}
+.skeleton-chart-bar:nth-child(odd) { height: 60%; }
+.skeleton-chart-bar:nth-child(even) { height: 80%; }
 .stats-section {
-  margin-bottom: 36px;
-  animation: fadeInUp 0.5s ease both;
+  margin-bottom: 32px;
 }
 .stats-section h2 {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
   color: #374151;
 }
 .stats-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
 }
 .stat-card {
   background: white;
-  border-radius: 16px;
-  padding: 20px 16px;
+  border-radius: 8px;
+  padding: 16px 12px;
   text-align: center;
-  position: relative;
-  overflow: hidden;
-  transition: all 0.3s;
+  border: 1px solid var(--color-border);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .stat-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+  border-color: #CBD5E1;
+  box-shadow: var(--shadow-sm);
 }
-.stat-card__icon {
-  font-size: 24px;
-  margin-bottom: 8px;
-}
-.stat-card--blue { border-bottom: 3px solid #3B82F6; }
-.stat-card--green { border-bottom: 3px solid #10B981; }
-.stat-card--purple { border-bottom: 3px solid #8B5CF6; }
-.stat-card--orange { border-bottom: 3px solid #F97316; }
-.stat-card--outline {
-  border: 1px solid #E5E7EB;
-  border-bottom: 3px solid #D1D5DB;
+.stat-card--muted .stat-value {
+  color: #6B7280;
 }
 .stat-value {
-  font-size: 32px;
+  font-size: 28px;
   font-weight: 800;
   color: #1F2937;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
-.stat-card--blue .stat-value { color: #3B82F6; }
-.stat-card--green .stat-value { color: #10B981; }
-.stat-card--purple .stat-value { color: #8B5CF6; }
-.stat-card--orange .stat-value { color: #F97316; }
 .stat-label {
-  font-size: 13px;
+  font-size: 12px;
   color: #9CA3AF;
 }
 .chart-container {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
-  height: 180px;
+  gap: 6px;
+  height: 140px;
   background: white;
-  border-radius: 16px;
-  padding: 20px 16px 12px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  border-radius: 8px;
+  padding: 16px 12px 8px;
+  border: 1px solid var(--color-border);
 }
 .chart-bar {
   flex: 1;
@@ -230,28 +280,27 @@ onMounted(() => {
 }
 .chart-bar-inner {
   width: 100%;
-  max-width: 40px;
-  background: linear-gradient(180deg, #3B82F6, #1D4ED8);
-  border-radius: 6px 6px 0 0;
+  max-width: 32px;
+  background: var(--color-primary);
+  border-radius: 4px 4px 0 0;
   min-height: 4px;
   transition: height 0.6s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .chart-label {
-  margin-top: 8px;
-  font-size: 11px;
+  margin-top: 6px;
+  font-size: 10px;
   color: #9CA3AF;
 }
 .chart-count {
-  font-size: 11px;
+  font-size: 10px;
   color: #6B7280;
   font-weight: 600;
 }
 .chart-legend {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 12px;
-  font-size: 13px;
+  margin-top: 8px;
+  font-size: 12px;
   color: #9CA3AF;
+  text-align: center;
 }
 
 @media (max-width: 768px) {
@@ -259,13 +308,13 @@ onMounted(() => {
     padding: 24px 16px;
   }
   .page-header h1 {
-    font-size: 24px;
+    font-size: 22px;
   }
   .stat-value {
-    font-size: 24px;
+    font-size: 22px;
   }
   .chart-container {
-    height: 140px;
+    height: 120px;
   }
 }
 </style>

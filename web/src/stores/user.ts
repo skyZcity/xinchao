@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 export interface UserInfo {
   id: number
@@ -27,7 +27,7 @@ export const useUserStore = defineStore('user', () => {
     localStorage.removeItem('token')
   }
 
-  const isLoggedIn = () => !!token.value
+  const isLoggedIn = computed(() => !!token.value)
 
-  return { token, userInfo, setToken, setUserInfo, logout, isLoggedIn }
+  return { token, userInfo, isLoggedIn, setToken, setUserInfo, logout }
 })

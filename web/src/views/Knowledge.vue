@@ -4,28 +4,24 @@
     <div class="knowledge-content">
       <div class="page-header">
         <div class="page-header__left">
-          <h1>📚 知识库</h1>
+          <h1>知识库</h1>
           <p>导入教材，让 AI 基于你的资料回答</p>
         </div>
         <el-button type="primary" class="add-btn" @click="showCreateDialog = true">
-          + 添加知识源
+          + 添加
         </el-button>
       </div>
 
-      <div class="stats-panel" v-if="stats">
-        <div class="stat-card stat-card--blue">
-          <div class="stat-card__icon">📖</div>
-          <div class="stat-value">{{ stats.total_sources }}</div>
-          <div class="stat-label">知识源</div>
-        </div>
-        <div class="stat-card stat-card--purple">
-          <div class="stat-card__icon">🧩</div>
-          <div class="stat-value">{{ stats.total_chunks }}</div>
-          <div class="stat-label">知识分片</div>
+      <div v-if="loading" class="skeleton-source-list">
+        <div class="skeleton-source-card" v-for="i in 3" :key="i">
+          <div class="skeleton-source-title"></div>
+          <div class="skeleton-source-tags">
+            <div class="skeleton-tag"></div>
+            <div class="skeleton-tag"></div>
+          </div>
+          <div class="skeleton-source-desc"></div>
         </div>
       </div>
-
-      <div v-if="loading" v-loading="true" element-loading-text="加载中..." class="loading-container"></div>
 
       <template v-else>
         <div v-if="sources.length === 0" class="empty">
@@ -357,76 +353,86 @@ onMounted(() => {
 <style scoped>
 .knowledge-page {
   min-height: 100vh;
-  background: linear-gradient(180deg, #F5F3FF 0%, #F9FAFB 100%);
+  background: var(--color-bg);
 }
 .knowledge-content {
-  max-width: 800px;
+  max-width: 720px;
   margin: 0 auto;
-  padding: 40px 24px;
+  padding: 36px 24px;
 }
 .page-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 28px;
-  animation: fadeInUp 0.5s ease;
+  margin-bottom: 24px;
 }
 .page-header__left h1 {
-  font-size: 32px;
-  font-weight: 800;
+  font-size: 26px;
+  font-weight: 700;
   color: #1F2937;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 .page-header__left p {
   color: #9CA3AF;
-  font-size: 14px;
+  font-size: 13px;
 }
 .add-btn {
-  border-radius: 12px !important;
-  background: linear-gradient(135deg, #8B5CF6, #7C3AED) !important;
-  border: none !important;
-  box-shadow: 0 4px 14px rgba(139,92,246,0.3) !important;
+  border-radius: 8px !important;
+  white-space: nowrap;
 }
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: translateY(0); }
+
+/* Skeleton loading */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }
-.stats-panel {
+
+.skeleton-source-list {
   display: flex;
+  flex-direction: column;
   gap: 16px;
-  margin-bottom: 28px;
-  animation: fadeInUp 0.5s ease 0.1s both;
 }
-.stat-card {
-  flex: 1;
-  background: white;
-  border-radius: 16px;
+
+.skeleton-source-card {
+  background: #fff;
+  border-radius: 10px;
   padding: 20px;
-  text-align: center;
-  border: 1px solid #F3F4F6;
-  transition: all 0.3s;
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-xs);
 }
-.stat-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+
+.skeleton-source-title {
+  height: 18px;
+  width: 50%;
+  margin-bottom: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #F0F0F0 25%, #E0E0E0 50%, #F0F0F0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
 }
-.stat-card--blue { border-bottom: 3px solid #3B82F6; }
-.stat-card--purple { border-bottom: 3px solid #8B5CF6; }
-.stat-card__icon {
-  font-size: 24px;
-  margin-bottom: 8px;
+
+.skeleton-source-tags {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
 }
-.stat-value {
-  font-size: 32px;
-  font-weight: 800;
-  color: #1F2937;
-  margin-bottom: 4px;
+
+.skeleton-tag {
+  height: 20px;
+  width: 60px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #F0F0F0 25%, #E0E0E0 50%, #F0F0F0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
 }
-.stat-card--blue .stat-value { color: #3B82F6; }
-.stat-card--purple .stat-value { color: #8B5CF6; }
-.stat-label {
-  font-size: 13px;
-  color: #9CA3AF;
+
+.skeleton-source-desc {
+  height: 14px;
+  width: 70%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #F0F0F0 25%, #E0E0E0 50%, #F0F0F0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
 }
 .loading-container {
   min-height: 200px;
@@ -434,39 +440,35 @@ onMounted(() => {
 .source-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  animation: fadeInUp 0.5s ease 0.2s both;
+  gap: 10px;
 }
 .source-card {
-  border-radius: 16px !important;
-  transition: all 0.3s !important;
-}
-.source-card:hover {
-  box-shadow: 0 8px 24px rgba(0,0,0,0.08) !important;
+  border-radius: 10px !important;
+  transition: all 0.2s !important;
 }
 .source-card :deep(.el-card__body) {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
 }
 .source-info {
   flex: 1;
 }
 .source-title {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   color: #1F2937;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 .source-meta {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 6px;
+  margin-bottom: 6px;
 }
 .chunk-count {
-  font-size: 12px;
+  font-size: 11px;
   color: #9CA3AF;
 }
 .source-desc {
@@ -476,7 +478,7 @@ onMounted(() => {
 }
 .source-actions {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
   flex-wrap: wrap;
 }
@@ -503,10 +505,7 @@ onMounted(() => {
     gap: 12px;
   }
   .page-header__left h1 {
-    font-size: 24px;
-  }
-  .stat-value {
-    font-size: 24px;
+    font-size: 22px;
   }
   .source-card :deep(.el-card__body) {
     flex-direction: column;

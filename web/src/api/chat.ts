@@ -58,8 +58,10 @@ export function sendMessage(conversationId: number, message: string) {
   })
 }
 
-export function getConversation(id: number) {
-  return api.get<any, { code: number; data: ConversationDetail }>(`/chat/conversation/${id}`)
+export function getConversation(id: number, options?: { signal?: AbortSignal }) {
+  return api.get<any, { code: number; data: ConversationDetail }>(`/chat/conversation/${id}`, {
+    signal: options?.signal,
+  })
 }
 
 export function listConversations(limit = 20) {

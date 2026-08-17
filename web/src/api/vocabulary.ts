@@ -30,7 +30,7 @@ export function saveVocabulary(item: AIMessage) {
   })
 }
 
-export function listVocabulary(limit = 100) {
+export function listVocabulary(limit = 200) {
   return api.get<any, { code: number; data: VocabularyItem[] }>('/vocabulary', {
     params: { limit },
   })

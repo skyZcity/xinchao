@@ -12,26 +12,10 @@
             <template #header>
               <div class="card-header">
                 <span>大模型配置</span>
-                <div class="card-tags">
-                  <el-tag v-if="hasApiKeyStored" type="warning" size="small">API Key 已设置</el-tag>
-                  <el-tag v-if="hasCustomConfig" type="success" size="small">自定义配置</el-tag>
-                  <el-tag v-if="!hasCustomConfig" type="info" size="small">使用默认配置</el-tag>
-                </div>
               </div>
             </template>
 
-            <el-alert
-              type="info"
-              :closable="false"
-              show-icon
-              class="settings-alert"
-            >
-              <template #title>
-                支持所有 OpenAI 兼容协议的大模型服务，留空则使用系统默认配置。
-              </template>
-            </el-alert>
-
-            <el-form :model="form" label-width="100px" class="settings-form">
+            <el-form :model="form" label-width="90px" class="settings-form">
               <el-form-item label="API Key">
                 <el-input
                   v-model="form.api_key"
@@ -90,10 +74,7 @@
           <el-card shadow="never" class="settings-card">
             <template #header>
               <div class="card-header">
-                <span>🔊 语音合成 (TTS)</span>
-                <el-tag :type="ttsMode === 'server' ? 'success' : 'info'" size="small">
-                  {{ ttsMode === 'server' ? 'AI 语音' : '浏览器语音' }}
-                </el-tag>
+                <span>语音合成 (TTS)</span>
               </div>
             </template>
 
@@ -190,7 +171,7 @@
         <section class="settings-section">
           <el-card shadow="never" class="settings-card">
             <template #header>
-              <span>常用服务示例</span>
+              <span>服务示例</span>
             </template>
 
             <div class="preset-list">
@@ -200,7 +181,7 @@
                 class="preset-item"
                 @click="applyPreset(preset)"
               >
-                <div class="preset-name">{{ preset.icon }} {{ preset.name }}</div>
+                <div class="preset-name">{{ preset.name }}</div>
                 <div class="preset-desc">{{ preset.model }}</div>
               </div>
             </div>
@@ -400,13 +381,13 @@ onMounted(() => {
   background: var(--color-bg);
 }
 .settings-content {
-  max-width: 600px;
+  max-width: 560px;
   margin: 0 auto;
-  padding: 40px 24px;
+  padding: 32px 24px;
 }
 .settings-content h1 {
-  font-size: 28px;
-  margin-bottom: 32px;
+  font-size: 24px;
+  margin-bottom: 24px;
 }
 .loading-container {
   min-height: 200px;
@@ -415,18 +396,15 @@ onMounted(() => {
   color: var(--color-text-secondary);
 }
 .settings-section {
-  margin-bottom: 32px;
+  margin-bottom: 24px;
 }
 .settings-card {
-  border-radius: 12px;
+  border-radius: 10px;
 }
 .card-header {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-.settings-alert {
-  margin-bottom: 24px;
 }
 .settings-form {
   margin-top: 8px;
@@ -437,15 +415,15 @@ onMounted(() => {
 .preset-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 .preset-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
+  padding: 10px 14px;
   background: #F9FAFB;
-  border-radius: 8px;
+  border-radius: 6px;
   cursor: pointer;
   transition: background 0.2s;
 }
@@ -476,26 +454,14 @@ onMounted(() => {
   flex: 1;
   margin-right: 8px;
 }
-.voice-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.voice-tag {
-  font-size: 11px;
-}
-.voice-empty {
-  font-size: 13px;
-  color: #909399;
-}
 
 @media (max-width: 768px) {
   .settings-content {
     padding: 24px 16px;
   }
   .settings-content h1 {
-    font-size: 22px;
-    margin-bottom: 24px;
+    font-size: 20px;
+    margin-bottom: 20px;
   }
 }
 </style>

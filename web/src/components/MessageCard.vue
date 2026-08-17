@@ -33,22 +33,18 @@
           <span v-if="aiContent.pronunciation_vi" class="lang-ipa">[{{ aiContent.pronunciation_vi }}]</span>
         </div>
         <button class="lang-play" @click="handlePlay('vi', aiContent.vietnamese)" :title="t('play.voice')">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M8 5v14l11-7z"/>
-          </svg>
+          <PlayIcon />
         </button>
       </div>
       <!-- Japanese -->
       <div class="lang-row" v-if="aiContent.japanese">
         <span class="lang-code-badge ja-badge">JA</span>
         <div class="lang-text-wrap">
-          <span class="lang-text lang-ja" v-html="furiganaHTML(aiContent.japanese)"></span>
+          <span class="lang-text lang-ja" v-html="furiganaHTML"></span>
           <span v-if="aiContent.pronunciation_ja" class="lang-ipa">[{{ aiContent.pronunciation_ja }}]</span>
         </div>
         <button class="lang-play" @click="handlePlay('ja', aiContent.japanese)" :title="t('play.voice')">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M8 5v14l11-7z"/>
-          </svg>
+          <PlayIcon />
         </button>
       </div>
       <!-- English -->
@@ -59,9 +55,7 @@
           <span v-if="aiContent.pronunciation_en" class="lang-ipa">[{{ aiContent.pronunciation_en }}]</span>
         </div>
         <button class="lang-play" @click="handlePlay('en', aiContent.english)" :title="t('play.voice')">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M8 5v14l11-7z"/>
-          </svg>
+          <PlayIcon />
         </button>
       </div>
       <!-- Chinese -->
@@ -72,9 +66,7 @@
           <span v-if="aiContent.pinyin" class="lang-pinyin">{{ aiContent.pinyin }}</span>
         </div>
         <button class="lang-play" @click="handlePlay('zh', aiContent.chinese)" :title="t('play.voice')">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M8 5v14l11-7z"/>
-          </svg>
+          <PlayIcon />
         </button>
       </div>
 
@@ -115,10 +107,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, h } from 'vue'
 import type { AIMessage } from '@/api/chat'
 import { playAudio } from '@/utils/audio'
+import { furiganaHTML as parseFurigana } from '@/utils/furigana'
 import { t } from '@/i18n/ui'
+
+// Reusable play-button SVG — inlined as an render function so the four
+// language rows don't each carry an identical ~200-byte SVG literal in the
+// compiled template. The SVG is tiny but repeated verbatim 4× per card.
+const PlayIcon = () =>
+  h('svg', { width: '14', height: '14', viewBox: '0 0 24 24', fill: 'currentColor' },
+    h('path', { d: 'M8 5v14l11-7z' }),
+  )
 
 const props = defineProps<{
   role: 'user' | 'assistant'
@@ -133,29 +134,12 @@ const emit = defineEmits<{
 }>()
 
 /**
- * Convert furigana notation like 漢{かん}字{じ} into HTML <ruby> tags.
- * Text immediately before {reading} becomes the <rb> base, {reading} becomes <rt>.
- * Plain text outside braces is emitted as-is.
+ * Cached furigana rendering for the current message's Japanese text.
+ * Computed so the regex parse only runs when aiContent.japanese changes —
+ * during chat streaming the parent re-renders on every token and this would
+ * otherwise re-parse on every frame for every visible message card.
  */
-function furiganaHTML(text: string): string {
-  if (!text) return ''
-  const esc = (s: string) =>
-    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  const parts: string[] = []
-  let remaining = text
-  const re = /^([^{}]*?)\{([^}]+)\}/
-  while (remaining) {
-    const m = remaining.match(re)
-    if (!m) {
-      parts.push(esc(remaining))
-      break
-    }
-    const [, base, reading] = m
-    parts.push(`<ruby>${esc(base)}<rt>${esc(reading)}</rt></ruby>`)
-    remaining = remaining.slice(m[0].length)
-  }
-  return parts.join('')
-}
+const furiganaHTML = computed(() => parseFurigana(aiContent.value.japanese || ''))
 
 const aiContent = computed(() => {
   if (typeof props.content === 'string') {

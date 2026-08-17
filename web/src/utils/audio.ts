@@ -236,11 +236,37 @@ export function getNaturalRate(
 /**
  * Cache key includes voice + rate so that changing voice/settings
  * does not serve stale audio from a previous configuration.
+ *
+ * Each entry holds a blob URL, which keeps the underlying Blob alive and
+ * prevents GC. Without a cap, a long session with many distinct phrases
+ * would accumulate memory indefinitely. We evict the oldest half whenever
+ * the cache exceeds MAX_TTS_CACHE_SIZE; Map preserves insertion order so
+ * the first entries iterated are the least recently added.
  */
+const MAX_TTS_CACHE_SIZE = 200
 const ttsCache = new Map<string, string>()
 
 function cacheKey(text: string, lang: string, voice = '', rate = 1): string {
   return [text, lang, voice, rate].join('|')
+}
+
+function setTTSCache(key: string, url: string) {
+  // Touching an existing key re-inserts it at the tail, effectively making
+  // it the most-recently-used — simple LRU behaviour without a linked list.
+  ttsCache.delete(key)
+  ttsCache.set(key, url)
+  if (ttsCache.size > MAX_TTS_CACHE_SIZE) {
+    const evict = Math.ceil(ttsCache.size / 2)
+    const it = ttsCache.keys()
+    for (let i = 0; i < evict; i++) {
+      const k = it.next().value
+      if (k !== undefined) {
+        const url = ttsCache.get(k)
+        if (url) URL.revokeObjectURL(url)
+        ttsCache.delete(k)
+      }
+    }
+  }
 }
 
 async function fetchServerTTS(
@@ -394,7 +420,7 @@ export async function playAudio(
     style: lang === 'en' ? 'natural_language_tutor' : 'natural',
   })
   if (url) {
-    ttsCache.set(key, url)
+    setTTSCache(key, url)
     try {
       await playBlobUrl(url)
       return
