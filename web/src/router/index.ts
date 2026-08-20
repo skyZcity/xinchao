@@ -143,6 +143,21 @@ const router = createRouter({
       component: () => import('@/views/VerbConjugation.vue'),
     },
     {
+      path: '/learn/mock-exam',
+      name: 'MockExamLanding',
+      component: () => import('@/views/MockExamLanding.vue'),
+    },
+    {
+      path: '/learn/mock-exam/take',
+      name: 'MockExam',
+      component: () => import('@/views/MockExam.vue'),
+    },
+    {
+      path: '/learn/mock-exam/result',
+      name: 'MockExamResult',
+      component: () => import('@/views/MockExamResult.vue'),
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'NotFound',
       component: () => import('@/views/NotFound.vue'),

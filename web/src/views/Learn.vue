@@ -117,6 +117,12 @@ const modules = [
     desc: '五十音・JLPT・动词变形・假名配对游戏 — 完整日语学习路径',
     route: '/learn/japanese',
   },
+  {
+    key: 'mockexam',
+    title: '📝 能力考模考',
+    desc: 'JLPT N5-N4 / VSTEP A2-B1 全真模拟 · 计时作答 · 自动评分 · 错题本',
+    route: '/learn/mock-exam',
+  },
 ]
 
 async function loadDueCount() {

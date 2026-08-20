@@ -27,6 +27,7 @@ import (
 	"github.com/xinchao/server-go/internal/membership"
 	"github.com/xinchao/server-go/internal/memory"
 	"github.com/xinchao/server-go/internal/middleware"
+	"github.com/xinchao/server-go/internal/mockexam"
 	"github.com/xinchao/server-go/internal/phonetics"
 	"github.com/xinchao/server-go/internal/pronunciation"
 	"github.com/xinchao/server-go/internal/scene"
@@ -187,6 +188,12 @@ func main() {
 	listeningGen := listening.NewGenerator(flashcardRepo)
 	listeningHandler := listening.NewHandler(listeningGen)
 
+	// Mock exam — deterministic JLPT/VSTEP practice exams from catalog data.
+	mockexamGen := mockexam.NewGenerator(flashcardRepo)
+	mockexamRepo := mockexam.NewRepository(db)
+	mockexamHandler := mockexam.NewHandler(mockexamGen, mockexamRepo)
+	mockexamHandler.SetGamificationService(gamificationService)
+
 	// Wire phonetics catalog reads into gamification (learn_alphabet action +
 	// alphabet completion flags for the beginner alphabet_master_* badges).
 	phoneticsHandler.SetGamificationService(gamificationService)
@@ -319,6 +326,16 @@ func main() {
 
 		// Listening comprehension — generate exercises from study data.
 		api.GET("/listening/:lang/exercise", listeningHandler.GetExercises)
+
+		// Mock exam — JLPT/VSTEP practice exams with scoring + 错题本.
+		api.GET("/mockexam/catalog", mockexamHandler.GetCatalog)
+		api.GET("/mockexam/history", mockexamHandler.GetHistory)
+		api.GET("/mockexam/wrong", mockexamHandler.GetWrongNotebook)
+		api.POST("/mockexam/start", mockexamHandler.StartExam)
+		api.GET("/mockexam/:session_id/section/:section",
+			mockexam.SessionIDMiddleware(), mockexamHandler.GetSection)
+		api.POST("/mockexam/:session_id/submit",
+			mockexam.SessionIDMiddleware(), mockexamHandler.SubmitAnswers)
 
 		// Beginner learning routes — flashcard SRS
 		api.GET("/flashcard/decks", flashcardHandler.ListDecks)
