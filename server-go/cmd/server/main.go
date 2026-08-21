@@ -30,6 +30,7 @@ import (
 	"github.com/xinchao/server-go/internal/mockexam"
 	"github.com/xinchao/server-go/internal/phonetics"
 	"github.com/xinchao/server-go/internal/pronunciation"
+	"github.com/xinchao/server-go/internal/social"
 	"github.com/xinchao/server-go/internal/scene"
 	"github.com/xinchao/server-go/internal/settings"
 	"github.com/xinchao/server-go/internal/stats"
@@ -164,9 +165,9 @@ func main() {
 	flashcardService.SetMembershipService(membershipService)
 
 	// Achievement re-evaluation reads cumulative counters from the subscription
-	// row and the learning streak from learning_stats.
+	// row. The effective streak (with freeze protection) is wired in below via
+	// the social service once it's constructed.
 	gamificationService.SetMembershipService(membershipService)
-	gamificationService.SetStreakReader(statsRepo)
 
 	// Wire grammar exercise generation into gamification (learn_grammar action
 	// + distinct grammar-points-learned counter).
@@ -193,6 +194,14 @@ func main() {
 	mockexamRepo := mockexam.NewRepository(db)
 	mockexamHandler := mockexam.NewHandler(mockexamGen, mockexamRepo)
 	mockexamHandler.SetGamificationService(gamificationService)
+
+	// Retention & social — streak freezes, weekly challenges, friends, leaderboard.
+	socialRepo := social.NewRepository(db)
+	socialSvc := social.NewService(socialRepo, gamificationRepo, statsRepo, userRepo)
+	socialHandler := social.NewHandler(socialSvc)
+	// Wire the social service's effective-streak (freeze-aware) into gamification
+	// so streak-based badges reflect freeze usage.
+	gamificationService.SetStreakReader(socialSvc)
 
 	// Wire phonetics catalog reads into gamification (learn_alphabet action +
 	// alphabet completion flags for the beginner alphabet_master_* badges).
@@ -240,6 +249,7 @@ func main() {
 	api.Use(middleware.Auth(cfg.JWT.Secret))
 	{
 		api.GET("/user/profile", userHandler.GetProfile)
+		api.GET("/user/search", userHandler.SearchByUsername)
 		api.PUT("/user/profile", userHandler.UpdateProfile)
 		api.POST("/user/bind/account", authHandler.BindAccount)
 		api.POST("/user/bind/wechat", authHandler.BindWechat)
@@ -346,6 +356,19 @@ func main() {
 		api.GET("/flashcard/review", flashcardHandler.GetDueCards)
 		api.POST("/flashcard/review", flashcardHandler.SubmitReview)
 		api.DELETE("/flashcard/reset", flashcardHandler.ResetProgress)
+
+		// Retention & social — streak freezes, weekly challenges, friends, leaderboard.
+		api.POST("/social/freeze", socialHandler.BuyFreeze)
+		api.GET("/social/freezes", socialHandler.GetFreezes)
+		api.POST("/social/weekly-challenge", socialHandler.CreateChallenge)
+		api.GET("/social/weekly-challenges", socialHandler.ListChallenges)
+		api.POST("/social/weekly-challenge/:id/claim", socialHandler.ClaimChallenge)
+		api.POST("/social/friends/request", socialHandler.SendFriendRequest)
+		api.POST("/social/friends/accept", socialHandler.AcceptFriendRequest)
+		api.POST("/social/friends/decline", socialHandler.DeclineFriendRequest)
+		api.GET("/social/friends/requests", socialHandler.ListFriendRequests)
+		api.GET("/social/friends", socialHandler.ListFriends)
+		api.GET("/social/leaderboard", socialHandler.GetLeaderboard)
 	}
 
 	// Socket.IO

@@ -14,3 +14,7 @@ export function getProfile() {
 export function updateProfile(data: { nickname?: string; avatar?: string }) {
   return api.put<any, { code: number; data: UserProfile }>('/user/profile', data)
 }
+
+export function searchUser(username: string): Promise<{ id: number; username: string; nickname: string }> {
+  return api.get<any, { code: number; data: { id: number; username: string; nickname: string } }>('/user/search', { params: { username } }).then(r => r.data)
+}

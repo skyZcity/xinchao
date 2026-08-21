@@ -98,7 +98,7 @@ uvicorn main:app --port 8000
 
 ## Current Status
 
-Phase 1-11 completed. Full MVP + beginner learning expansion + performance pass + frontend testing + PWA + CI/CD + listening comprehension:
+Phase 1-11 completed. Full MVP + beginner learning expansion + performance pass + frontend testing + PWA + CI/CD + listening comprehension + mock exams + retention & social:
 
 - **Auth**: Email verification code, Google OAuth, JWT
 - **AI Chat**: 6 scenes, Socket.IO streaming, structured JSON, LangGraph workflow; parallel context lookups (profile/LLM/RAG/history)
@@ -112,7 +112,9 @@ Phase 1-11 completed. Full MVP + beginner learning expansion + performance pass 
 - **Membership**: Free/Pro plans, Stripe checkout, message limits; Redis-cached status (5 min TTL, write-invalidated)
 - **Pronunciation**: Whisper transcription, pronunciation scoring, recording UI, voice follow-along; streaming audio proxy
 - **Listening Comprehension**: deterministic exercise generator (`internal/listening/generator.go`, zero LLM calls) from grammar/flashcard catalog; multiple-choice + dictation types; `/learn/listening` page with TTS playback, scoring, and progress; `GET /api/listening/:lang/exercise`
+- **Mock Exams (JLPT/VSTEP)**: deterministic question generator (`internal/mockexam/generator.go`, zero LLM calls) from grammar/flashcard catalog; 4 sections (vocab/grammar/reading/listening); timed exam page with question palette, mark-for-review, countdown timer; auto-scoring with per-section breakdown, weak-point analysis (< 60%), and 错题本 (wrong-answer notebook persisted to DB); gamification `take_mock_exam` action wired.
 - **Gamification**: Daily tasks (single-round-trip upsert + atomic increment-and-complete), achievements (batch award, async re-evaluation after every action), points/levels; **all** user actions wired (chat messages, vocabulary, conversations, flashcards, grammar, alphabet)
+- **Retention & Social**: streak-freeze cards (50 pts, consumed to bridge gap days via `social.Service.GetEffectiveStreak` — satisfies `gamification.StreakReader` so badges reflect freeze usage); weekly challenges (custom targets synced from `daily_stats`, claimable reward); directed friendship (pending→accepted, two rows = mutual); friends leaderboard ranked by points/level/streak; `internal/social/` package; `GET/POST /api/social/*`; `migration 0025`
 - **AI Course Generation**: Auto-create lessons by topic (cached)
 - **User LLM Settings**: Custom API Key/Base URL/Model per user
 - **Docker Deployment**: 5 services + nginx reverse proxy
@@ -153,6 +155,8 @@ Phase 1-11 completed. Full MVP + beginner learning expansion + performance pass 
 | **Flashcard** | GET /api/flashcard/decks, /review; GET /api/flashcard/decks/:id/cards, /stats; POST /api/flashcard/review, /seed, /decks/:id/add-from-vocabulary; DELETE /api/flashcard/reset |
 | **Learn Path** | GET /api/learn/path (cross-module progress + weak-point recommendations) |
 | **Listening** | GET /api/listening/:lang/exercise (multiple_choice / dictation, deterministic generation) |
+| **Mock Exam** | GET /api/mockexam/catalog, /history, /wrong; POST /api/mockexam/start, /:session_id/section/:section, /:session_id/submit |
+| **Social** | POST /api/social/freeze, /weekly-challenge, /friends/request, /friends/accept, /friends/decline; GET /api/social/freezes, /weekly-challenges, /friends/requests, /friends, /leaderboard |
 | WebSocket | GET/POST /ws/chat (Socket.IO) |
 
 ## Database Migrations
@@ -181,6 +185,9 @@ Phase 1-11 completed. Full MVP + beginner learning expansion + performance pass 
 | 020_vocabulary_unique_dedup.sql | UNIQUE vocabulary dedup indexes (partial WHERE non-empty) |
 | 021_list_sort_indexes.sql | idx_cards_deck_sort, idx_achievements_user_earned |
 | 022_gamification_cumulative.sql | subscriptions cumulative columns (cards/grammar/decks/alphabet), user_grammar_progress, user_deck_completions |
+| 023_grammar_srs.sql | user_grammar_reviews (grammar SM-2 scheduling) |
+| 024_mock_exam.sql | mock_exam_sessions (JSONB section_scores), mock_exam_wrong_answers |
+| 025_retention_social.sql | user_streak_freezes (partial UNIQUE unused), weekly_challenges, friendships |
 
 ## Gotchas
 
@@ -194,4 +201,5 @@ Phase 1-11 completed. Full MVP + beginner learning expansion + performance pass 
 - Grammar `RelatedIDs` are static cross-references within each language's catalog — a dangling ref causes a 404 on the related-points nav (audited, all 110 resolve)
 - Migration 0020 creates partial UNIQUE indexes on vocabulary; if duplicate rows exist for a key the migration fails — clean dupes first on an existing DB
 - Migration 0022 adds cumulative counter columns to `subscriptions` plus `user_grammar_progress` / `user_deck_completions` tracking tables; run on existing databases before the new build ships
+- Migration 0025 adds `user_streak_freezes` / `weekly_challenges` / `friendships`; run on existing databases before the new build ships
 - Achievement badges are re-evaluated asynchronously after every `RecordAction` call (background goroutine); a badge may appear a moment after the triggering action, and `ON CONFLICT DO NOTHING` makes concurrent duplicate awards safe

@@ -158,6 +158,24 @@ const router = createRouter({
       component: () => import('@/views/MockExamResult.vue'),
     },
     {
+      path: '/social',
+      name: 'Social',
+      component: () => import('@/views/Social.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/weekly-challenges',
+      name: 'WeeklyChallenges',
+      component: () => import('@/views/WeeklyChallenges.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/share-card',
+      name: 'ShareCard',
+      component: () => import('@/views/ShareCard.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'NotFound',
       component: () => import('@/views/NotFound.vue'),

@@ -209,6 +209,31 @@ func (r *Repository) GetUserPoints(userID int64) (*UserPoints, error) {
 	return &up, nil
 }
 
+// GetUsersPoints returns points+level for a batch of user IDs. Users without a
+// row get a zero-value entry so the caller can render them with 0 points.
+func (r *Repository) GetUsersPoints(userIDs []int64) ([]UserPoints, error) {
+	if len(userIDs) == 0 {
+		return nil, nil
+	}
+	var ups []UserPoints
+	if err := r.db.Where("user_id IN ?", userIDs).Find(&ups).Error; err != nil {
+		return nil, fmt.Errorf("get users points: %w", err)
+	}
+	byID := map[int64]UserPoints{}
+	for _, u := range ups {
+		byID[u.UserID] = u
+	}
+	result := make([]UserPoints, 0, len(userIDs))
+	for _, id := range userIDs {
+		if u, ok := byID[id]; ok {
+			result = append(result, u)
+		} else {
+			result = append(result, UserPoints{UserID: id})
+		}
+	}
+	return result, nil
+}
+
 func calculateLevel(totalPoints int) int {
 	level := 1
 	threshold := 100

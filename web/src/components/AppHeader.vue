@@ -57,6 +57,9 @@
                 <el-dropdown-item @click="$router.push('/learn/japanese')">{{ t('nav.japanese') }}</el-dropdown-item>
                 <el-dropdown-item @click="$router.push('/vocabulary')">{{ t('nav.vocabulary') }}</el-dropdown-item>
                 <el-dropdown-item @click="$router.push('/stats')">{{ t('nav.stats') }}</el-dropdown-item>
+                <el-dropdown-item @click="$router.push('/social')">{{ t('nav.social') }}</el-dropdown-item>
+                <el-dropdown-item @click="$router.push('/weekly-challenges')">周挑战</el-dropdown-item>
+                <el-dropdown-item @click="$router.push('/share-card')">成就卡片</el-dropdown-item>
                 <el-dropdown-item divided @click="handleLogout">{{ t('nav.logout') }}</el-dropdown-item>
               </el-dropdown-menu>
             </template>

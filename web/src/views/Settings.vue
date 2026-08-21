@@ -193,7 +193,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { View, Hide, VideoPlay } from '@element-plus/icons-vue'
 import AppHeader from '@/components/AppHeader.vue'
@@ -276,10 +276,6 @@ async function handlePreview() {
     previewing.value = false
   }
 }
-
-const hasCustomConfig = computed(() =>
-  !!(hasApiKeyStored.value || form.value.base_url || form.value.model)
-)
 
 const presets = [
   {

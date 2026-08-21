@@ -117,7 +117,7 @@ const recommendation = ref<Recommendation | null>(null)
 const todayTodo = ref<TodayTodo>({ flashcard_due: 0, grammar_due: 0, tasks: [] })
 
 async function loadLearningPath() {
-  if (!userStore.isLoggedIn.value) return
+  if (!userStore.isLoggedIn) return
   try {
     const path = await getLearningPath()
     recommendation.value = path.recommended_next
@@ -134,7 +134,7 @@ const learningCards = [
 ]
 
 async function loadDueCount() {
-  if (!userStore.isLoggedIn.value) return
+  if (!userStore.isLoggedIn) return
   try {
     const decks = await listDecks()
     dueCount.value = decks.reduce((sum, d) => sum + (d.due_cards || 0), 0)
@@ -147,7 +147,7 @@ import { scenes as allScenes } from '@/data/scenes'
 const scenes = allScenes.slice(0, 8)
 
 function startLearning() {
-  if (userStore.isLoggedIn.value) {
+  if (userStore.isLoggedIn) {
     router.push('/scenes')
   } else {
     router.push('/login')
@@ -155,7 +155,7 @@ function startLearning() {
 }
 
 function goScene(_key: string) {
-  if (!userStore.isLoggedIn.value) {
+  if (!userStore.isLoggedIn) {
     router.push('/login')
     return
   }

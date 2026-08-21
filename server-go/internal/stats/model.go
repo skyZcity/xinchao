@@ -18,6 +18,12 @@ func (LearningStats) TableName() string {
 	return "learning_stats"
 }
 
+// HasActivity reports whether the row records any learning activity — used by
+// the streak-freeze logic to decide whether a freeze should be consumed.
+func (s LearningStats) HasActivity() bool {
+	return s.ConversationCount > 0 || s.MessageCount > 0 || s.VocabularyCount > 0
+}
+
 type StatsSummary struct {
 	Today StatsDetail `json:"today"`
 	Total StatsDetail `json:"total"`

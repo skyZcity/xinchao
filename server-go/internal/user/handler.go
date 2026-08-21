@@ -34,6 +34,27 @@ func (h *Handler) GetProfile(c *gin.Context) {
 	})
 }
 
+// SearchByUsername handles GET /api/user/search?username=xxx — returns a
+// user's public profile (id, username, nickname) so the social UI can resolve
+// a username to an addressee_id for friend requests.
+func (h *Handler) SearchByUsername(c *gin.Context) {
+	q := c.Query("username")
+	if q == "" {
+		response.BadRequest(c, "username 为必填项")
+		return
+	}
+	u, err := h.repo.GetByUsername(q)
+	if err != nil {
+		response.Error(c, http.StatusNotFound, "用户不存在")
+		return
+	}
+	response.Success(c, gin.H{
+		"id":       u.ID,
+		"username": StringValue(u.Username),
+		"nickname": u.Nickname,
+	})
+}
+
 type UpdateProfileRequest struct {
 	Nickname          string `json:"nickname"`
 	Avatar            string `json:"avatar"`
